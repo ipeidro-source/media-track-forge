@@ -10,3 +10,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      development-minor-patch:
+        applies-to: version-updates
+        dependency-type: development
+        exclude-patterns:
+          - customtkinter
+        update-types:
+          - minor
+          - patch
