@@ -60,10 +60,16 @@ def version_from_tag(tag: str) -> str:
 
 
 def git(*args: str) -> str:
-    return subprocess.check_output(["git", *args], text=True, stderr=subprocess.PIPE).strip()
+    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
+
+    return subprocess.check_output(
+        ["git", *args], text=True, stderr=subprocess.PIPE, creationflags=quiet_creation_flags()
+    ).strip()
 
 
 def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
+    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
+
     command = ["gh", *args]
     if payload is not None:
         command += ["--input", "-"]
@@ -74,6 +80,7 @@ def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
         text=True,
         check=True,
         timeout=120,
+        creationflags=quiet_creation_flags(),
     )
     return result.stdout
 
