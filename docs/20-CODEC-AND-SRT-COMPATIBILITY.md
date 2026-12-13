@@ -72,11 +72,12 @@ compares cue count, text and millisecond timing; formatting-loss comparison appl
 only to acknowledged subtitle conversion, never to audio/video.
 
 Timestamp comparison uses one independent copied-video clock translation. For each
-selected video, probe original stream/format start times and output stream start time;
-subtract the input format origin and require all copied-video translations to agree
+selected video, probe at most its first three packets in source/output, require matching
+payload hashes, subtract the input format origin and require all packet translations to agree
 within the existing 2 ms quantization bound. Apply that single measured translation to
 every imported cue; never fit an offset to subtitle content or widen cue tolerance.
-Missing/disagreeing video evidence fails closed. This accounts for FFmpeg's normal
+Missing/disagreeing packet evidence fails closed. Stream start metadata alone is not
+trusted: FFmpeg 6.1.1 can report zero while actual copied video packets start at 21 ms. This accounts for FFmpeg's normal
 input-origin removal and muxer-wide negative-timestamp shifting, including older
 Matroska builds rebasing AAC preroll. [FFmpeg documents shared output shifting](https://ffmpeg.org/ffmpeg-formats.html#Format-Options)
 and [input timestamp processing](https://ffmpeg.org/ffmpeg.html#Advanced-options).

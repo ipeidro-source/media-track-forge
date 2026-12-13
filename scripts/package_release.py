@@ -59,10 +59,16 @@ def validate_zip(path: Path, destination: Path) -> Path:
 
 
 def source_identity(require_clean: bool) -> dict[str, object]:
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
+
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, creationflags=quiet_creation_flags()
+    ).strip()
     dirty = bool(
         subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT
+            ["git", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=ROOT,
+            creationflags=quiet_creation_flags(),
         ).strip()
     )
     head = os.environ.get("SOURCE_HEAD_SHA", commit)
@@ -103,8 +109,8 @@ def package(*, require_clean: bool = False) -> Path:
     verify(onedir / "MediaTrackForge.exe", "onedir")
     verify(onefile, "onefile")
     # These are the exact bytes that will be made downloadable, not rebuilds.
-    smoke(onedir / "MediaTrackForge.exe", "onedir")
-    smoke(onefile, "onefile")
+    onedir_evidence = smoke(onedir / "MediaTrackForge.exe", "onedir")
+    onefile_evidence = smoke(onefile, "onefile")
     standalone = final / "onefile"
     standalone.mkdir(exist_ok=True)
     shutil.copyfile(onefile, standalone / onefile.name)
@@ -127,7 +133,7 @@ def package(*, require_clean: bool = False) -> Path:
     with tempfile.TemporaryDirectory(prefix="mtf-zip-verification-") as temporary:
         extracted = validate_zip(bundle, Path(temporary))
         verify(extracted, "onedir")
-        smoke(extracted, "onedir")
+        zip_evidence = smoke(extracted, "onedir")
     provenance = {
         "schema_version": 1,
         "version": __version__,
@@ -138,6 +144,11 @@ def package(*, require_clean: bool = False) -> Path:
             "onefile": "passed",
             "extracted_zip": "passed",
             "real_packaged_operations": 6,
+        },
+        "console_policy": {
+            "onedir": onedir_evidence["console_subprocesses"],
+            "onefile": onefile_evidence["console_subprocesses"],
+            "extracted_zip": zip_evidence["console_subprocesses"],
         },
         "artifacts": {
             "onefile/MediaTrackForge.exe": sha256(standalone / onefile.name),

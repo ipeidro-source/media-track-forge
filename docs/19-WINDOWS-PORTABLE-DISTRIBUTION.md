@@ -199,3 +199,12 @@ format and the actual extracted ZIP perform both operations (six final packaged
 operations), with independent output checks, original hashes and staging cleanup.
 No fixture encoder is used by product operations. Application version remains 0.1.0;
 external encoding changes are remux contract v3, separately documented in document 20.
+
+
+Non-interactive Windows children use shared CREATE_NO_WINDOW configuration, including
+tool checks and fixture/build/test utilities. Existing flags, process trees, capture,
+cancellation and timeouts remain unchanged. The real frozen harness observes actual
+spawn flags and child counts without replacing execution, then verifies them in its
+report. It withdraws the initialized internal window to reduce test visibility; native
+focus/keyboard scenarios remain visible. The normal packaged GUI remains visible and
+uses the same quiet FFmpeg/ffprobe launch path. ADR-049 records the decision.

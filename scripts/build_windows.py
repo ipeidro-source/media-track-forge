@@ -13,6 +13,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 def main() -> None:
     from mediatrack_forge.distribution_metadata import version_resource
+    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("onedir", "onefile"), required=True)
@@ -74,6 +75,7 @@ def main() -> None:
             stderr=subprocess.STDOUT,
             timeout=600,
             env=os.environ.copy(),
+            creationflags=quiet_creation_flags(),
         )
     if result.returncode:
         raise SystemExit("Windows construction failed; inspect the private build log locally.")

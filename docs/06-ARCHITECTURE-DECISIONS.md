@@ -457,8 +457,25 @@ encoding decisions; cancellation preserves existing editing intent. New stable S
 diagnostic codes refine the former generic import error, without raw logs or text.
 
 Validate cue timing against an independently measured common copied-video clock:
-remove each input format origin, compare source/output video start times and require
-consistent translation. Apply it uniformly to all cues with unchanged 2 ms bounds.
+remove each input format origin, compare up to three source/output video packet PTS
+with matching payload hashes and require consistent translation. Stream start metadata
+alone is insufficient on older muxers. Apply it uniformly to all cues with unchanged 2 ms bounds.
 Reject missing/inconsistent evidence and subtitle-only skew; never infer translation
 from subtitle cues or add a fixed AAC-preroll allowance. This preserves relative sync
 when a muxer translates all timestamps without changing product FFmpeg arguments.
+
+
+### ADR-049 - non-interactive Windows subprocess visibility
+
+Compose CREATE_NO_WINDOW with existing creation flags through one shared helper.
+Apply it to FFmpeg/ffprobe and non-interactive build/test/synthetic-fixture launches;
+keep file-only arguments, shell=False, stdin/stdout/stderr, sessions, Job containment,
+cancellation and deadlines unchanged. Linux keeps zero/default creation flags.
+The pre-install CI classifier remains standard-library-only with the equivalent flag.
+
+Use a transparent observer in the explicit internal frozen harness: delegate every
+real Popen unchanged, retain only counts and flag validity, and fail qualification
+if a console launch is unsuppressed. Initialize the real GUI before withdrawing the
+internal harness window; process real events and keep all media/publication checks.
+Native focus/keyboard/layout scenarios remain visible. Normal user GUI stays visible.
+Reject disabling GUI tests, mocking real operations or hiding failures to reduce windows.

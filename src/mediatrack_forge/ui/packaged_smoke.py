@@ -2,10 +2,46 @@
 
 import json
 import os
+import subprocess
 import sys
 import traceback
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
+
+from mediatrack_forge.infrastructure.subprocess_options import NO_WINDOW
+
+if TYPE_CHECKING:
+    from mediatrack_forge.ui.window import DesktopWindow
+
+
+@dataclass
+class ConsoleAudit:
+    count: int = 0
+    verified: bool = True
+
+
+@contextmanager
+def console_audit() -> Iterator[ConsoleAudit]:
+    """Observe flags while delegating every real spawn unchanged; retain no arguments."""
+    original = subprocess.Popen
+    audit = ConsoleAudit()
+
+    def observed(*args: Any, **kwargs: Any) -> Any:
+        flags = int(kwargs.get("creationflags", 0))
+        audit.count += 1
+        if os.name == "nt" and (not flags & NO_WINDOW or flags & 0x10):
+            audit.verified = False
+        return original(*args, **kwargs)
+
+    mutable_module = cast(Any, subprocess)
+    mutable_module.Popen = observed
+    try:
+        yield audit
+    finally:
+        mutable_module.Popen = original
 
 
 def failure_context(error: Exception) -> dict[str, object]:
@@ -55,12 +91,18 @@ def internal_main(arguments: list[str]) -> int:
 
 def run_smoke(request_path: str) -> int:
     from mediatrack_forge.ui.window import DesktopWindow
-    from mediatrack_forge.ui.wizard import Step
 
     request = json.loads(Path(request_path).read_text(encoding="utf-8"))
     if request.get("mode") not in ("startup", "operation", "compatibility"):
         return 2
-    window = DesktopWindow()
+    # Import adapters before observing Popen; their runtime type annotations need its class.
+    with console_audit() as audit:
+        return _run_smoke(request, DesktopWindow(), audit)
+
+
+def _run_smoke(request: dict[str, Any], window: "DesktopWindow", audit: ConsoleAudit) -> int:
+    from mediatrack_forge.ui.wizard import Step
+
     window._internal_smoke = True
     phase = "startup" if request["mode"] == "startup" else "tools"
     processed_event = False
@@ -144,13 +186,18 @@ def run_smoke(request_path: str) -> int:
     # CTk.mainloop performs a native titlebar update which can pump pending timers.
     # Complete CTk's public initialization before arming a timer that may destroy it.
     window.root.update()
+    # This internal harness never tests focus/keyboard; those native scenarios stay visible.
+    window.root.withdraw()
     window.root.after(100, tick)
     window.root.mainloop()
+    successful = successful and audit.verified and (request["mode"] == "startup" or audit.count > 0)
     report = {
         "status": "ok" if successful else "failed",
         "gui_event": processed_event,
         "normal_shutdown": window._destroyed,
         "mode": request["mode"],
+        "console_policy_verified": audit.verified,
+        "console_subprocesses": audit.count,
     }
     with Path(request["report"]).open("x", encoding="utf-8") as output:
         json.dump(report, output)

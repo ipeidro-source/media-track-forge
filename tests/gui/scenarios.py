@@ -20,6 +20,7 @@ from mediatrack_forge.domain.execution import ExecutionRequest, ExecutionResult
 from mediatrack_forge.domain.media import MediaAsset
 from mediatrack_forge.domain.planning import MetadataIntent, StreamReference
 from mediatrack_forge.infrastructure.ffprobe_json import parse_response
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.infrastructure.tool_checks import ToolCheckError
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.presentation_model import DesktopBackend, DesktopController
@@ -50,6 +51,8 @@ def test_native_frozen_smoke_initializes_before_arming_shutdown(
         "gui_event": True,
         "normal_shutdown": True,
         "mode": "startup",
+        "console_policy_verified": True,
+        "console_subprocesses": 0,
     }
 
 
@@ -426,6 +429,7 @@ def test_real_gui_to_backend_video_only_remux(
         check=True,
         capture_output=True,
         timeout=20,
+        creationflags=quiet_creation_flags(),
     )
     original = hashlib.sha256(source.read_bytes()).hexdigest()
     window = DesktopWindow()

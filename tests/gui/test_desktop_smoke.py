@@ -5,6 +5,8 @@ import sys
 
 import pytest
 
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
+
 
 @pytest.mark.parametrize(
     "case",
@@ -46,6 +48,7 @@ def test_native_desktop_smoke(case: str) -> None:
         ],
         capture_output=True,
         timeout=60,
+        creationflags=quiet_creation_flags(),
     )
     assert result.returncode == 0, (result.stdout + result.stderr).decode("utf-8", errors="replace")
     print(result.stdout.decode("utf-8", errors="replace"))

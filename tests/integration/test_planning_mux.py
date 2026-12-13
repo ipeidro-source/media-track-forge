@@ -19,6 +19,7 @@ from mediatrack_forge.domain.planning import (
     TrackSelection,
 )
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 from .conftest import AUDIO, VIDEO, generate
 
@@ -33,6 +34,7 @@ def planning_tools(media_tools: tuple[str, str]) -> tuple[str, str]:
         text=True,
         check=True,
         timeout=10,
+        creationflags=quiet_creation_flags(),
     )
     for encoder in ("libx264", "libx265", "libmp3lame", "mov_text"):
         assert re.search(rf"\s{encoder}\s", result.stdout), (
@@ -82,7 +84,12 @@ def execute_test_plan(
         if item.source_stream.kind in ("video", "audio"):
             assert value == "copy"
     # This is the only execution site: a temporary integration-test output, not application code.
-    result = subprocess.run([tools[0], *plan.arguments[1:]], capture_output=True, timeout=30)
+    result = subprocess.run(
+        [tools[0], *plan.arguments[1:]],
+        capture_output=True,
+        timeout=30,
+        creationflags=quiet_creation_flags(),
+    )
     assert result.returncode == 0, result.stderr[:2000].decode("utf-8", errors="replace")
     observed = inspect(destination, tools)
     assert [s.kind for s in observed.streams] == [s.source_stream.kind for s in plan.included]

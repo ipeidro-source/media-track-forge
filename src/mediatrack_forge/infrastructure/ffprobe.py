@@ -19,6 +19,7 @@ from mediatrack_forge.application.inspection import (
 )
 from mediatrack_forge.domain.media import MediaAsset, MediaSource
 from mediatrack_forge.infrastructure.ffprobe_json import parse_response
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 MAX_STDOUT_BYTES = 8 * 1024 * 1024
 MAX_STDERR_BYTES = 64 * 1024
@@ -43,6 +44,7 @@ def run_bounded(
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            creationflags=quiet_creation_flags(),
         )
     except (OSError, ValueError) as exc:
         raise ExecutableError("Cannot launch ffprobe; select a usable native executable.") from exc

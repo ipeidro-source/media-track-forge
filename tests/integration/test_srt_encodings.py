@@ -18,6 +18,7 @@ from mediatrack_forge.domain.planning import OutputProfile, StreamReference, Tra
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
 from mediatrack_forge.infrastructure.output_validation import FFprobeOutputValidator
 from mediatrack_forge.infrastructure.srt import read_srt
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.infrastructure.subtitle_packets import subtitle_cues
 
 from .conftest import VIDEO, generate
@@ -191,7 +192,12 @@ def test_common_mux_clock_translation_is_measured_but_subtitle_skew_is_rejected(
     # Test-only explicit options reproduce old muxer timestamp translation on newer builds.
     arguments[-1:-1] = ["-avoid_negative_ts", "make_non_negative", "-output_ts_offset", "0.040"]
     subprocess.run(
-        arguments, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30
+        arguments,
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=30,
+        creationflags=quiet_creation_flags(),
     )
     observed_cues = subtitle_cues(Path(output.path), 2, "subrip", media_tools[1], 30)
     assert observed_cues[0].start_ms - read_srt(path).cues[0].start_ms > 2
