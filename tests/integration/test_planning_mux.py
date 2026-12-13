@@ -305,12 +305,16 @@ def test_multiple_video_and_video_only(
 
 
 def test_allowlist_has_an_executed_matrix_case() -> None:
+    from .test_codec_expansion import AUDIO_CASES
+
     covered = {
         (target, kind, codec)
         for video, audio, target in CASES
         for kind, codec in (("video", video), ("audio", audio))
     }
     covered |= {("mkv", "subtitle", "subrip"), ("mp4", "subtitle", "mov_text")}
+    covered |= {("mkv", "audio", codec) for codec, _ in AUDIO_CASES}
+    covered |= {("mkv", "video", codec) for codec in ("av1", "vp8", "mpeg2video")}
     assert {
         (target, kind, codec)
         for target, kinds in COPY_CODECS.items()

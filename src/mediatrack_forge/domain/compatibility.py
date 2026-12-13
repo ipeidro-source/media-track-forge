@@ -5,8 +5,24 @@ from mediatrack_forge.domain.media import Stream
 # Each enabled entry has a real copy/conversion case in test_planning_mux.py.
 COPY_CODECS: dict[str, dict[str, frozenset[str]]] = {
     "mkv": {
-        "video": frozenset({"h264", "hevc", "mpeg4", "vp9"}),
-        "audio": frozenset({"aac", "mp3", "opus"}),
+        "video": frozenset({"h264", "hevc", "mpeg4", "vp9", "av1", "vp8", "mpeg2video"}),
+        "audio": frozenset(
+            {
+                "aac",
+                "mp3",
+                "opus",
+                "ac3",
+                "eac3",
+                "dts",
+                "flac",
+                "alac",
+                "vorbis",
+                "pcm_s16le",
+                "pcm_s24le",
+                "pcm_f32le",
+                "truehd",
+            }
+        ),
         "subtitle": frozenset({"subrip"}),
     },
     "mp4": {

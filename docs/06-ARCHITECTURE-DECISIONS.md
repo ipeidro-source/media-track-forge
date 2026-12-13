@@ -422,3 +422,13 @@ Do not change branch protection; owner migration is a separate decision. Reject
 workflow-wide path skipping, untested uploads and tag/main-triggered automatic Release.
 Document a future protected publication gate instead of enabling a release workflow.
 See document 19 for alternatives, reference comparison and remaining acceptance gates.
+
+### ADR-047 - evidence-bound Matroska codec expansion
+
+Extend only explicit MKV copy entries covered by mandatory synthetic product E2E:
+AC3/E-AC3/DTS/FLAC/ALAC/Vorbis/PCM s16le/s24le/f32le/TrueHD and AV1/VP8/MPEG2 Video.
+Keep MP4 and elementary extraction policies separate. Retain independent technical,
+metadata, ordering, source and publication checks; add payload-hash evidence in tests.
+VC-1 lacks a mandatory synthetic encoder/approved redistributable fixture and remains
+blocked. Reject unchecked passthrough and transcoding fallback. Document 20 owns the
+compact matrix and evidence boundaries; Issues #17/#18 own remaining acceptance.
