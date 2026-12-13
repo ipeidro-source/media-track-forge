@@ -10,6 +10,7 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,6 +25,32 @@ from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.presentation_model import DesktopBackend, DesktopController
 from mediatrack_forge.ui.window import DesktopWindow
 from mediatrack_forge.ui.wizard import Step
+
+
+def test_native_frozen_smoke_initializes_before_arming_shutdown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import customtkinter as ctk
+
+    from mediatrack_forge.ui.packaged_smoke import run_smoke
+
+    original = ctk.CTk.mainloop
+
+    def delayed_mainloop(root: Any) -> None:
+        time.sleep(0.2)  # Make the shutdown timer due before CTk.mainloop initialization.
+        original(root)
+
+    monkeypatch.setattr(ctk.CTk, "mainloop", delayed_mainloop)
+    report = tmp_path / "report.json"
+    request = tmp_path / "request.json"
+    request.write_text(json.dumps({"mode": "startup", "report": str(report)}), encoding="utf-8")
+    assert run_smoke(str(request)) == 0
+    assert json.loads(report.read_text()) == {
+        "status": "ok",
+        "gui_event": True,
+        "normal_shutdown": True,
+        "mode": "startup",
+    }
 
 
 def spin_encoding(window: DesktopWindow, predicate: Callable[[], bool]) -> None:

@@ -313,3 +313,9 @@ Without warnings the explicit click is still mandatory. A changed/failed/stale r
 cancellation or superseding intent cannot auto-launch. Independent backend regeneration,
 validation, cancellation and publication are unchanged. Safe Start over is UI state
 reset only after verified terminal cleanup and never removes sources or published files.
+
+
+External cue comparison retains its 2 ms bound after one independently measured
+copied-video clock translation (document 20). It never derives an offset from cues
+or widens the existing media-duration tolerance. New native harness qualification
+completes CTk initialization before arming shutdown; Issue #23 tracks integration.

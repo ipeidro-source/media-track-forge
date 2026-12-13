@@ -14,6 +14,7 @@ from mediatrack_forge.domain.media import Stream
 from mediatrack_forge.domain.metadata import metadata_value
 from mediatrack_forge.domain.planning import OperationPlan
 from mediatrack_forge.infrastructure.srt import read_srt
+from mediatrack_forge.infrastructure.subtitle_clock import subtitle_clock_shift
 from mediatrack_forge.infrastructure.subtitle_packets import plain_text, subtitle_cues
 
 
@@ -181,6 +182,23 @@ class FFprobeOutputValidator:
                     uncertain=uncertain_mp4,
                 )
         uncertain_codes = {issue.code for issue in plan.issues if issue.severity == "warning"}
+        clock_shift: float | None = None
+        if any(s.reference.source == t.source for t in plan.external_tracks for s in plan.included):
+            try:
+                clock_shift = subtitle_clock_shift(
+                    plan, path, self._ffprobe, timeout_seconds, self._cancellation
+                )
+            except Exception:
+                pass
+            check(
+                "EXTERNAL_SUBTITLE_CLOCK",
+                clock_shift is not None,
+                (
+                    f"Independent copied-video clock translation: {clock_shift:.6g} ms."
+                    if clock_shift is not None
+                    else "Copied-video start times must independently establish the output clock."
+                ),
+            )
         for track in plan.external_tracks:
             for planned in plan.included:
                 if planned.reference.source != track.source:
@@ -195,15 +213,19 @@ class FFprobeOutputValidator:
                         self._scan_timeout,
                         cancellation=self._cancellation,
                     )
-                    matches = len(expected_cues) == len(actual_cues) and all(
-                        (
-                            w.text == a.text
-                            if planned.action == "copy"
-                            else plain_text(w.text) == plain_text(a.text)
+                    matches = (
+                        clock_shift is not None
+                        and len(expected_cues) == len(actual_cues)
+                        and all(
+                            (
+                                w.text == a.text
+                                if planned.action == "copy"
+                                else plain_text(w.text) == plain_text(a.text)
+                            )
+                            and abs(w.start_ms + clock_shift - a.start_ms) <= 2
+                            and abs(w.end_ms + clock_shift - a.end_ms) <= 2
+                            for w, a in zip(expected_cues, actual_cues, strict=True)
                         )
-                        and abs(w.start_ms - a.start_ms) <= 2
-                        and abs(w.end_ms - a.end_ms) <= 2
-                        for w, a in zip(expected_cues, actual_cues, strict=True)
                     )
                 except Exception:
                     matches = False

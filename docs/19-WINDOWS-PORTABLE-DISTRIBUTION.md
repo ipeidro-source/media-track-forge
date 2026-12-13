@@ -5,7 +5,9 @@ backlog policy from PR #21. This is a review-build pipeline, not Release authori
 The codec/SRT branch extends packaged regression coverage below. Final-head hosted
 evidence belongs in its PR. The intermittent local frozen TclError investigation is
 tracked in [Issue #23](https://github.com/ipeidro-source/media-track-forge/issues/23);
-no cause or consumer Windows qualification is inferred from a passing retry.
+the cause is a shutdown timer racing CTk native titlebar initialization. Initialize
+the real window before arming shutdown; a delayed-mainloop native regression covers
+the correction. Consumer Windows qualification remains separate.
 
 ## Distribution and local verification
 

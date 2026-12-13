@@ -29,6 +29,7 @@ import pytest
         "test_native_automatic_srt_encodings",
         "test_native_encoding_preview_retry_and_cancel",
         "test_native_per_file_encoding_choices_and_review_invalidation",
+        "test_native_frozen_smoke_initializes_before_arming_shutdown",
     ],
 )
 def test_native_desktop_smoke(case: str) -> None:

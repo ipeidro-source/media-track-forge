@@ -70,6 +70,22 @@ def test_internal_smoke_cannot_be_used_as_a_source_tree_cli() -> None:
     assert internal_main(["--internal-packaged-smoke", "not-used.json"]) == 2
 
 
+@pytest.mark.parametrize(
+    "message,category",
+    [
+        ("Cannot find init.tcl in private folders", "TCL_RUNTIME_INITIALIZATION"),
+        ("bad window path: private details", "TK_WIDGET_LIFETIME"),
+        ("private exception details", "GUI_HARNESS"),
+    ],
+)
+def test_frozen_failure_context_is_controlled_and_bounded(message: str, category: str) -> None:
+    from mediatrack_forge.ui.packaged_smoke import failure_context
+
+    context = failure_context(Exception(message))
+    assert context == {"category": category, "functions": []}
+    assert "private" not in str(context)
+
+
 def test_final_checksums_detect_tampering_and_unlisted_files(tmp_path: Path) -> None:
     payload = tmp_path / "artifact.exe"
     payload.write_bytes(b"synthetic artifact")

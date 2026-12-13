@@ -3,8 +3,31 @@
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 from typing import Any
+
+
+def failure_context(error: Exception) -> dict[str, object]:
+    message = str(error).lower()
+    category = "GUI_HARNESS"
+    for marker, code in (
+        ("init.tcl", "TCL_RUNTIME_INITIALIZATION"),
+        ("tk.tcl", "TK_RUNTIME_INITIALIZATION"),
+        ("no such file", "TK_RESOURCE_ACCESS"),
+        ("image", "TK_IMAGE_RESOURCE"),
+        ("font", "TK_FONT_RESOURCE"),
+        ("bad window path", "TK_WIDGET_LIFETIME"),
+        ("invalid command name", "TK_COMMAND_LIFETIME"),
+    ):
+        if marker in message:
+            category = code
+            break
+    functions = [
+        frame.name[:64] if frame.name.isidentifier() else "internal"
+        for frame in traceback.extract_tb(error.__traceback__)[-4:]
+    ]
+    return {"category": category, "functions": functions}
 
 
 def internal_main(arguments: list[str]) -> int:
@@ -18,7 +41,12 @@ def internal_main(arguments: list[str]) -> int:
         request = json.loads(Path(arguments[1]).read_text(encoding="utf-8"))
         Path(request["report"]).write_text(
             json.dumps(
-                {"status": "failed", "failure": "GUI_HARNESS", "error_type": type(error).__name__}
+                {
+                    "status": "failed",
+                    "failure": "GUI_HARNESS",
+                    "error_type": type(error).__name__,
+                    **failure_context(error),
+                }
             ),
             encoding="utf-8",
         )
@@ -113,6 +141,9 @@ def run_smoke(request_path: str) -> int:
         finish(False)
 
     window.root.report_callback_exception = failed_callback
+    # CTk.mainloop performs a native titlebar update which can pump pending timers.
+    # Complete CTk's public initialization before arming a timer that may destroy it.
+    window.root.update()
     window.root.after(100, tick)
     window.root.mainloop()
     report = {

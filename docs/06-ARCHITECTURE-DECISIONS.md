@@ -455,3 +455,10 @@ on FFmpeg's automatic character decoding. Keep generated-SRT validation strict U
 and elementary extraction contract separate. Use bounded worker previews and per-file
 encoding decisions; cancellation preserves existing editing intent. New stable SRT
 diagnostic codes refine the former generic import error, without raw logs or text.
+
+Validate cue timing against an independently measured common copied-video clock:
+remove each input format origin, compare source/output video start times and require
+consistent translation. Apply it uniformly to all cues with unchanged 2 ms bounds.
+Reject missing/inconsistent evidence and subtitle-only skew; never infer translation
+from subtitle cues or add a fixed AAC-preroll allowance. This preserves relative sync
+when a muxer translates all timestamps without changing product FFmpeg arguments.

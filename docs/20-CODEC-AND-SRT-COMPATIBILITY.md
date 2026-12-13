@@ -71,6 +71,18 @@ state; foreign entries are never recursively removed. The output validator indep
 compares cue count, text and millisecond timing; formatting-loss comparison applies
 only to acknowledged subtitle conversion, never to audio/video.
 
+Timestamp comparison uses one independent copied-video clock translation. For each
+selected video, probe original stream/format start times and output stream start time;
+subtract the input format origin and require all copied-video translations to agree
+within the existing 2 ms quantization bound. Apply that single measured translation to
+every imported cue; never fit an offset to subtitle content or widen cue tolerance.
+Missing/disagreeing video evidence fails closed. This accounts for FFmpeg's normal
+input-origin removal and muxer-wide negative-timestamp shifting, including older
+Matroska builds rebasing AAC preroll. [FFmpeg documents shared output shifting](https://ffmpeg.org/ffmpeg-formats.html#Format-Options)
+and [input timestamp processing](https://ffmpeg.org/ffmpeg.html#Advanced-options).
+Actual subtitle-only skew, drift or changed text still fails validation. Forced shared
+translation and deliberately skewed real-mux regressions verify both outcomes.
+
 ## Desktop and diagnostics
 
 Operation -> Remux keeps Add SRT files. Automatic imports show no encoding dialog.
@@ -99,3 +111,10 @@ Messages contain only controlled guidance and, where available, a cue number; ne
 source text, private paths or vendor logs. These refine the former generic import
 INVALID_EXTERNAL_SRT code. That historical code remains for strict generated-SRT
 validation. Existing generic CHANGED_INPUT still applies to execution snapshot changes.
+
+
+Duration/layout limits remain fail-closed under the existing independent media checks.
+[Issue #25](https://github.com/ipeidro-source/media-track-forge/issues/25) records cues
+beyond selected media duration; [Issue #26](https://github.com/ipeidro-source/media-track-forge/issues/26)
+records elapsed-duration versus mux-offset evidence for more complex timestamp layouts.
+These are separate from encoding support and are not bypassed by clock alignment.

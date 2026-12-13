@@ -138,6 +138,10 @@ def test_external_srt_product_e2e(
         result.diagnostics,
         result.validation.checks if result.validation else None,
     )
+    assert result.validation
+    clocks = [c for c in result.validation.checks if c.code == "EXTERNAL_SUBTITLE_CLOCK"]
+    assert len(clocks) == 1 and clocks[0].status == "passed"
+    print(clocks[0].detail)
     assert result.destination is not None
     actual = inspector.inspect(result.destination)
     assert [s.codec for s in actual.streams] == [s.target_codec for s in plan.included]
