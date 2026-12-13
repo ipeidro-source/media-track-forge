@@ -1,29 +1,22 @@
 # 00 — Current Project Status
 
-Snapshot: November 15, 2026. PR-07 documentation is merged at `e3ee5af391`.
-PR-01 through PR-06 provide the implementation baseline; their historical
-[five-job CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/43630367616)
-does not validate PR-08. No GitHub Release has been published.
+Snapshot: December 13, 2026. PR-08 is merged at
+`e050b5df28587ebb7072550e730487ef7085e6de`; its functional design is owner accepted.
+The [PR #8](https://github.com/ipeidro-source/media-track-forge/pull/8) records final
+integration and CI evidence. Consumer Windows layout/DPI/keyboard acceptance remains
+outstanding; hosted Windows testing does not replace it. No Release is published.
 
-PR-08 changes are on the review branch, not merged: subtitle validation diagnostics,
-compatible metadata preservation with plan v2, tested compatibility additions,
-failed replacement recovery and desktop refinements. Backend commit `977ea5a` passed
-all five jobs in [CI 43740079375](https://github.com/ipeidro-source/media-track-forge/actions/runs/43740079375)
-before GUI edits began. Final-head local/hosted evidence is recorded in
-[PR #8](https://github.com/ipeidro-source/media-track-forge/pull/8); that final run is
-distinct from the backend checkpoint and must pass before readiness.
-See [owner audit findings](18-UX-VALIDATION.md), ADRs 041–043 and contracts 14–16.
-The owner now reports successful corrected original UNC MKV extraction and selected
-backend acceptance cases at cc592045 (document 18). Broader SMB fault/recovery and
-consumer Windows wizard acceptance remain pending.
+The next authorized review branch implements two Windows x64 portable formats,
+offline external-tool compatibility checks, actual frozen GUI/media/ZIP verification,
+third-party notices and conservative CI aggregation. See [distribution contract](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
+Final-head hosted evidence belongs in that PR; branch implementation is not merged status.
 
-Owner retest at `59408c0` reproduced `EXTRACTION_PACKET_SCAN` on the original UNC
-MKV/index 5. The owner's read-only result confirms the **source count** exceeded
-its 30-second deadline (30.078 seconds; 1,660,724,038-byte UNC file), before the
-staged-output count. A focused follow-up separates finite complete-scan limits
-(default 300 seconds) from metadata probes (30), adds cancellable scans and controlled
-source/output diagnostics. See contract 16 and PR #8 for final-head verification.
-This is not proof of an SMB fault; owner-reported original-file success is recorded in document 18. PR stays Draft.
+The original UNC subtitle investigation identified a source full-packet count timeout,
+not staged-output failure or JSON corruption. Owner read-only evidence: 30-second scan
+timeout, then 1,006 packets in 109.797 seconds at a 120-second limit. PR-08 separates
+metadata and complete-scan limits and adds bounded role-specific diagnostics. Owner
+corrected-original extraction success is recorded in document 18. This is not proof
+of an SMB fault or comprehensive real-share fault/recovery acceptance.
 
 ## Status terminology
 
@@ -39,23 +32,28 @@ This is not proof of an SMB fault; owner-reported original-file success is recor
 
 PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Hosted Windows Server 2025 testing is not consumer Windows 10/11 certification.
 
-## Approved delivery directions, not yet implemented
+## Delivery directions and remaining gates
 
-- MIT for application-owned source. Dependency redistribution notices still require review.
-- FFmpeg/ffprobe are mandatory external dependencies. Future startup availability/version/capability verification; winget `Gyan.FFmpeg` installation guidance, optional nonblocking update notices; no forced/silent installation.
-- Two portable PyInstaller artifacts: **single-file `onefile` `.exe`** and **versioned `onedir` ZIP**, no installer initially. Defer packaging until UX maturity, verify Windows 10/11, third-party notices and checksums before any Release.
+- MIT for application source; the packaging branch inventories and ships actual third-party notices. Re-review runtime updates before Release.
+- FFmpeg/ffprobe remain external. The packaging branch adds offline compatibility checks and manual winget guidance. Optional updates remain deferred; no silent installation.
+- The packaging branch implements onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer Windows acceptance and separate Release authorization remain gates.
 - Owner-approved output writing to trusted SMB/UNC/mapped destinations, **not currently supported**. A separate ADR must determine private staging, independent validation, exclusive no-overwrite publication, disconnection/recovery and durability guarantees.
 - Selective transcoding, GPU and batch automation remain later phases, without implementation authorization.
 
 ## Near-term sequence
 
-Documentation PR → owner review → interactive [UX-01–UX-10](18-UX-VALIDATION.md) → approved GUI refinement specification/PR → independently gated safe NAS output design and implementation → portable Windows packaging → G4/G5 owner acceptance and separately authorized Release. Actual PR numbers are assigned by GitHub, not reserved by a roadmap.
+PR-08 merged, then packaging/CI review, consumer Windows manual acceptance and separately approved NAS-output design, followed by G4/G5 and separately authorized Release.
 
 ## Source-of-truth map
 
 Vision: [01](01-VISION-AND-SCOPE.md); roadmap/gates: [02](02-ROADMAP.md); requirements: [03](03-MVP-REQUIREMENTS.md); architecture/model/decisions: [04](04-ARCHITECTURE.md), [05](05-DOMAIN-MODEL.md), [06](06-ARCHITECTURE-DECISIONS.md); tests: [07](07-QUALITY-AND-TESTING.md); next work: [08](08-CODEX-IMPLEMENTATION-PLAN.md); risks: [10](10-RISKS-AND-OPEN-QUESTIONS.md); public contracts: [13](13-INSPECTION-CONTRACT.md)–[16](16-EXTERNAL-TRACKS-EXTRACTION-AND-CANCELLATION.md); GUI: [17](17-WINDOWS-DESKTOP-UI.md); UX evidence: [18](18-UX-VALIDATION.md). Historical PR notes remain traceability, not a live current-state statement.
 
-## PR-08 final desktop wizard follow-up
+## Historical PR-08 review-branch follow-ups
+
+These entries describe checkpoints before PR-08 merged. Draft/readiness wording
+below is historical; the current snapshot above prevails.
+
+### Final desktop wizard follow-up
 
 The owner approved replacing three tabs with five sequential steps and one explicit
 final execution decision. The PR-08 review branch implements Media, Metadata,

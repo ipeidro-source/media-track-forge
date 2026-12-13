@@ -1,6 +1,6 @@
 # MediaTrack Forge
 
-**Status (November 15, 2026):** PR-07 documentation is merged into `main` (`e3ee5af391`); implementation comes from PR-01–PR-06. PR-08 reliability and UX refinement is in progress. GUI and trusted UNC/mapped inputs are not fully owner-accepted. See [current status](docs/00-CURRENT-STATUS.md); no Release has been published.
+**Status (December 13, 2026):** PR-08 is merged into `main` (`e050b5df2858`), with owner-accepted functional design. Windows portable packaging and CI standardization are implemented on the next review branch. Consumer Windows layout/DPI/keyboard acceptance remains outstanding. No Release has been published. See [current status](docs/00-CURRENT-STATUS.md).
 
 A free, open-source, Windows-first desktop application for **inspecting, adding, removing, extracting, and rearranging video, audio, and subtitle tracks**, and changing media containers without video or audio re-encoding whenever possible. Selective transcoding, batch processing, and intelligent library optimization are planned for later phases.
 
@@ -108,4 +108,13 @@ SMB validation limitations. No real SMB execution is claimed from simulated test
 
 ## Upcoming work
 
-Owner [UX findings](docs/18-UX-VALIDATION.md) inform PR-08 refinement; recheck the revised workflow before two-artifact Windows portable packaging (`onefile` `.exe` and `onedir` ZIP). D24 allows trusted network **inputs**, pending real SMB acceptance; network **outputs** remain blocked until independently verified and authorized. See the [roadmap](docs/02-ROADMAP.md).
+Packaging/CI review follows merged PR-08. Consumer Windows manual acceptance remains outstanding. Trusted network inputs remain read-only; network outputs require a separate approved safety design. See the [roadmap](docs/02-ROADMAP.md).
+
+## Portable Windows review builds
+
+The packaging PR produces a windowed x64 standalone EXE and versioned onedir ZIP.
+Python is bundled; FFmpeg/ffprobe remain external, with offline startup checks and
+manual installation guidance. See [portable usage](docs/PORTABLE-USAGE.md) and
+[build, CI and future Release contract](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md)
+for verified artifact access, notices, checksums and limitations. These are unsigned
+review builds; no installer, tag or Release is authorized.

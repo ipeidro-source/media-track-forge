@@ -1,5 +1,7 @@
 # 02 — Roadmap, Estimates, and Approval Gates
 
+**December 13, 2026 update:** Packaging/CI is the current authorized review scope after merged PR-08. See [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) for distribution and Release gates.
+
 This document owns **planning, sequencing and approval gates**. Current implementation and test evidence are recorded in [document 00](00-CURRENT-STATUS.md); detailed Codex backlog belongs to [document 08](08-CODEX-IMPLEMENTATION-PLAN.md). Historical PR narratives and rough effort estimates are preserved in merged PRs/commits and are not live delivery promises.
 
 ## Present MVP and upcoming work
@@ -10,9 +12,9 @@ This document owns **planning, sequencing and approval gates**. Current implemen
 | Windows desktop GUI | CustomTkinter/ttk, review/confirmation and progress | Implemented PR-06; human UX and Win10/11 checks pending |
 | Documentation consolidation | Live status, traceability, cleanup, roadmap, UX protocol and MIT | Merged PR-07 at e3ee5af391 |
 | Usability validation | UX-01–UX-10 and real SMB **read** test | Owner audit findings recorded in document 18; full protocol and SMB acceptance pending |
-| PR-08 reliability and UX | Backend B1–B4, then U1–U10 behind passing backend CI | Implemented on PR-08 review branch; final CI and owner acceptance separate |
+| PR-08 reliability and UX | Backend B1–B4, then U1–U10 behind passing backend CI | Merged PR-08 at e050b5df; functional design owner accepted, manual Windows acceptance separate |
 | Network destination support | Write to trusted UNC/mapped NAS while preserving safe publication | Owner-approved **requirement**, design and implementation pending |
-| Windows packaging | Two downloadable artifacts: PyInstaller `onefile` `.exe` and `onedir` portable ZIP; no installer, FFmpeg external and mandatory | Planned after UI maturity, no executable or release yet |
+| Windows packaging | Two downloadable artifacts: PyInstaller `onefile` `.exe` and `onedir` portable ZIP; no installer, FFmpeg external and mandatory | Implemented on packaging review branch; verified CI review artifacts, no Release |
 | MVP acceptance/release | Owner-reviewed AC, consumer Windows and real-share evidence where applicable | Pending; explicit Release authorization required |
 | Phase 1 | Selective H.264/H.265 video and AAC audio transcoding, quality presets | Deferred |
 | Phase 2 | Batch automation, subtitle matching, GPU if justified, resource/size planning | Deferred |

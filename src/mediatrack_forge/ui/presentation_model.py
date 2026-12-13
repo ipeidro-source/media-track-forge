@@ -13,9 +13,11 @@ from mediatrack_forge.application.extraction import (
     ExtractionExecutionService,
     ExtractionPlanningService,
 )
-from mediatrack_forge.application.inspection import InspectionService
+from mediatrack_forge.application.inspection import InspectionError, InspectionService
 from mediatrack_forge.application.planning import OperationPlanningService
 from mediatrack_forge.domain.execution import (
+    ExecutionDiagnostic,
+    ExecutionFailure,
     ExecutionRequest,
     ExecutionResult,
     ProcessConfiguration,
@@ -33,6 +35,7 @@ from mediatrack_forge.domain.planning import (
 )
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
 from mediatrack_forge.infrastructure.planning_paths import destination_path
+from mediatrack_forge.infrastructure.tool_checks import ToolReport, check_operation, check_tools
 from mediatrack_forge.ui.worker import Worker, WorkerReply
 
 
@@ -64,6 +67,7 @@ class DesktopBackend:
 
     def __init__(self, configuration: ProcessConfiguration | None = None) -> None:
         self.configuration = configuration if configuration is not None else ProcessConfiguration()
+        self.tools: ToolReport | None = None
         self.inspector = InspectionService(FFprobeAdapter(self.configuration.ffprobe))
 
     def inspect(self, path: str) -> MediaAsset:
@@ -141,7 +145,26 @@ class DesktopBackend:
             acknowledged_revision=revision,
         )
 
+    def inspect_tools(self) -> ToolReport:
+        return check_tools(self.configuration.ffmpeg, self.configuration.ffprobe)
+
     def execute(self, request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        if self.tools is not None:
+            try:
+                check_operation(request.plan, self.inspect_tools())
+            except (InspectionError, ExecutionFailure):
+                return ExecutionResult(
+                    "failed",
+                    ("planned", "preparing", "failed"),
+                    (
+                        ExecutionDiagnostic(
+                            "TOOL_CAPABILITY_MISSING",
+                            "The required media tools or operation-specific capabilities "
+                            "are unavailable. Install a compatible trusted tool build "
+                            "and review again.",
+                        ),
+                    ),
+                )
         service = (
             ExtractionExecutionService()
             if isinstance(request.plan, ExtractionPlan)
@@ -168,6 +191,9 @@ class DesktopController:
         self.recovery_required = False
         self.destination_feedback = ""
         self.inspection_revision = 0
+        self.tools_required = False
+        self.tools_ready = False
+        self.startup_error_pending = False
         self._authorization: tuple[int, EditingIntent, OperationPlan, frozenset[str]] | None = None
 
     def invalidate(self) -> None:
@@ -182,7 +208,12 @@ class DesktopController:
         self.destination_feedback = ""
 
     def _editable(self) -> None:
-        if self.worker.busy or self.closed or self.recovery_required:
+        if (
+            self.worker.busy
+            or self.closed
+            or self.recovery_required
+            or (self.tools_required and not self.tools_ready)
+        ):
             raise ValueError("Wait for the active operation before editing.")
 
     def change(self, **values: Unpack[IntentChanges]) -> None:
@@ -197,6 +228,12 @@ class DesktopController:
         self.progress = ProgressEvent("preparing", False)
         self.status = f"{kind.capitalize()} in progress..."
         self.worker.start(self.generation, kind, task, control=control)
+
+    def check_startup_tools(self) -> None:
+        self._editable()
+        self.tools_required = True
+        self.tools_ready = False
+        self._start("tools", self.backend.inspect_tools)
 
     def open_media(self, path: str) -> None:
         self._editable()
@@ -476,6 +513,8 @@ class DesktopController:
         if self.closed or reply.generation != self.generation:
             return
         if reply.error is not None:
+            if reply.kind == "tools":
+                self.startup_error_pending = True
             self._authorization = None
             if reply.kind == "execute":
                 self.recovery_required = True
@@ -485,7 +524,16 @@ class DesktopController:
             if self.recovery_required:
                 self.status += " Termination/cleanup is unverified; keep recovery details visible."
             return
-        if reply.kind == "inspect":
+        if reply.kind == "tools":
+            report = cast(ToolReport, reply.value)
+            self.backend.tools = report
+            self.backend.configuration = replace(
+                self.backend.configuration, ffmpeg=report.ffmpeg, ffprobe=report.ffprobe
+            )
+            self.backend.inspector = InspectionService(FFprobeAdapter(report.ffprobe))
+            self.tools_ready = True
+            self.status = "Media tools verified locally. Open media to begin."
+        elif reply.kind == "inspect":
             self.inspection_revision += 1
             asset = cast(MediaAsset, reply.value)
             self.intent = EditingIntent(

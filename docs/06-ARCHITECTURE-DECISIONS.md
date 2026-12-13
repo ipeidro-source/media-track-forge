@@ -401,3 +401,24 @@ authority. Conflicting source metadata is retained until resolved; reset-all res
 it exactly and fails closed at planning. Reset-track restores original selected flags
 while displacing peers. Alternatives: independent table configurations, a Default toggle,
 mandatory defaults or silent planner normalization; rejected for inconsistency/scope.
+
+
+### ADR-046 - portable review builds and conservative CI, December 13, 2026
+
+Build native Windows x64 onedir first, then onefile from one isolated pinned recipe.
+Use canonical application version, neutral PE metadata, no approved icon and no console.
+Keep FFmpeg/ffprobe external. Run offline bounded startup compatibility checks through
+the existing worker; check optional operation capabilities before staging. Retain the
+source CLI's ffprobe-only contract and all existing independent validation/publication.
+Verify actual frozen GUI events, shutdown and real media operations after relocation,
+and test the actual extracted portable ZIP. Inventory actual bundled components and
+ship full notices inside and beside both formats. Upload only validated review artifacts
+with checksums, clean-source provenance and finite retention. No installer or signing.
+
+Use a conservative exact docs-only allowlist and full validation on uncertainty,
+manual/reusable execution or critical paths. Preserve existing required contexts while
+adding an always-running fail-closed CI result aggregate with tested artifact IDs.
+Do not change branch protection; owner migration is a separate decision. Reject
+workflow-wide path skipping, untested uploads and tag/main-triggered automatic Release.
+Document a future protected publication gate instead of enabling a release workflow.
+See document 19 for alternatives, reference comparison and remaining acceptance gates.

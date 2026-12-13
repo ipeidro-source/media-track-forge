@@ -4,10 +4,16 @@ import sys
 
 
 def main() -> int:
+    if len(sys.argv) > 1:
+        from mediatrack_forge.ui.packaged_smoke import internal_main
+
+        return internal_main(sys.argv[1:])
     try:
         from mediatrack_forge.ui.window import DesktopWindow
 
         window = DesktopWindow()
+        window.controller.check_startup_tools()
+        window._refresh()
         window.root.mainloop()
         return 0
     except ImportError:

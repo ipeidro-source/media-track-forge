@@ -1,5 +1,7 @@
 # 10 — Risks, Technical Debt, and Open Questions
 
+**December 13, 2026 update:** PR-08 is merged and functionally accepted. [Document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) defines packaging constraints and remaining Windows/Release gates; historical risk checkpoints below are not current backlog status.
+
 ## Risk register
 
 | ID | Risk | Mitigation |
@@ -16,7 +18,7 @@
 | R10 | Overly broad MVP | Enforce approval gates and small PRs |
 | R11 | Mature free competitors limit general converter differentiation | Focus on predictable track operations and later library automation |
 
-## Current open risks and decisions (November 15, 2026)
+## Historical risk checkpoint (November 15, 2026)
 
 - Original MKV retest at `59408c0` failed inside the old combined packet-scan stage.
   That code alone could not identify the operation. The owner's direct read-only
@@ -258,3 +260,7 @@ zero is valid; Yes transfers and No clears. The planner now rejects included sam
 Forced conflicts instead of silently accepting them. Both kinds of original conflict can
 reappear after exact reset-all and require explicit resolution. Metadata Title remains
 pending across discrete edits. Actual OS-DPI/keyboard/table ergonomics remain manual checks.
+
+## Current deferred findings
+
+GitHub Issues are authoritative: [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17), [COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18), [SUB-01 #19](https://github.com/ipeidro-source/media-track-forge/issues/19) and [SUB-02 #20](https://github.com/ipeidro-source/media-track-forge/issues/20). They remain outside packaging scope; this document does not maintain their actionable backlog.

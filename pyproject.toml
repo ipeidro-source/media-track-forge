@@ -5,7 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mediatrack-forge"
 dynamic = ["version"]
-description = "Windows-first media track manager: development foundation"
+description = "Windows-first media track manager"
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["customtkinter==6.0.0"]
@@ -26,7 +28,7 @@ where = ["src"]
 mediatrack_forge = ["py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/integration"]
+testpaths = ["tests/unit", "tests/integration", "tests/ci"]
 addopts = "-ra --strict-config --strict-markers"
 markers = ["integration: real FFmpeg/ffprobe tests with synthetic local media; tools required"]
 
@@ -44,4 +46,8 @@ files = ["src", "tests", "scripts"]
 
 [[tool.mypy.overrides]]
 module = ["customtkinter"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["PyInstaller.*", "pefile"]
 ignore_missing_imports = true
