@@ -169,4 +169,3 @@ def test_existing_assets_are_never_replaced(tmp_path: Path) -> None:
     for change in ({"digest": None}, {"state": "starter"}, {"name": "unknown"}, {"size": 0}):
         with pytest.raises(ValueError):
             matching_assets([asset | change], tmp_path)
-
