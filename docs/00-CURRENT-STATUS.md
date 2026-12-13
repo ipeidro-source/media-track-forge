@@ -34,15 +34,15 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 
 ## Delivery directions and remaining gates
 
-- MIT for application source; the packaging branch inventories and ships actual third-party notices. Re-review runtime updates before Release.
+- MIT for application source; the packaging implementation inventories and ships actual third-party notices. Re-review runtime updates before Release.
 - FFmpeg/ffprobe remain external. The packaging branch adds offline compatibility checks and manual winget guidance. Optional updates remain deferred; no silent installation.
-- The packaging branch implements onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer Windows acceptance and separate Release authorization remain gates.
+- The packaging implementation provides onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer Windows acceptance and separate Release authorization remain gates.
 - Owner-approved output writing to trusted SMB/UNC/mapped destinations, **not currently supported**. A separate ADR must determine private staging, independent validation, exclusive no-overwrite publication, disconnection/recovery and durability guarantees.
 - Selective transcoding, GPU and batch automation remain later phases, without implementation authorization.
 
 ## Near-term sequence
 
-PR-08 merged, then packaging/CI review, consumer Windows manual acceptance and separately approved NAS-output design, followed by G4/G5 and separately authorized Release.
+PR-08, packaging/CI and codec/SRT implementation merged. Address open compatibility and execution-diagnostic Issues, consumer Windows manual acceptance and separately approved Release automation. Network-output design remains a separate approved requirement; see the roadmap and GitHub Issues.
 
 ## Source-of-truth map
 
