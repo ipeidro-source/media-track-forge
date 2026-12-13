@@ -6,13 +6,12 @@
 
 A free, open-source, Windows-first desktop media track manager built with Python, CustomTkinter, FFmpeg and ffprobe. Designed for local media workflows, explicit stream selection and safe, independently validated output.
 
-[![CI](https://github.com/ipeidro-source/media-track-forge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ipeidro-source/media-track-forge/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
 
-**[Download a tested Windows build](https://github.com/ipeidro-source/media-track-forge/actions/workflows/ci.yml?query=branch%3Amain)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Roadmap](docs/02-ROADMAP.md)
+**[Windows downloads](https://github.com/ipeidro-source/media-track-forge/releases)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Roadmap](docs/02-ROADMAP.md)
 
-> Development preview: portable Windows builds are available through successful full CI runs. No GitHub Release has been published yet. Consumer Windows 10/11 acceptance remains pending.
+> Early development preview. Consumer Windows 10/11 acceptance remains pending. Check the Releases page for available downloads and known limitations.
 
 ## What you can do
 
@@ -27,12 +26,12 @@ Original media is never modified. Existing destinations are never overwritten. O
 
 ## Quick start — Windows
 
-1. Open a successful full [CI run on main](https://github.com/ipeidro-source/media-track-forge/actions/workflows/ci.yml?query=branch%3Amain) and download the Windows x64 artifact. GitHub sign-in is required for Actions artifact downloads.
-2. Extract the downloaded artifact. Use the standalone `MediaTrackForge.exe` or extract the versioned portable ZIP and keep its entire application folder together. Python is bundled; no installer is required.
+1. Open [GitHub Releases](https://github.com/ipeidro-source/media-track-forge/releases) and download the Windows x64 portable ZIP or standalone EXE when available.
+2. Extract the portable ZIP and keep its entire application folder together, or use the standalone EXE. Python is bundled; no installer is required.
 3. Ensure FFmpeg and ffprobe are on PATH. Startup checks run offline and provide guidance if tools are missing. One manual installation option is `winget install --id Gyan.FFmpeg --exact`. Review the package before installing; restart after PATH changes.
 4. Follow the five-step wizard: **Media → Metadata → Operation → Review → Execution**. Choose Remux or Extract, configure the destination, review warnings, then execute.
 
-CI artifacts are unsigned review builds and expire after 14 days. Verify checksums and origin before running. See [portable usage](docs/PORTABLE-USAGE.md) and [distribution and verification](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for details.
+Windows executables are unsigned; Microsoft Defender SmartScreen may display a warning. Verify the download origin and SHA-256 checksums before running. See [portable usage](docs/PORTABLE-USAGE.md) and [distribution and verification](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for details.
 
 ## Formats and compatibility
 
@@ -76,7 +75,7 @@ Planning and execution are available through Python services; there is no public
 
 The desktop UI is separated from application orchestration, immutable domain models and infrastructure adapters. Declarative operation plans bind review and authorization to a revision. The execution layer regenerates and checks the plan, uses explicit FFmpeg mappings, manages cancellation and staging, and independently validates output before exclusive publication.
 
-### Tests and CI
+### Tests
 
 ```powershell
 python -m ruff check .
@@ -87,9 +86,9 @@ python -m pytest tests/integration -m integration -v
 python -m pytest tests/gui -v
 ```
 
-Real-media integration requires FFmpeg/ffprobe on PATH and uses synthetic fixtures. Native GUI tests require Windows. CI checks Windows Python 3.11–3.13 and Ubuntu 24.04 Python 3.12, plus packaged Windows operations and distribution integrity. The stable `CI result` check aggregates mandatory jobs; narrowly classified documentation changes may skip heavier checks.
+Real-media integration requires FFmpeg/ffprobe on PATH and uses synthetic fixtures. Native GUI tests require Windows. The core is tested on Windows and Ubuntu, with additional native desktop and packaged-operation tests on Windows.
 
-See [quality and testing](docs/07-QUALITY-AND-TESTING.md) and [Windows packaging](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for the isolated build environment, PyInstaller recipes, license inventory, checksums and verification. Merging into main does not publish a Release.
+See [quality and testing](docs/07-QUALITY-AND-TESTING.md) and [Windows packaging](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for the isolated build environment, PyInstaller recipes, license inventory, checksums and verification.
 
 ## Contributing
 
