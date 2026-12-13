@@ -19,10 +19,36 @@ from mediatrack_forge.domain.execution import ExecutionRequest, ExecutionResult
 from mediatrack_forge.domain.media import MediaAsset
 from mediatrack_forge.domain.planning import MetadataIntent
 from mediatrack_forge.infrastructure.ffprobe_json import parse_response
+from mediatrack_forge.infrastructure.tool_checks import ToolCheckError
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.presentation_model import DesktopBackend, DesktopController
 from mediatrack_forge.ui.window import DesktopWindow
 from mediatrack_forge.ui.wizard import Step
+
+
+def test_native_startup_missing_tools_blocks_editing_with_one_controlled_dialog(
+    window: DesktopWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    messages = []
+
+    def unavailable() -> None:
+        raise ToolCheckError("Required ffprobe executable is unavailable.")
+
+    monkeypatch.setattr(window.controller.backend, "inspect_tools", unavailable)
+    monkeypatch.setattr(
+        "mediatrack_forge.ui.window.messagebox.showerror",
+        lambda title, message, **kwargs: messages.append((title, message)),
+    )
+    window.controller.check_startup_tools()
+    window._refresh()
+    pump(window)
+    window._poll()
+    window._poll()
+    assert not window.controller.tools_ready
+    assert str(window.open_button.cget("state")) == "disabled"
+    assert len(messages) == 1
+    assert messages[0][0] == "Media tools unavailable"
+    assert "winget install --id Gyan.FFmpeg --exact" in messages[0][1]
 
 
 def pump(window: DesktopWindow, *, idle: bool = True) -> None:

@@ -1,6 +1,8 @@
 # Development and delivery foundation
 
-**Current delivery context (November 15, 2026):** PR-01–PR-06 merged. Detailed PR-01–PR-06 notes below are historical evidence, not current status; see [document 00](00-CURRENT-STATUS.md). MIT for application code is approved. External FFmpeg/ffprobe remain mandatory; future startup compatibility checks/winget guidance and optional updates are planned. The portable PyInstaller `onedir` ZIP (without installer) awaits UX maturity, third-party notices, and consumer Windows 10/11 testing. No Release is authorized.
+**December 13, 2026 update:** [Document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) owns the new isolated Windows build recipe, tested artifact contract, conservative CI policy and owner-controlled protection migration. Earlier delivery checkpoints below are historical.
+
+**Historical delivery context (November 15, 2026):** PR-01–PR-06 merged. Detailed PR-01–PR-06 notes below are historical evidence, not current status; see [document 00](00-CURRENT-STATUS.md). MIT for application code is approved. External FFmpeg/ffprobe remain mandatory; future startup compatibility checks/winget guidance and optional updates are planned. The portable PyInstaller `onedir` ZIP (without installer) awaits UX maturity, third-party notices, and consumer Windows 10/11 testing. No Release is authorized.
 
 ## Implemented in PR-01
 

@@ -17,6 +17,7 @@ import customtkinter as ctk
 
 from mediatrack_forge.application.extraction import ExtractionPlanningService
 from mediatrack_forge.domain.planning import MetadataIntent, StreamReference
+from mediatrack_forge.infrastructure.tool_checks import GUIDANCE
 from mediatrack_forge.ui.display import (
     clock_text,
     codec_text,
@@ -36,12 +37,17 @@ class DesktopWindow:
         ctk.set_appearance_mode("system")
         self.root = cast(tk.Tk, ctk.CTk())
         self.root.title("MediaTrack Forge")
+        if getattr(sys, "frozen", False):
+            menu = tk.Menu(self.root)
+            menu.add_command(label="Licenses and notices", command=self.show_notices)
+            tk.Tk.configure(self.root, menu=menu)
         screen_width, screen_height = self._screen_bounds()
         self.root.geometry(f"{min(1100, screen_width)}x{min(800, screen_height)}")
         self.root.minsize(min(620, screen_width), min(480, screen_height))
         self.controller = controller if controller is not None else DesktopController()
         self._loading = True
         self._destroyed = False
+        self._internal_smoke = False
         self._selected: StreamReference | None = None
         self._rows: dict[str, StreamReference] = {}
         self._metadata_dirty = False
@@ -151,6 +157,19 @@ class DesktopWindow:
         self._poll_id = self.root.after(60, self._poll)
         self.open_button.focus_set()
         self.root.update_idletasks()
+
+    def show_notices(self) -> None:
+        folder = Path(getattr(sys, "_MEIPASS", "")) / "notices"
+        text = (
+            (folder / "LICENSE.txt").read_text(encoding="utf-8")
+            + "\n\n"
+            + (folder / "THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
+        )
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Licenses and notices")
+        viewer = ctk.CTkTextbox(dialog, width=700, height=500, wrap="word")
+        viewer.pack(fill="both", expand=True)
+        self._write(viewer, text)
 
     def _screen_bounds(self) -> tuple[int, int]:
         scale = ctk.ScalingTracker.get_window_scaling(self.root)
@@ -1042,7 +1061,11 @@ class DesktopWindow:
     def _refresh_navigation(self) -> None:
         step = self.wizard.step
         busy = self.controller.worker.busy
-        blocked = busy or self.controller.recovery_required
+        blocked = (
+            busy
+            or self.controller.recovery_required
+            or (self.controller.tools_required and not self.controller.tools_ready)
+        )
         self.step_indicator.set(
             "  >  ".join(
                 f"{'[' if s == step else ''}{s.value}. {s.name.title()}{']' if s == step else ''}"
@@ -1306,7 +1329,12 @@ class DesktopWindow:
         busy = self.controller.worker.busy
         for control in self._editing_controls:
             self._state(
-                control, "disabled" if busy or self.controller.recovery_required else "normal"
+                control,
+                "disabled"
+                if busy
+                or self.controller.recovery_required
+                or (self.controller.tools_required and not self.controller.tools_ready)
+                else "normal",
             )
         self._state(
             self.cancel_button,
@@ -1444,6 +1472,16 @@ class DesktopWindow:
             return
         previous_sources = len(self.controller.intent.sources)
         if self.controller.poll():
+            if self.controller.startup_error_pending:
+                self.controller.startup_error_pending = False
+                if not self._internal_smoke:
+                    messagebox.showerror(
+                        "Media tools unavailable",
+                        (self.controller.error or "Compatibility inspection failed.")
+                        + "\n\n"
+                        + GUIDANCE,
+                        parent=self.root,
+                    )
             # Reset a successfully replaced session before rendering rows with reused IDs.
             self._refresh()
             if self._inspection_requested and not self.controller.worker.busy:

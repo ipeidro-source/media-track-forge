@@ -6,16 +6,49 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      full-validation:
+        type: boolean
+        default: true
+    outputs:
+      onefile-artifact-id:
+        value: ${{ jobs.windows.outputs.onefile_id }}
+      portable-artifact-id:
+        value: ${{ jobs.windows.outputs.portable_id }}
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Test conservative CI policy
+        run: python -m unittest discover -s tests/ci -p test_policy.py -v
+      - name: Plan validations
+        id: plan
+        env:
+          CI_REUSABLE: ${{ toJSON(inputs) != '{}' }}
+        run: python scripts/ci_policy.py plan
+
   test:
+    needs: changes
+    if: ${{ always() }}
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -51,14 +84,14 @@ jobs:
       - name: Type checking
         run: python -m mypy
       - name: Unit tests
-        run: python -m pytest tests/unit
+        run: python -m pytest tests/unit tests/ci
       - name: Install media tools on Ubuntu
-        if: matrix.python == '3.12' && runner.os == 'Linux'
+        if: matrix.python == '3.12' && runner.os == 'Linux' && needs.changes.outputs.full != 'false'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends ffmpeg
       - name: Install media tools on Windows
-        if: matrix.python == '3.12' && runner.os == 'Windows'
+        if: matrix.python == '3.12' && runner.os == 'Windows' && needs.changes.outputs.full != 'false'
         shell: pwsh
         run: |
           if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -or
@@ -67,16 +100,16 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
           }
       - name: Require media tools and record versions
-        if: matrix.python == '3.12'
+        if: matrix.python == '3.12' && needs.changes.outputs.full != 'false'
         run: |
           python -c "import shutil; assert all(shutil.which(x) for x in ('ffmpeg', 'ffprobe')), 'Required media tools missing'"
           ffmpeg -version
           ffprobe -version
       - name: Mandatory real media integration
-        if: matrix.python == '3.12'
+        if: matrix.python == '3.12' && needs.changes.outputs.full != 'false'
         run: python -m pytest tests/integration -m integration -v -s
       - name: Native Windows GUI smoke and interaction
-        if: matrix.python == '3.12' && runner.os == 'Windows'
+        if: matrix.python == '3.12' && runner.os == 'Windows' && needs.changes.outputs.full != 'false'
         run: python -m pytest tests/gui -v -s
       - name: YAML validation
         run: python scripts/check_yaml.py
@@ -101,3 +134,96 @@ jobs:
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
       - name: Validate workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
+
+  windows:
+    name: Windows distributions
+    needs: [changes, test]
+    if: ${{ always() && needs.test.result == 'success' && needs.changes.outputs.full != 'false' }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      onefile_id: ${{ steps.onefile.outputs.artifact-id }}
+      portable_id: ${{ steps.portable.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - name: Install isolated packaging toolchain
+        run: |
+          python -m venv .tools/packaging-venv
+          .tools/packaging-venv/Scripts/python.exe -m pip install --disable-pip-version-check -r requirements-build.txt
+          .tools/packaging-venv/Scripts/python.exe -m pip check
+      - name: Require external media tools
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -or
+              -not (Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
+          }
+      - name: Build onedir first
+        run: .tools/packaging-venv/Scripts/python.exe scripts/build_windows.py --mode onedir
+      - name: Verify onedir PE, resources and privacy
+        run: .tools/packaging-venv/Scripts/python.exe scripts/check_windows_exe.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
+      - name: Test relocated onedir GUI and real operation
+        run: .tools/packaging-venv/Scripts/python.exe scripts/smoke_windows.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
+      - name: Build onefile second
+        run: .tools/packaging-venv/Scripts/python.exe scripts/build_windows.py --mode onefile
+      - name: Verify onefile PE, resources and privacy
+        run: .tools/packaging-venv/Scripts/python.exe scripts/check_windows_exe.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
+      - name: Test relocated onefile GUI and real operation
+        run: .tools/packaging-venv/Scripts/python.exe scripts/smoke_windows.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
+      - name: Package, extract and test the actual ZIP; verify final checksums
+        env:
+          SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: .tools/packaging-venv/Scripts/python.exe scripts/package_release.py --require-clean
+      - name: Derive artifact version
+        id: version
+        shell: pwsh
+        run: |
+          $artifactVersion = python -c "import runpy; print(runpy.run_path('src/mediatrack_forge/__init__.py')['__version__'])"
+          "version=$artifactVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - uses: actions/upload-artifact@v7.0.2
+        id: onefile
+        with:
+          name: MediaTrackForge-${{ steps.version.outputs.version }}-Windows-x64-onefile
+          path: |
+            dist/final/onefile/
+            dist/final/SHA256SUMS.txt
+            dist/final/PROVENANCE.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7.0.2
+        id: portable
+        with:
+          name: MediaTrackForge-${{ steps.version.outputs.version }}-Windows-x64-portable
+          path: |
+            dist/final/MediaTrackForge-*-Windows-x64-portable.zip
+            dist/final/SHA256SUMS.txt
+            dist/final/PROVENANCE.json
+          if-no-files-found: error
+          retention-days: 14
+
+  ci-result:
+    name: CI result
+    if: ${{ always() }}
+    needs: [changes, test, workflows, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Require every planned validation and tested artifact
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: python scripts/ci_policy.py result

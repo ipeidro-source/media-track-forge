@@ -1,10 +1,12 @@
 # 08 — Incremental Implementation Plan
 
+**December 13, 2026 update:** PR-08 is merged and functionally accepted. The authorized packaging/CI review scope and remaining manual acceptance gates are in [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md). GitHub Issues own actionable follow-ups.
+
 ## Governance
 
 Owner approves requirements, merges and Releases; ChatGPT reviews product/architecture; Codex implements only separately authorized scopes with repeatable tests. Each code feature uses a branch and PR, never commits directly to main. Concurrent agents use separate git worktrees.
 
-## Current queue (November 15, 2026)
+## Historical queue (November 15, 2026; superseded by document 19)
 
 | Order | Work | Acceptance/evidence |
 | --- | --- | --- |
