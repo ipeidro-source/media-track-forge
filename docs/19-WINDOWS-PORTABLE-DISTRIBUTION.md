@@ -1,9 +1,11 @@
 # Windows portable distribution and CI contract
 
-Status: December 13, 2026. Implemented on the packaging review branch after
-PR-08 merged at `e050b5df28587ebb7072550e730487ef7085e6de`. The branch also incorporates
-documentation PR #21 at `5efba7d`. This is a review-build
-pipeline, not Release authorization. Final-head hosted evidence belongs in its PR.
+Status: packaging PR #22 is merged at `c4910f3`, after merged PR-08 and the
+backlog policy from PR #21. This is a review-build pipeline, not Release authorization.
+The codec/SRT branch extends packaged regression coverage below. Final-head hosted
+evidence belongs in its PR. The intermittent local frozen TclError investigation is
+tracked in [Issue #23](https://github.com/ipeidro-source/media-track-forge/issues/23);
+no cause or consumer Windows qualification is inferred from a passing retry.
 
 ## Distribution and local verification
 
@@ -186,3 +188,12 @@ sanitized results; do not attach private paths or personal media.
    policy. Report failures through the existing GitHub Issues backlog policy.
 
 None of these consumer Windows manual checks is claimed as performed by this PR.
+
+## Codec/encoding packaged regression extension
+
+The pipeline now retains the original video-only MP4 operation and also executes a
+synthetic MPEG4 AVI with two AC3 tracks and BOM-declared UTF-16 SRT into MKV. Each
+format and the actual extracted ZIP perform both operations (six final packaged
+operations), with independent output checks, original hashes and staging cleanup.
+No fixture encoder is used by product operations. Application version remains 0.1.0;
+external encoding changes are remux contract v3, separately documented in document 20.

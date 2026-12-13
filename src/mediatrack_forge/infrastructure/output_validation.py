@@ -6,13 +6,15 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Literal
 
+from mediatrack_forge.application.control import CancellationToken
 from mediatrack_forge.application.execution_ports import Inspector
 from mediatrack_forge.application.inspection import InspectionError
 from mediatrack_forge.domain.execution import ValidationCheck, ValidationReport
 from mediatrack_forge.domain.media import Stream
 from mediatrack_forge.domain.metadata import metadata_value
 from mediatrack_forge.domain.planning import OperationPlan
-from mediatrack_forge.infrastructure.srt import validate_srt
+from mediatrack_forge.infrastructure.srt import read_srt
+from mediatrack_forge.infrastructure.subtitle_packets import plain_text, subtitle_cues
 
 
 def _rational(value: str | None) -> float | None:
@@ -54,6 +56,16 @@ def timing_budget(streams: tuple[Stream, ...]) -> float | None:
 
 
 class FFprobeOutputValidator:
+    def __init__(
+        self,
+        ffprobe: str | None = None,
+        scan_timeout: float = 300,
+        cancellation: CancellationToken | None = None,
+    ) -> None:
+        self._ffprobe = ffprobe
+        self._scan_timeout = scan_timeout
+        self._cancellation = cancellation
+
     def validate(
         self, plan: OperationPlan, path: Path, inspector: Inspector, timeout_seconds: float
     ) -> ValidationReport:
@@ -169,6 +181,38 @@ class FFprobeOutputValidator:
                     uncertain=uncertain_mp4,
                 )
         uncertain_codes = {issue.code for issue in plan.issues if issue.severity == "warning"}
+        for track in plan.external_tracks:
+            for planned in plan.included:
+                if planned.reference.source != track.source:
+                    continue
+                try:
+                    expected_cues = read_srt(track.source.path, track.encoding).cues
+                    actual_cues = subtitle_cues(
+                        path,
+                        planned.output_index,
+                        planned.target_codec or "",
+                        self._ffprobe,
+                        self._scan_timeout,
+                        cancellation=self._cancellation,
+                    )
+                    matches = len(expected_cues) == len(actual_cues) and all(
+                        (
+                            w.text == a.text
+                            if planned.action == "copy"
+                            else plain_text(w.text) == plain_text(a.text)
+                        )
+                        and abs(w.start_ms - a.start_ms) <= 2
+                        and abs(w.end_ms - a.end_ms) <= 2
+                        for w, a in zip(expected_cues, actual_cues, strict=True)
+                    )
+                except Exception:
+                    matches = False
+                check(
+                    "EXTERNAL_SUBTITLE_CONTENT",
+                    matches,
+                    "Independently verify imported subtitle text, cue count and timing.",
+                    planned.output_index,
+                )
         for issue in plan.issues:
             if issue.severity == "warning":
                 checks.append(ValidationCheck(issue.code, "warning", issue.message))
@@ -190,7 +234,10 @@ class FFprobeOutputValidator:
                 if any(s.reference.source == track.source for s in plan.included):
                     expected_duration = max(
                         expected_duration,
-                        max(cue.end_ms / 1000 for cue in validate_srt(track.source.path)),
+                        max(
+                            cue.end_ms / 1000
+                            for cue in read_srt(track.source.path, track.encoding).cues
+                        ),
                     )
             self._duration(
                 checks, expected_duration, observed.format.duration_seconds, budget, None

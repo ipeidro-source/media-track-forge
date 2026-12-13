@@ -276,7 +276,7 @@ def test_malformed_and_changed_external_srt(
     inspector = InspectionService(FFprobeAdapter(tools[1]))
     path = tmp_path / "external.srt"
     path.write_text("1\n00:00:05,000 --> 00:00:01,000\nMalformed\n", encoding="utf-8")
-    with pytest.raises(ExecutionFailure, match="INVALID_EXTERNAL_SRT"):
+    with pytest.raises(ExecutionFailure, match="SRT_CUE_INVALID"):
         ExternalSubtitleService(inspector).import_srt(path)
     path.write_text(SRT, encoding="utf-8")
     subtitle, track = ExternalSubtitleService(inspector).import_srt(path)

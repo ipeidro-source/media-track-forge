@@ -1,6 +1,7 @@
 """Deterministic planning orchestration with read-only identity and destination checks."""
 
 import os
+import re
 from dataclasses import replace
 from typing import Literal, cast
 
@@ -20,6 +21,7 @@ from mediatrack_forge.domain.planning import (
     StreamReference,
     TrackSelection,
 )
+from mediatrack_forge.domain.subtitle_import import ENCODINGS
 from mediatrack_forge.infrastructure.ffmpeg_arguments import build_arguments
 from mediatrack_forge.infrastructure.planning_paths import destination_path, equivalent_paths
 
@@ -105,6 +107,15 @@ class OperationPlanningService:
                 and found[1].codec == track.codec
                 and sources[found[0]].format.name == track.format_name
             )
+            if track.intended_kind == "subtitle":
+                valid = (
+                    valid
+                    and track.encoding in ENCODINGS
+                    and all(
+                        isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+                        for value in (track.source_sha256, track.normalized_sha256)
+                    )
+                )
             if not valid:
                 issue(
                     "EXTERNAL_TRACK_NOT_VALIDATED",

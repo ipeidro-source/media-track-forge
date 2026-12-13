@@ -432,3 +432,26 @@ metadata, ordering, source and publication checks; add payload-hash evidence in 
 VC-1 lacks a mandatory synthetic encoder/approved redistributable fixture and remains
 blocked. Reject unchecked passthrough and transcoding fallback. Document 20 owns the
 compact matrix and evidence boundaries; Issues #17/#18 own remaining acceptance.
+
+### ADR-048 - original-bound external SRT encoding and owned normalization
+
+Adopt remux plan v3: ExternalTrack binds the original resolved snapshot, explicit
+effective encoding, original SHA-256 and normalized UTF-8 SHA-256. BOMs are strict,
+long signatures are checked first; absent BOM accepts strict UTF-8, otherwise asks
+for Windows-1252 or ISO-8859-1 explicitly. ASCII/valid UTF-8 is a safe text resolution,
+not evidence of original legacy encoding. Reject unsupported BOMs and decoded controls.
+
+Inspect the original file's genuine SRT/SubRip stream. Keep original media snapshots
+in planning and review; never substitute a temporary source identity. Before execution
+and publication independently re-import, decode/hash and compare the complete record.
+Only execution allocates normalized UTF-8 companion inputs inside the existing private
+owned stage, verifies their identities and cleans them under the same safe-termination
+rules. Regenerate arguments, replacing only known original input slots with those
+internally generated paths. Do not accept caller paths or encoding command fragments.
+Independently compare output subtitle cues/text/timing to freshly decoded originals.
+
+Reject global normalized caches, unmanaged import-time temporary files and reliance
+on FFmpeg's automatic character decoding. Keep generated-SRT validation strict UTF-8
+and elementary extraction contract separate. Use bounded worker previews and per-file
+encoding decisions; cancellation preserves existing editing intent. New stable SRT
+diagnostic codes refine the former generic import error, without raw logs or text.

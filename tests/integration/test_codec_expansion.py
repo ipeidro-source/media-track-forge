@@ -46,6 +46,7 @@ def copy_case(
     srt: bool = False,
     reorder: bool = False,
     exclude: bool = False,
+    preserve_metadata: bool = False,
 ) -> None:
     inspector = InspectionService(FFprobeAdapter(tools[1]))
     primary = inspector.inspect(source)
@@ -62,6 +63,8 @@ def copy_case(
             default=number < 2,
             forced=number == 2,
         )
+        if preserve_metadata:
+            metadata = MetadataIntent()
         selections.append(
             TrackSelection(
                 StreamReference(primary.source, stream.index),
@@ -204,11 +207,22 @@ def test_new_matroska_video_copy(
 
 
 @pytest.mark.parametrize(
-    "container,reorder,exclude",
-    [("avi", False, False), ("avi", True, False), ("avi", True, True), ("mkv", False, False)],
+    "container,reorder,exclude,count",
+    [
+        ("avi", False, False, 1),
+        ("avi", False, False, 2),
+        ("avi", True, False, 2),
+        ("avi", True, True, 2),
+        ("mkv", False, False, 2),
+    ],
 )
 def test_ac3_two_tracks_and_external_srt(
-    tmp_path: Path, media_tools: tuple[str, str], container: str, reorder: bool, exclude: bool
+    tmp_path: Path,
+    media_tools: tuple[str, str],
+    container: str,
+    reorder: bool,
+    exclude: bool,
+    count: int,
 ) -> None:
     source = tmp_path / f"source.{container}"
     generate(
@@ -216,10 +230,13 @@ def test_ac3_two_tracks_and_external_srt(
         [
             *VIDEO,
             *AUDIO,
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=880:sample_rate=48000:duration=0.4",
             "-map",
             "0:v:0",
-            "-map",
-            "1:a:0",
+            *(["-map", "2:a:0"] if count == 2 else []),
             "-map",
             "1:a:0",
             "-c:v",
@@ -228,9 +245,24 @@ def test_ac3_two_tracks_and_external_srt(
             "ac3",
             "-ac",
             "2",
+            "-metadata:s:a:0",
+            "language=eng",
+            "-metadata:s:a:0",
+            "title=First AC3",
+            *(
+                ["-metadata:s:a:1", "language=fra", "-metadata:s:a:1", "title=Second AC3"]
+                if count == 2
+                else []
+            ),
         ],
         source,
     )
     copy_case(
-        source, tmp_path / "result.mkv", media_tools, srt=True, reorder=reorder, exclude=exclude
+        source,
+        tmp_path / "result.mkv",
+        media_tools,
+        srt=True,
+        reorder=reorder,
+        exclude=exclude,
+        preserve_metadata=container == "mkv",
     )

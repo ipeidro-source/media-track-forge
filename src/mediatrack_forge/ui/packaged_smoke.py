@@ -30,11 +30,11 @@ def run_smoke(request_path: str) -> int:
     from mediatrack_forge.ui.wizard import Step
 
     request = json.loads(Path(request_path).read_text(encoding="utf-8"))
-    if request.get("mode") not in ("startup", "operation"):
+    if request.get("mode") not in ("startup", "operation", "compatibility"):
         return 2
     window = DesktopWindow()
     window._internal_smoke = True
-    phase = "tools" if request["mode"] == "operation" else "startup"
+    phase = "startup" if request["mode"] == "startup" else "tools"
     processed_event = False
     successful = False
     if phase == "tools":
@@ -74,10 +74,16 @@ def run_smoke(request_path: str) -> int:
         elif phase == "inspect":
             window.next()
             window.next()
-            for selection in model.intent.selections:
-                if model.stream(selection.reference).kind == "audio":
-                    model.edit_track(selection.reference, include=False)
-            window.container.set("mp4")
+            if request["mode"] == "compatibility":
+                model.add_subtitles((request["subtitle"],))
+                phase = "subtitle"
+            else:
+                for selection in model.intent.selections:
+                    if model.stream(selection.reference).kind == "audio":
+                        model.edit_track(selection.reference, include=False)
+                phase = "subtitle"
+        elif phase == "subtitle":
+            window.container.set("mkv" if request["mode"] == "compatibility" else "mp4")
             window.destination.set(request["destination"])
             window.review_mode("Remux")
             phase = "plan"

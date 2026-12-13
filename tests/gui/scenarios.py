@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 
@@ -17,13 +17,133 @@ from mediatrack_forge.application.control import ExecutionControl
 from mediatrack_forge.application.inspection import InvalidInputError, snapshot_source
 from mediatrack_forge.domain.execution import ExecutionRequest, ExecutionResult
 from mediatrack_forge.domain.media import MediaAsset
-from mediatrack_forge.domain.planning import MetadataIntent
+from mediatrack_forge.domain.planning import MetadataIntent, StreamReference
 from mediatrack_forge.infrastructure.ffprobe_json import parse_response
 from mediatrack_forge.infrastructure.tool_checks import ToolCheckError
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.presentation_model import DesktopBackend, DesktopController
 from mediatrack_forge.ui.window import DesktopWindow
 from mediatrack_forge.ui.wizard import Step
+
+
+def spin_encoding(window: DesktopWindow, predicate: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        window.root.update()
+        if predicate():
+            return
+        time.sleep(0.01)
+    raise AssertionError("Encoding dialog did not reach the expected controlled state.")
+
+
+def test_native_automatic_srt_encodings(
+    window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_fake(window, monkeypatch)
+    advance_to_operation(window)
+    text = "1\n00:00:00,000 --> 00:00:00,200\nSynthetic caf\u00e9\n"
+    paths = []
+    for number, encoding in enumerate(("utf-8-sig", "utf-16")):
+        path = tmp_path / f"subtitle-{number}.srt"
+        path.write_bytes(text.encode(encoding))
+        paths.append(str(path))
+    window.controller.add_subtitles(tuple(paths))
+    pump(window)
+    assert len(window.controller.intent.external_tracks) == 2
+    assert window._encoding_dialog is None
+    assert not window.controller.error
+
+
+def test_native_encoding_preview_retry_and_cancel(
+    window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_fake(window, monkeypatch)
+    advance_to_operation(window)
+    existing = tmp_path / "existing.srt"
+    existing.write_text(
+        "1\n00:00:00,000 --> 00:00:00,200\nExisting synthetic subtitle\n", encoding="utf-8"
+    )
+    window.controller.add_subtitles((str(existing),))
+    pump(window)
+    before = window.controller.intent
+    path = tmp_path / "legacy.srt"
+    path.write_bytes(
+        "1\n00:00:00,000 --> 00:00:00,200\nSynthetic \u20ac caf\u00e9\n".encode("cp1252")
+    )
+    window.controller.add_subtitles((str(path),))
+    spin_encoding(
+        window, lambda: window._encoding_dialog is not None and window._encoding_dialog.valid
+    )
+    dialog = window._encoding_dialog
+    assert dialog is not None
+    assert "\u20ac caf\u00e9" in dialog.preview_box.get("1.0", "end")
+    dialog.encoding.set("iso-8859-1")
+    dialog.preview()
+    spin_encoding(
+        window,
+        lambda: not window.controller.worker.busy and "SRT_CUE_INVALID" in dialog.message.get(),
+    )
+    assert not dialog.valid and dialog.import_button.cget("state") == "disabled"
+    dialog.encoding.set("windows-1252")
+    dialog.preview()
+    spin_encoding(window, lambda: dialog.valid)
+    dialog.cancel()
+    spin_encoding(window, lambda: window._encoding_dialog is None)
+    assert window.controller.intent == before and not window.controller.error
+
+
+def test_native_per_file_encoding_choices_and_review_invalidation(
+    window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_fake(window, monkeypatch)
+    advance_to_operation(window)
+    paths = []
+    for number, content in enumerate(("Synthetic caf\u00e9", "Synthetic \u20ac caf\u00e9")):
+        path = tmp_path / f"legacy-{number}.srt"
+        path.write_bytes(("1\n00:00:00,000 --> 00:00:00,200\n" + content + "\n").encode("cp1252"))
+        paths.append(str(path))
+    window.controller.add_subtitles(tuple(paths))
+    spin_encoding(
+        window, lambda: window._encoding_dialog is not None and window._encoding_dialog.valid
+    )
+    dialog = window._encoding_dialog
+    assert dialog is not None
+    dialog.encoding.set("iso-8859-1")
+    dialog.preview()
+    first_dialog = dialog
+    spin_encoding(window, lambda: first_dialog.valid)
+    dialog.accept()
+
+    def next_dialog() -> bool:
+        current = window._encoding_dialog
+        return current is not None and current is not dialog and current.valid
+
+    spin_encoding(window, next_dialog)
+    second = window._encoding_dialog
+    assert second is not None and window.controller.encoding_request == 1
+    second.accept()
+    pump(window)
+    assert [t.encoding for t in window.controller.intent.external_tracks] == [
+        "iso-8859-1",
+        "windows-1252",
+    ]
+    window.controller.change(destination=str(tmp_path / "output.mkv"))
+    window.controller.generate_plan()
+    pump(window)
+    old = window.controller.plan
+    assert old is not None
+    track = window.controller.intent.external_tracks[0]
+    window._select_reference(StreamReference(track.source, track.stream_index or 0))
+    window.change_external_encoding()
+    assert window.controller.plan is None and window.controller.reviewed_revision is None
+    dialog = window._encoding_dialog
+    assert dialog is not None
+    spin_encoding(window, lambda: dialog.valid)
+    dialog.accept()
+    pump(window)
+    window.controller.generate_plan()
+    pump(window)
+    assert window.controller.plan is not None and window.controller.plan.revision != old.revision
 
 
 def test_native_startup_missing_tools_blocks_editing_with_one_controlled_dialog(

@@ -28,7 +28,7 @@ cases include MPEG4 AVI, two differently labelled tracks, reordering/exclusion,
 existing MKV and external SRT. Fixture encoding is test-only. DTS/TrueHD fixture
 encoders require FFmpeg's experimental flag; stream-copy product commands do not.
 
-VC-1 remains blocked: mandatory fixture toolchains have no VC-1 encoder and no
+VC-1 remains blocked: the local toolchain offers no fixture encoder and no
 approved independently redistributable fixture has been introduced. Other PCM
 variants are not inferred from the three tested variants. Candidate MP4 combinations
 remain blocked pending separate container-specific validation; they are not enabled
@@ -36,3 +36,66 @@ merely because Matroska muxing works. Unsupported/missing runtime tools fail clo
 
 The mandatory Windows/Ubuntu suites execute every enabled case without capability
 skips. Local results are provisional until both final-head hosted jobs pass.
+
+## External SRT text and source contract
+
+Recognize UTF-32/other unsupported BOM signatures before the shorter supported BOMs;
+reject them. Strictly decode UTF-8 BOM, UTF-16 LE BOM or UTF-16 BE BOM. Without a BOM,
+strict UTF-8 succeeds automatically; on failure require explicit Windows-1252 or
+ISO-8859-1. UTF-16 without a BOM is not supported. Never retry malformed BOM-declared
+data as legacy content. No lossy decoding, detector dependency or Unicode composition
+normalization is used. ASCII/valid UTF-8 safely resolves text without identifying its
+original encoding. Different explicit legacy choices remain distinct intent even if
+they produce identical text.
+
+`read_srt` bounds original bytes, decoded characters and normalized UTF-8 to 8 MiB
+each, plus 100,000 cues. Input BOMs/CRLF/CR normalize to UTF-8 without BOM and LF;
+existing cue parsing preserves multiline content, punctuation, ordering and timing.
+Reject decoded NUL, C0 controls except tab/newline, and C1/DEL controls. UTF-16's
+encoded zero bytes are not decoded NUL. Output/extraction SRT validation remains
+strict UTF-8; external encoding support never relaxes generated-output checks.
+
+ExternalTrack v3 adds effective `encoding`, original `source_sha256` and
+`normalized_sha256`. Original resolved path, size/mtime, actual probed SubRip/SRT
+identity and selected stream index remain authoritative. No normalized import-time
+file or global cache is created. Execution re-imports independently before staging
+and publication; even a same-size/same-mtime subtitle edit is rejected by its hash.
+
+The private stage's `add_input` owns exclusive UTF-8 companion files and verifies
+identity, bounded content hash and strict SRT structure. Only regenerated original
+input slots are replaced internally. Proposed plan arguments retain original source
+paths for review and require this execution preparation; callers must not execute
+them directly for encoded external inputs. Normal termination/cancellation cleans
+owned inputs and output together. Unverified termination retains them and recovery
+state; foreign entries are never recursively removed. The output validator independently
+compares cue count, text and millisecond timing; formatting-loss comparison applies
+only to acknowledged subtitle conversion, never to audio/video.
+
+## Desktop and diagnostics
+
+Operation -> Remux keeps Add SRT files. Automatic imports show no encoding dialog.
+An ambiguous file opens Select subtitle encoding, with supported options, at most
+1,200 preview characters from the first eight cues, validation feedback, Import and
+Cancel. Reads/decoding/probing run on the existing worker. Each file retains its own
+choice; changing a later file never applies it to earlier files. Preview content is
+hash-bound when accepting a choice. Cancel preserves primary media, existing tracks
+and edits. Subtitle encoding on an imported row updates intent and invalidates
+review/acknowledgement/confirmation; language metadata remains independent.
+
+| Stable import code | Meaning |
+| --- | --- |
+| SRT_ENCODING_REQUIRED | Explicit encoding choice required |
+| SRT_ENCODING_UNSUPPORTED | Unsupported encoding/BOM |
+| SRT_ENCODING_INVALID | Invalid bytes for the selected/declared encoding |
+| SRT_STRUCTURE_INVALID | Empty/non-SRT structure |
+| SRT_CUE_INVALID | Invalid timestamp, cue content or decoded controls |
+| SRT_LIMIT_EXCEEDED | Original/decoded/normalized size or cue-count bound |
+| SRT_UNREADABLE | Inaccessible/unreadable original |
+| SRT_STREAM_INVALID | Independent probe cannot establish one SubRip/SRT stream |
+| SRT_PROBE_FAILED | Probe availability, timeout or operational failure |
+| SRT_SOURCE_CHANGED | Original content/snapshot changed |
+
+Messages contain only controlled guidance and, where available, a cue number; never
+source text, private paths or vendor logs. These refine the former generic import
+INVALID_EXTERNAL_SRT code. That historical code remains for strict generated-SRT
+validation. Existing generic CHANGED_INPUT still applies to execution snapshot changes.

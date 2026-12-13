@@ -153,3 +153,7 @@ only the matching acknowledgement reply can continue that decision. Invalidation
 cancellation and close revoke continuation. Start over requires verified safe terminal
 cleanup, resets intent/authority and invalidates late replies without deleting media.
 No application/domain/infrastructure behavior or public schema changes are introduced.
+
+## Codec and external SRT contract extension
+
+ADR-048 adds original-bound external SRT encoding and private UTF-8 input normalization to remux v3. The core retains original snapshots, hashes and encoding intent; UI only requests decisions/previews. Existing execution owns normalized inputs, revalidation, independent output cue checks and cleanup. See document 20 for the contract.

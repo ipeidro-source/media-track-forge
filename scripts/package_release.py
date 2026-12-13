@@ -137,7 +137,7 @@ def package(*, require_clean: bool = False) -> Path:
             "onedir": "passed",
             "onefile": "passed",
             "extracted_zip": "passed",
-            "real_packaged_operations": 3,
+            "real_packaged_operations": 6,
         },
         "artifacts": {
             "onefile/MediaTrackForge.exe": sha256(standalone / onefile.name),

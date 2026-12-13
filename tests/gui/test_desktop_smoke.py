@@ -26,6 +26,9 @@ import pytest
         "test_native_metadata_immediacy_resets_and_operation_modes",
         "test_native_keyboard_navigation_and_exact_selected_extraction",
         "test_native_startup_missing_tools_blocks_editing_with_one_controlled_dialog",
+        "test_native_automatic_srt_encodings",
+        "test_native_encoding_preview_retry_and_cancel",
+        "test_native_per_file_encoding_choices_and_review_invalidation",
     ],
 )
 def test_native_desktop_smoke(case: str) -> None:

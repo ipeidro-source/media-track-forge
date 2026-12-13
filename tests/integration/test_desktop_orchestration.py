@@ -92,7 +92,7 @@ def test_desktop_user_journeys(
         controller.add_subtitles((str(subtitle),))
         settle(controller)
         if scenario == "bad_srt":
-            assert controller.error and "INVALID_EXTERNAL_SRT" in controller.error
+            assert controller.error and "SRT_" in controller.error
             assert not list(tmp_path.glob("output*"))
             return
         assert len(controller.intent.sources) == 2

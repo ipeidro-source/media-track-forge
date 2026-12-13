@@ -1,15 +1,15 @@
 # 00 — Current Project Status
 
-Snapshot: December 13, 2026. PR-08 is merged at
-`e050b5df28587ebb7072550e730487ef7085e6de`; its functional design is owner accepted.
-The [PR #8](https://github.com/ipeidro-source/media-track-forge/pull/8) records final
-integration and CI evidence. Consumer Windows layout/DPI/keyboard acceptance remains
-outstanding; hosted Windows testing does not replace it. No Release is published.
+Snapshot: PR-08 and Windows portable packaging PR #22 are merged; current main
+baseline is `c4910f3`. Functional wizard design is owner accepted. Consumer Windows
+10/11 layout/DPI/keyboard/unsigned-artifact acceptance remains outstanding; no Release
+is published. Packaging provides both tested CI review formats with external media tools.
 
-The next authorized review branch implements two Windows x64 portable formats,
-offline external-tool compatibility checks, actual frozen GUI/media/ZIP verification,
-third-party notices and conservative CI aggregation. See [distribution contract](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
-Final-head hosted evidence belongs in that PR; branch implementation is not merged status.
+The codec/SRT review branch implements explicit Matroska additions and external UTF-8,
+UTF-16 BOM and explicitly selected Windows-1252/ISO-8859-1 input. Remux plan v3 binds
+encoding and original/normalized content hashes; owned staging handles normalization.
+See [document 20](20-CODEC-AND-SRT-COMPATIBILITY.md) and Issues #17-#20 for scope and
+acceptance. Final-head hosted evidence belongs in that PR; this branch is not merged.
 
 The original UNC subtitle investigation identified a source full-packet count timeout,
 not staged-output failure or JSON corruption. Owner read-only evidence: 30-second scan
