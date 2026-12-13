@@ -46,6 +46,15 @@ Next work is documentation consolidation, then owner-led UX-01–UX-10, separate
 - No history rewrite, force push or destructive cleanup without explicit owner authorization. Do not use a large series of commits as a substitute for proper preparation.
 - Report exactly which local checks ran and which hosted CI run validates the **final head commit**. A previously green run does not validate a later commit.
 
+## Technical debt and backlog tracking — mandatory
+
+- Use GitHub Issues as the authoritative actionable backlog for technical debt, defects, deferred improvements and follow-up validation work. Search existing Issues before creating a new one; update or link an existing issue instead of duplicating it.
+- Record each identified out-of-scope finding promptly, with a concise title, sanitized technical evidence, impact, proposed priority, acceptance criteria and relevant PR/ADR links. If issue creation is unavailable, report the limitation explicitly and provide a ready-to-create draft.
+- Link relevant Issues in specifications and PR descriptions. Do not silently expand the current PR to implement deferred work. Issue creation is not implementation approval.
+- Keep Markdown roadmaps and risk/decision records focused on milestones, architectural decisions, constraints and acceptance gates; reference Issues rather than duplicating their actionable backlog or status.
+- Before completing a review or implementation, ensure newly identified deferred work is tracked in Issues. Close an issue only after its acceptance criteria are met and the relevant change is integrated, or an explicit disposition is recorded.
+- Apply the repository language and publication privacy policies to all issue content and evidence.
+
 ## PR reporting template
 
 Describe the goal and linked acceptance criteria; list files changed; summarize architectural decisions; report executed checks and results; state residual risks and open questions. Never report a test as passed unless it was actually run.

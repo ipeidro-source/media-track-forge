@@ -57,6 +57,10 @@ Codex is responsible for software implementation, automated testing, and prepari
 
 Use feature branches and pull requests. Do not modify `main`, merge changes, or publish releases without explicit authorization.
 
+## Technical Debt and Backlog
+
+GitHub Issues are the authoritative actionable backlog for defects, technical debt, deferred improvements and follow-up validation. ChatGPT and Codex both search for duplicates and create or update Issues when such work is identified, using sanitized evidence, proposed priority and acceptance criteria. Link the relevant Issue from specifications and PRs. Do not maintain a parallel actionable backlog in Markdown; roadmap, risk and architecture documents retain their distinct roles and may reference Issues. Creating an Issue does not authorize implementation. Report any inability to record an Issue.
+
 ## Language Policy
 
 All project artifacts must be written in English, including:
