@@ -27,6 +27,7 @@ from mediatrack_forge.ui.display import (
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.languages import LANGUAGES, language_label
 from mediatrack_forge.ui.presentation_model import DesktopController, plan_text, result_text
+from mediatrack_forge.ui.track_table import build_track_table, sort_grouped
 from mediatrack_forge.ui.wizard import Step, WizardState
 
 
@@ -239,24 +240,9 @@ class DesktopWindow:
         actions.grid(row=0, column=0, sticky="ew")
         self.open_button = self._button(actions, "Open Media (Ctrl+O)", self.open_media)
         self.metadata.columnconfigure(0, weight=1)
-        self.metadata_table = ttk.Treeview(
-            self.metadata,
-            columns=("track", "language", "title", "flags"),
-            show="headings",
-            selectmode="browse",
-            height=6,
-        )
-        for column in ("track", "language", "title", "flags"):
-            self.metadata_table.heading(column, text=column.capitalize())
-            self.metadata_table.column(column, width=150, minwidth=60)
-        self.metadata_table.grid(row=0, column=0, sticky="ew", padx=4, pady=8)
+        metadata_frame, self.metadata_table = build_track_table(self.metadata)
+        metadata_frame.grid(row=0, column=0, sticky="ew", pady=8)
         self.metadata_table.bind("<<TreeviewSelect>>", self._select_metadata_row)
-        self.metadata_table.tag_configure("changed", font=("Segoe UI", 9, "bold"))
-        metadata_scroll = ttk.Scrollbar(
-            self.metadata, orient="horizontal", command=self.metadata_table.xview
-        )
-        metadata_scroll.grid(row=1, column=0, sticky="ew")
-        self.metadata_table.configure(xscrollcommand=metadata_scroll.set)
         self.operation_modes = ctk.CTkSegmentedButton(
             self.operation, values=["Remux", "Extract"], variable=self.mode
         )
@@ -264,11 +250,11 @@ class DesktopWindow:
         self._editing_controls.append(self.operation_modes)
         import_actions = ctk.CTkFrame(self.operation)
         self.import_actions = import_actions
-        import_actions.grid(row=1, column=0, columnspan=3, sticky="ew")
+        import_actions.grid(row=3, column=0, columnspan=3, sticky="ew")
         self.add_button = self._button(import_actions, "Add SRT files", self.add_subtitles)
         external_actions = ctk.CTkFrame(self.operation)
         self.external_actions = external_actions
-        external_actions.grid(row=2, column=0, columnspan=3, sticky="ew")
+        external_actions.grid(row=4, column=0, columnspan=3, sticky="ew")
         self.external_edit_button = self._button(
             external_actions, "Edit imported metadata", self.edit_external_metadata, width=180
         )
@@ -279,61 +265,16 @@ class DesktopWindow:
             self.media, textvariable=self.summary, anchor="w", justify="left", wraplength=1000
         )
         self.summary_label.grid(row=1, column=0, sticky="ew", padx=4, pady=8)
-        frame = ttk.Frame(self.operation)
+        frame, self.table = build_track_table(self.operation)
         self.track_frame = frame
-        frame.grid(row=3, column=0, sticky="nsew")
-        frame.rowconfigure(0, weight=1)
-        frame.columnconfigure(0, weight=1)
-        columns = (
-            "state",
-            "index",
-            "kind",
-            "codec",
-            "language",
-            "title",
-            "default",
-            "forced",
-            "order",
-            "source",
-        )
-        self.table = ttk.Treeview(
-            frame, columns=columns, show="tree headings", selectmode="browse", height=9
-        )
-        self.table.heading("#0", text="Track group")
-        self.table.column("#0", width=100, minwidth=80)
-        self.table.tag_configure("changed", font=("Segoe UI", 9, "bold"))
-        headings = (
-            "Included",
-            "Original index",
-            "Kind",
-            "Codec",
-            "Language",
-            "Title",
-            "Default",
-            "Forced",
-            "Order",
-            "Source",
-        )
-        for column, heading in zip(columns, headings, strict=True):
-
-            def sort(c: str = column) -> None:
-                self.sort_table(c)
-
-            self.table.heading(column, text=heading, command=sort)
-            self.table.column(column, width=100 if column != "source" else 200, minwidth=60)
-        self.table.grid(row=0, column=0, sticky="nsew")
-        scroll = ttk.Scrollbar(frame, orient="vertical", command=self.table.yview)
-        scroll.grid(row=0, column=1, sticky="ns")
-        horizontal = ttk.Scrollbar(frame, orient="horizontal", command=self.table.xview)
-        horizontal.grid(row=1, column=0, sticky="ew")
-        self.table.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
+        frame.grid(row=1, column=0, sticky="ew", pady=8)
         self.table.bind("<<TreeviewSelect>>", self._select_row)
         self.table.bind("<space>", lambda _: self._guard(self.toggle))
         self.table.bind("<Alt-Up>", lambda _: self._guard(lambda: self.move(-1)))
         self.table.bind("<Alt-Down>", lambda _: self._guard(lambda: self.move(1)))
         controls = ctk.CTkFrame(self.operation)
         self.track_controls = controls
-        controls.grid(row=4, column=0, sticky="ew", pady=6)
+        controls.grid(row=2, column=0, sticky="ew", pady=6)
         self._button(controls, "Include / exclude", self.toggle)
         self._button(controls, "Move up", lambda: self.move(-1))
         self._button(controls, "Move down", lambda: self.move(1))
@@ -377,11 +318,15 @@ class DesktopWindow:
                 self._editing_controls.append(self.title_apply)
         flags = ctk.CTkFrame(metadata_area)
         flags.grid(row=3, column=0, sticky="ew", pady=5)
-        for label, value in (("Default", self.default), ("Forced", self.forced)):
-            ctk.CTkLabel(flags, text=label).pack(side="left", padx=8)
-            menu = ctk.CTkOptionMenu(flags, variable=value, values=["Yes", "No"], width=75)
-            menu.pack(side="left", padx=4)
-            self._editing_controls.append(menu)
+        self.default_status = tk.StringVar(value="Default: No")
+        ctk.CTkLabel(flags, textvariable=self.default_status).pack(side="left", padx=8)
+        self.default_button = self._button(flags, "Set as default", self.set_as_default, width=125)
+        ctk.CTkLabel(flags, text="Forced").pack(side="left", padx=8)
+        self.forced_menu = ctk.CTkOptionMenu(
+            flags, variable=self.forced, values=["Yes", "No"], width=75
+        )
+        self.forced_menu.pack(side="left", padx=4)
+        self._editing_controls.append(self.forced_menu)
         metadata_actions = ctk.CTkFrame(metadata_area)
         metadata_actions.grid(row=4, column=0, sticky="ew")
         self.reset_button = self._button(
@@ -679,6 +624,10 @@ class DesktopWindow:
             self._guard(lambda: self._save_metadata({field}))
         self._refresh_review()
 
+    def set_as_default(self) -> None:
+        if self._selected is not None:
+            self.default.set("Yes")
+
     def _save_title(self) -> None:
         self._save_metadata({"title"})
 
@@ -822,6 +771,7 @@ class DesktopWindow:
                 self._execution_elapsed = None
             self.wizard.executing()
         self.language_display.set(language_label(self.language.get()))
+        self.default_status.set("Default: " + self.default.get())
         self._refresh_review()
         self._update_formats()
         self._refresh_navigation()
@@ -837,10 +787,6 @@ class DesktopWindow:
             self.chapter_control,
         ):
             control.grid_remove() if extracting else control.grid()
-        columns = list(self.table["columns"])
-        self.table.configure(
-            displaycolumns=[c for c in columns if not extracting or c not in ("state", "order")]
-        )
         if extracting:
             self.extraction_frame.grid()
             reference = self.controller.intent.extraction_target
@@ -1084,9 +1030,14 @@ class DesktopWindow:
             self.metadata_area.grid_remove()
 
     def _select_metadata_row(self, event: object = None) -> None:
+        if self.wizard.step != Step.METADATA or self.controller.worker.busy:
+            return
         selected = self.metadata_table.selection()
-        if self.wizard.step == Step.METADATA and selected and selected[0] in self._rows:
+        if selected and selected[0] in self._rows:
             self._select_reference(self._rows[selected[0]])
+        elif selected:
+            self.table.selection_set(selected[0])
+            self._select_row()
 
     def _refresh_navigation(self) -> None:
         step = self.wizard.step
@@ -1168,15 +1119,18 @@ class DesktopWindow:
         self._refresh()
 
     def sort_table(self, column: str) -> None:
-        for group in self.table.get_children():
-            rows = sorted(
-                self.table.get_children(group),
-                key=lambda row: self.table.set(row, column).casefold(),
-            )
-            for position, row in enumerate(rows):
-                self.table.move(row, group, position)
+        sort_grouped(self.table, column)
 
     def _refresh_tracks(self) -> None:
+        views = [
+            (
+                tree,
+                tree.xview(),
+                tree.yview(),
+                {g: tree.item(g, "open") for g in tree.get_children()},
+            )
+            for tree in (self.table, self.metadata_table)
+        ]
         self.table.delete(*self.table.get_children())
         self._rows.clear()
         counters: dict[str, int] = {}
@@ -1250,22 +1204,26 @@ class DesktopWindow:
                 self.table.selection_set(row)
 
         self.metadata_table.delete(*self.metadata_table.get_children())
-        for row, reference in self._rows.items():
-            values = self.table.item(row, "values")
+        for group in self.table.get_children():
             self.metadata_table.insert(
-                "",
-                "end",
-                iid=row,
-                values=(
-                    f"{values[2]} · {values[3]} · index {reference.index}",
-                    values[4],
-                    values[5],
-                    f"Default {values[6]} / Forced {values[7]}",
-                ),
-                tags=self.table.item(row, "tags"),
+                "", "end", iid=group, text=self.table.item(group, "text"), open=True
             )
-            if reference == self._selected:
-                self.metadata_table.selection_set(row)
+            for row in self.table.get_children(group):
+                self.metadata_table.insert(
+                    group,
+                    "end",
+                    iid=row,
+                    values=tuple(self.table.item(row, "values")),
+                    tags=self.table.item(row, "tags"),
+                )
+                if self._rows[row] == self._selected:
+                    self.metadata_table.selection_set(row)
+        for tree, xview, yview, view_groups in views:
+            for group, opened in view_groups.items():
+                if tree.exists(group):
+                    tree.item(group, open=opened)
+            tree.xview_moveto(xview[0])
+            tree.yview_moveto(yview[0])
         self._rendered_intent = self.controller.intent
 
     def _refresh_review(self) -> None:
@@ -1364,6 +1322,7 @@ class DesktopWindow:
                 self._execution_elapsed = None
             self.wizard.executing()
         self.language_display.set(language_label(self.language.get()))
+        self.default_status.set("Default: " + self.default.get())
         self._refresh_review()
         self._update_formats()
         self._refresh_navigation()

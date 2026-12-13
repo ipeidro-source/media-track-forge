@@ -301,7 +301,9 @@ class DesktopController:
                 else replace(selected.metadata, forced=flag)
             )
         self._replace_metadata(
-            reference, metadata, unique_default=field == "default" and value is True
+            reference,
+            metadata,
+            exclusive_flags=(field,) if field in ("default", "forced") and value is True else (),
         )
 
     def _replace_metadata(
@@ -309,7 +311,7 @@ class DesktopController:
         reference: StreamReference,
         metadata: MetadataIntent,
         *,
-        unique_default: bool,
+        exclusive_flags: tuple[str, ...],
     ) -> None:
         kind = self.stream(reference).kind
         selections = []
@@ -317,12 +319,17 @@ class DesktopController:
             current = selection.metadata
             if selection.reference == reference:
                 current = metadata
-            elif unique_default and self.stream(selection.reference).kind == kind:
-                original = bool(
-                    dict(self.stream(selection.reference).disposition).get("default", 0)
-                )
-                if current.default is True or current.default is None and original:
-                    current = replace(current, default=False if original else None)
+            elif self.stream(selection.reference).kind == kind:
+                for flag in exclusive_flags:
+                    original = bool(dict(self.stream(selection.reference).disposition).get(flag, 0))
+                    effective = getattr(current, flag)
+                    if effective is True or effective is None and original:
+                        value = False if original else None
+                        current = (
+                            replace(current, default=value)
+                            if flag == "default"
+                            else replace(current, forced=value)
+                        )
             selections.append(replace(selection, metadata=current))
         by_source = {s.reference.source: s.metadata for s in selections}
         self.change(
@@ -336,7 +343,11 @@ class DesktopController:
         self._replace_metadata(
             reference,
             MetadataIntent(),
-            unique_default=bool(dict(self.stream(reference).disposition).get("default", 0)),
+            exclusive_flags=tuple(
+                flag
+                for flag in ("default", "forced")
+                if dict(self.stream(reference).disposition).get(flag, 0)
+            ),
         )
 
     def reset_all_metadata(self) -> None:

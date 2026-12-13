@@ -217,3 +217,12 @@ reset-all, reset-track, visible mode-specific controls, disabled remux shortcuts
 Extract, inclusion/order retention and automatic revision-bound review after mode changes.
 Existing real-media and authorization/cancellation suites remain mandatory. No fake
 controller scenario is counted as actual FFmpeg evidence or owner Windows acceptance.
+
+## Shared tables and disposition continuation
+
+Native regressions compare all columns/headers/grouped row values/tags, table geometry
+across Remux/Extract, scrolling preservation, resizing and immutable selected references.
+Controller/planner cases cover default re-selection, zero/missing defaults, excluded
+tracks, forced transfers/zero state, original conflicts, exact resets, revision invalidation
+and fail-closed authorization. Existing real-media and worker/cancellation regressions
+remain required; widget/controller fakes are not FFmpeg evidence or owner acceptance.

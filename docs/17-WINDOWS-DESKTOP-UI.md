@@ -70,14 +70,24 @@ and Back/Next retain their existing valid-pending-title save behavior. Metadata 
 no extra source filename/path, copy-path button or help block. Text and bold change
 markers do not rely on color. No metadata edit is required.
 
-Setting Default to Yes atomically clears effective defaults on all other session tracks
+The Set as default action replaces the Default Yes/No selector. It always sets Yes,
+including when clicked again on the current default; a separate status displays the
+effective flag. Inspection never chooses a default for a source group that has none.
+Default remains an at-most-one rule, not a mandatory default in every kind.
+Set as default atomically clears effective defaults on all other session tracks
 of the same kind (video, audio or subtitle), including excluded tracks and imported SRT.
-Other kinds, inclusion, order, titles and Forced values stay intact. Backend validation
+Other kinds, inclusion, order, titles and Forced values stay intact. An excluded track
+stays excluded even when designated default; no replacement is silently included.
+Forced keeps a Yes/No selector: Yes clears same-kind peer Forced flags atomically,
+while No clears the selected flag without assigning a replacement. Zero Forced is valid.
+The planner rejects multiple effective Forced flags among included tracks of the same
+video/audio/subtitle kind with CONFLICTING_FORCED_FLAGS. Source conflicts are not
+normalized during inspection; they stay visible until explicitly resolved. Backend validation
 still independently rejects conflicts. Reset track restores all selected-track metadata,
-including pending title text; restoring an original Yes default also displaces peer
-defaults. Reset all metadata changes requires a default-No confirmation and restores
+including pending title text; restoring an original Yes Default or Forced flag also
+displaces same-kind peer flags. Reset all metadata changes requires a default-No confirmation and restores
 all source metadata exactly, including external SRT metadata, without altering inclusion
-or order. Cancelling leaves pending edits intact. Pre-existing conflicting source defaults
+or order. Cancelling leaves pending edits intact. Pre-existing conflicting source flags
 can therefore reappear after Reset all; they remain visible and block the backend plan
 until explicitly resolved. Resets invalidate review authority and never write media.
 
@@ -90,6 +100,18 @@ New selections store three-letter codes (for example fra/deu, not fr/de). Existi
 unknown or bibliographic codes remain exact, available as **Preserve original code**.
 **Unspecified** stores an explicit empty language intent, distinct from retaining an
 unknown source value. Title clearing, false flag intent and source immutability remain.
+
+### Shared track tables
+
+Metadata, Remux and Extract reuse ui/track_table.py: identical grouped Video, Audio,
+Subtitles, Attachments, Data and Other rows, headers, fixed column widths, changed-value
+markers, selection styling, row height and horizontal/vertical scrollbars. Row data is
+rendered once from immutable controller references and reused in both table views;
+there is no duplicate compatibility, selection or stream-order policy. View scroll and
+group expansion survive metadata refreshes. Table viewports resize with the window;
+columns keep consistent widths and overflow uses the horizontal scrollbar.
+Operation places the mode selector above a single fixed-height table; all mode-specific
+controls sit below it. Switching Remux/Extract leaves table position/size/columns intact.
 
 ### Operation
 
@@ -104,8 +126,9 @@ Removing an imported source never deletes its file.
 
 A visible Remux/Extract segmented control selects the Operation working mode.
 Remux shows inclusion, within-kind movement, SRT import and contextual imported metadata
-access. Extract hides import, inclusion, ordering and chapter controls, and omits the
-Included/Order table columns. Keyboard inclusion/movement and SRT import actions are
+access. Extract hides import, inclusion, ordering and chapter controls, while keeping
+the same informational table columns. Included/Order still describe remux intent and
+do not determine which explicitly selected track is extracted. Keyboard inclusion/movement and SRT import actions are
 also inactive in Extract; switching modes does not change inclusion or order.
 Only the matching Remux or Extract action is visible at the bottom; it enters the same
 automatically generated Review, without a generic Continue action.

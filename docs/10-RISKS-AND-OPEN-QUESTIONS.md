@@ -246,3 +246,15 @@ Apply coexists with the existing save-on-track-switch/Back/Next behavior; discre
 changes do not commit pending Title text. These are reversible presentation choices.
 Mode-specific controls do not broaden supported imports or extraction. Actual OS-DPI,
 compact-layout readability and keyboard ergonomics still require owner checks.
+
+## Table and Default/Forced continuation
+
+Default means at most one effective default per kind, not exactly one. The explicit
+Set as default action transfers designation without toggling the selected default off.
+No automatic assignment on inspection, mandatory subtitle defaults or implicit inclusion
+is authorized. Exactly-one-per-kind remains a separate owner decision with consequences
+for absent flags, excluded tracks and subtitles. Forced exclusivity is owner-approved:
+zero is valid; Yes transfers and No clears. The planner now rejects included same-kind
+Forced conflicts instead of silently accepting them. Both kinds of original conflict can
+reappear after exact reset-all and require explicit resolution. Metadata Title remains
+pending across discrete edits. Actual OS-DPI/keyboard/table ergonomics remain manual checks.

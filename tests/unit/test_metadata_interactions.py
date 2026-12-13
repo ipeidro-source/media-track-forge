@@ -117,3 +117,89 @@ def test_imported_srt_metadata_stays_bound_to_selections(
     assert model.intent.external_tracks[1].metadata == MetadataIntent(language="fra", default=True)
     model.reset_all_metadata()
     assert all(t.metadata == MetadataIntent() for t in model.intent.external_tracks)
+
+
+def test_forced_transfer_zero_state_and_other_kind_retention(model: DesktopController) -> None:
+    original = model.intent.sources
+    first, second = [
+        s.reference for s in model.intent.selections if model.stream(s.reference).kind == "audio"
+    ]
+    video = model.intent.selections[0].reference
+    model.set_discrete_metadata(video, "forced", True)
+    model.set_discrete_metadata(first, "forced", True)
+    model.edit_track(first, include=False)
+    model.set_discrete_metadata(second, "forced", True)
+    by_ref = {s.reference: s for s in model.intent.selections}
+    assert by_ref[first].metadata.forced is None and not by_ref[first].include
+    assert by_ref[second].metadata.forced is True and by_ref[video].metadata.forced is True
+    model.set_discrete_metadata(second, "forced", False)
+    assert all(
+        s.metadata.forced is None
+        for s in model.intent.selections
+        if model.stream(s.reference).kind == "audio"
+    )
+    assert model.intent.sources == original and model.plan is None
+
+
+def test_planner_rejects_forced_conflicts_without_normalizing_source(
+    model: DesktopController,
+) -> None:
+    audio = [
+        s.reference for s in model.intent.selections if model.stream(s.reference).kind == "audio"
+    ]
+    model.edit_track(model.intent.selections[-1].reference, include=False)
+    source = model.intent.sources[0]
+    source = replace(
+        source,
+        streams=tuple(
+            replace(s, disposition=(("default", 0), ("forced", 1))) if s.kind == "audio" else s
+            for s in source.streams
+        ),
+    )
+    model.change(sources=(source,))
+    model.generate_plan()
+    settle(model)
+    assert model.plan and any(i.code == "CONFLICTING_FORCED_FLAGS" for i in model.plan.issues)
+    assert not model.can_authorize and not model.can_execute
+    model.set_discrete_metadata(audio[0], "forced", True)
+    model.generate_plan()
+    settle(model)
+    assert model.plan and model.plan.intrinsically_valid
+    assert (
+        sum(
+            dict(s.output_disposition).get("forced", 0)
+            for s in model.plan.included
+            if s.source_stream.kind == "audio"
+        )
+        == 1
+    )
+    model.reset_track_metadata(audio[1])
+    assert (
+        next(s for s in model.intent.selections if s.reference == audio[0]).metadata.forced is False
+    )
+    model.reset_all_metadata()
+    model.generate_plan()
+    settle(model)
+    assert model.plan and any(i.code == "CONFLICTING_FORCED_FLAGS" for i in model.plan.issues)
+    assert model.intent.sources == (source,)
+
+
+def test_defaults_are_optional_and_reselecting_one_never_clears_it(
+    model: DesktopController,
+) -> None:
+    audio = [
+        s.reference for s in model.intent.selections if model.stream(s.reference).kind == "audio"
+    ]
+    model.edit_track(model.intent.selections[-1].reference, include=False)
+    model.generate_plan()
+    settle(model)
+    assert model.plan and model.plan.intrinsically_valid
+    assert not any(dict(s.output_disposition).get("default", 0) for s in model.plan.included)
+    for _ in range(2):
+        model.set_discrete_metadata(audio[0], "default", True)
+    assert (
+        next(s for s in model.intent.selections if s.reference == audio[0]).metadata.default is True
+    )
+    assert (
+        next(s for s in model.intent.selections if s.reference == audio[1]).metadata.default is None
+    )

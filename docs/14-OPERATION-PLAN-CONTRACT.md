@@ -512,3 +512,13 @@ One explicit final GUI decision may request acknowledgement and then confirmatio
 provided the regenerated plan, complete issues, intent, generation and revision still
 match the reviewed evidence and no pending warnings/errors remain. Merely displaying
 Review never supplies either authority. See ADR-036 and document 17.
+
+## Owner-approved Forced exclusivity refinement
+
+For included video, audio and subtitle streams, multiple effective forced=1 flags of the
+same kind now produce error CONFLICTING_FORCED_FLAGS, just as default conflicts block
+under CONFLICTING_DEFAULT_FLAGS. Zero default and zero forced flags remain valid; other
+kinds/dispositions retain existing policies. The planner never assigns a replacement or
+normalizes original snapshots. UI transfers are explicit immutable metadata intent;
+excluded tracks remain excluded. Plan version/schema is unchanged: changed diagnostics
+participate in revisions, and execution regeneration rejects stale or invalid plans.

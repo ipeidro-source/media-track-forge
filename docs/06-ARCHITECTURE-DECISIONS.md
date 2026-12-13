@@ -381,3 +381,23 @@ remux keyboard/import actions. Keep SRT-only external import and only existing t
 backend extraction pairs. No processing, compatibility, revision-authorization or
 cancellation contract changes are introduced. Alternatives retaining delayed discrete
 updates, ambiguous reset labels or mixed operation controls were rejected as confusing.
+
+### ADR-045 - owner-approved table and disposition refinement, December 13, 2026
+
+Reuse a grouped table factory and one row-rendering path across Metadata and Operation.
+Preserve references, original indices, metadata, columns and change markers. Keep the
+Operation table at one grid position with identical columns/height; mode controls belong
+below it. Fixed column widths and common scrollbars avoid per-view resizing differences.
+Default becomes an explicit Set as default action; repeated activation never toggles it
+off. Keep the existing at-most-one-per-kind planner contract: missing source defaults
+remain missing, and no excluded track is silently included. Exactly-one defaults would
+be a new, unapproved functional requirement, especially for subtitle groups; defer it.
+Forced remains Yes/No with at most one effective flag per kind and valid zero. Apply
+Yes atomically across same-kind peers in editing intent and add planner error
+CONFLICTING_FORCED_FLAGS for multiple included Forced tracks within video/audio/subtitle.
+This explicit owner rule narrows the prior planner acceptance of multiple Forced flags;
+it does not alter subtitle conversion, flag mapping, warning acknowledgement or execution
+authority. Conflicting source metadata is retained until resolved; reset-all restores
+it exactly and fails closed at planning. Reset-track restores original selected flags
+while displacing peers. Alternatives: independent table configurations, a Default toggle,
+mandatory defaults or silent planner normalization; rejected for inconsistency/scope.

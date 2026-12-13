@@ -349,6 +349,21 @@ class OperationPlanningService:
                     f"Multiple {kind} streams request default; choose at most one explicitly.",
                 )
 
+        for kind in ("video", "audio", "subtitle"):
+            if (
+                sum(
+                    dict(item.output_disposition).get("forced", 0)
+                    for item in included
+                    if item.source_stream.kind == kind
+                )
+                > 1
+            ):
+                issue(
+                    "CONFLICTING_FORCED_FLAGS",
+                    "error",
+                    f"Multiple {kind} streams request forced; choose at most one explicitly.",
+                )
+
         excluded: list[ExcludedStream] = []
         for reference, (_, stream) in lookup.items():
             if reference not in {item.reference for item in included_selections}:

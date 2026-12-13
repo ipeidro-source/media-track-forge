@@ -627,8 +627,8 @@ def test_native_metadata_immediacy_resets_and_operation_modes(
     window.forced.set("Yes")
     row = next(row for row, ref in window._rows.items() if ref == first)
     assert window.metadata_table.set(row, "language") == "* Spanish (spa)"
-    assert "Default * Yes" in window.metadata_table.set(row, "flags")
-    assert "Forced * Yes" in window.metadata_table.set(row, "flags")
+    assert window.metadata_table.set(row, "default") == "* Yes"
+    assert window.metadata_table.set(row, "forced") == "* Yes"
     assert window.metadata_table.set(row, "title") == "Original audio"
     assert window.track_title.get() == "Pending title"
     window.title_apply.invoke()
@@ -642,7 +642,7 @@ def test_native_metadata_immediacy_resets_and_operation_modes(
         ).metadata.default
         is None
     )
-    assert "Default No" in window.metadata_table.set(row, "flags")
+    assert window.metadata_table.set(row, "default") == "No"
     window.reset_button.invoke()
     assert (
         next(s for s in window.controller.intent.selections if s.reference == second).metadata
@@ -670,10 +670,7 @@ def test_native_metadata_immediacy_resets_and_operation_modes(
         not window.track_controls.winfo_ismapped() and not window.chapter_control.winfo_ismapped()
     )
     assert window.extract_button.winfo_ismapped() and not window.remux_button.winfo_ismapped()
-    assert (
-        "state" not in window.table["displaycolumns"]
-        and "order" not in window.table["displaycolumns"]
-    )
+    assert "state" in window.table["columns"] and "order" in window.table["columns"]
     window.toggle()
     window.move(-1)
     assert window.controller.intent.selections == selections_before
@@ -698,3 +695,87 @@ def test_native_metadata_immediacy_resets_and_operation_modes(
     assert len(window.controller.plan.included) == 1
     assert window.controller.plan.included[0].reference == second
     assert not backend.started.is_set()
+
+
+def test_native_shared_tables_flag_actions_and_stable_geometry(
+    window: DesktopWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    backend = window.controller.backend
+    assert isinstance(backend, FakeBackend)
+    video, audio = backend.source.streams
+    backend.source = replace(
+        backend.source,
+        streams=(video, *(replace(audio, index=i, title=f"Audio {i}") for i in range(17, 47))),
+    )
+    open_fake(window, monkeypatch)
+    window.next()
+    first = next(ref for ref in window._rows.values() if ref.index == 17)
+    second = next(ref for ref in window._rows.values() if ref.index == 18)
+    window._select_reference(first)
+    window.track_title.set("Unapplied title")
+    window.default_button.invoke()
+    window.default_button.invoke()
+    row = next(r for r, ref in window._rows.items() if ref == first)
+    assert window.metadata_table.set(row, "default") == "* Yes"
+    assert window.metadata_table.set(row, "title") == "Audio 17"
+    assert window.track_title.get() == "Unapplied title"
+    assert window.default_status.get() == "Default: Yes"
+    window.forced.set("Yes")
+    window._select_reference(second)
+    window.default_button.invoke()
+    window.forced.set("Yes")
+    assert window.metadata_table.set(row, "default") == "No"
+    assert window.metadata_table.set(row, "forced") == "No"
+    window.forced.set("No")
+    assert all(s.metadata.forced is None for s in window.controller.intent.selections)
+    assert window.table["columns"] == window.metadata_table["columns"]
+    assert window.table.cget("height") == window.metadata_table.cget("height") == 9
+    for col in ("#0", *window.table["columns"]):
+        assert window.table.column(col) == window.metadata_table.column(col)
+        assert window.table.heading(col, "text") == window.metadata_table.heading(col, "text")
+    for group in window.table.get_children():
+        assert window.metadata_table.item(group, "text") == window.table.item(group, "text")
+        assert window.metadata_table.get_children(group) == window.table.get_children(group)
+        for item in window.table.get_children(group):
+            assert window.metadata_table.item(item, "values") == window.table.item(item, "values")
+            assert window.metadata_table.item(item, "tags") == window.table.item(item, "tags")
+    window.metadata_table.yview_moveto(0.5)
+    window.metadata_table.xview_moveto(0.2)
+    window.root.update()
+    yview = window.metadata_table.yview()
+    window.forced.set("Yes")
+    window.root.update()
+    assert window.metadata_table.yview() == yview
+    assert window._selected == second
+    window.next()
+    window.root.update()
+    geometry = (
+        window.table.winfo_rootx(),
+        window.table.winfo_rooty(),
+        window.table.winfo_width(),
+        window.table.winfo_height(),
+    )
+    columns = [window.table.column(c) for c in window.table["columns"]]
+    window.mode.set("Extract")
+    window.root.update()
+    assert (
+        window.table.winfo_rootx(),
+        window.table.winfo_rooty(),
+        window.table.winfo_width(),
+        window.table.winfo_height(),
+    ) == geometry
+    assert [window.table.column(c) for c in window.table["columns"]] == columns
+    window.mode.set("Remux")
+    window.root.update()
+    assert (
+        window.table.winfo_rootx(),
+        window.table.winfo_rooty(),
+        window.table.winfo_width(),
+        window.table.winfo_height(),
+    ) == geometry
+    window.root.geometry("780x600")
+    window.root.update()
+    resized = window.table.winfo_width()
+    window.mode.set("Extract")
+    window.root.update()
+    assert window.table.winfo_width() == resized

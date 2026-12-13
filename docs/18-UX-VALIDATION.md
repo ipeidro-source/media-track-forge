@@ -95,3 +95,14 @@ visible Remux/Extract modes with only applicable controls and matching review ac
 External imports remain SRT-only; extraction copy remains bounded by existing real-media
 coverage. Automated regressions and selected owner feedback remain separate from final
 acceptance of the refined layout, resets and keyboard interactions.
+
+## Track table consistency and disposition follow-up
+
+Owner findings: Metadata differs visually from Remux/Extract, mode switches move the
+table, and a Default Yes/No control makes designation unclear. Approved: one shared
+grouped presentation, mode controls below a stable table, Set as default without toggling
+off, and same-kind Forced exclusivity with valid zero. Preserve immediate discrete edits,
+Title-only Apply and explicit resets. Source metadata without defaults is not auto-filled;
+source conflicts remain visible and block planning until resolved. New native/controller
+regressions are automated evidence; final layout, keyboard and actual OS-DPI acceptance
+remain owner checks. Exactly-one defaults are not approved or implemented.

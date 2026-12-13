@@ -22,6 +22,7 @@ import pytest
         "test_refined_external_subtitle_group_and_duplicate_feedback",
         "test_native_language_search_clear_unknown_and_keyboard",
         "test_native_invalid_plan_blocks_explicit_execute",
+        "test_native_shared_tables_flag_actions_and_stable_geometry",
         "test_native_metadata_immediacy_resets_and_operation_modes",
         "test_native_keyboard_navigation_and_exact_selected_extraction",
     ],

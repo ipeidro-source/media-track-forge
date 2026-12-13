@@ -72,3 +72,12 @@ Metadata immediacy/default/reset semantics and splits Operation into visible Rem
 Extract modes, preserving backend and revision-bound execution behavior. Documents 17/18
 and ADR-044 describe the scope. Local validation evidence belongs in the work report;
 no new hosted CI evidence is claimed until publication is authorized. PR #8 remains Draft.
+
+## Track table and disposition continuation
+
+The next local PR-08 follow-up preserves ab131bb and shares grouped table presentation
+across Metadata/Remux/Extract with stable Operation geometry. Default uses Set as default
+under the existing optional/at-most-one contract. Forced transfers are exclusive per kind,
+with a planner conflict error for included streams; zero remains valid. ADR-045 and
+contracts 14/17 describe the behavior. Existing revisions, worker/cancellation and validated
+extraction protections remain. No new hosted CI evidence is claimed for unpublished work.
