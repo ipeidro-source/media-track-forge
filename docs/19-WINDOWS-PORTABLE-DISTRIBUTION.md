@@ -132,26 +132,18 @@ two artifact IDs. Download them from the successful run's Artifacts section.
 ## Owner-controlled release publication
 
 The Release workflow uses the same CI as review builds, following the tag-driven
-approach used by YouTube Smart Downloader while preserving the explicit approval
-and artifact lineage requirements below. A normal main merge does not publish.
+approach used by YouTube Smart Downloader. Creating a version tag or explicitly
+selecting publish in a manual dispatch authorizes pre-release publication. A normal main merge does not publish.
 
-### Configure the publication environment (repository owner, once)
-
-1. Open Settings > Environments and create an environment named `release`.
-2. Require the repository owner as a reviewer. For a solo maintainer allow
-   self-review; prevent administrative bypass where available. Permit the main
-   branch and version tags in deployment restrictions.
-3. Add the environment variable `RELEASE_PUBLICATION_ENABLED` with value `true`.
-   The publication job also checks that the owner is a required reviewer. If
-   protection or the variable is missing, publication fails closed.
+No deployment environment, additional reviewer or repository variable is required.
 
 ### New version
 
 Update the canonical version through a reviewed PR. After integration, create a
 matching `v<version>` tag on the approved main commit. The tag starts the Release
 workflow, which verifies the tag, version and ancestry, invokes the full reusable
-CI and consumes its two exact artifact IDs. The publish job waits for the protected
-environment approval. New releases are created as drafts, assets are verified and
+CI and consumes its two exact artifact IDs. The publish job runs automatically after successful verification.
+New releases are created as drafts, assets are verified and
 only then is the pre-release published. No automatic stable promotion is authorized
 while consumer Windows acceptance remains outstanding.
 
@@ -166,7 +158,7 @@ Both expire after their original retention period.
 After the Release workflow is merged into main, open Actions > Release > Run workflow.
 Select main, enter `v0.1.0` and `49152062999`, and leave `publish` unchecked to
 verify without any release mutation. Inspect the verified-release artifact and
-workflow results. Repeat with `publish` checked and approve the release environment
+workflow results. Repeat with `publish` checked
 to attach the verified assets to the existing pre-release. No tag change or rebuild
 is performed. The source run must be a successful full CI run on main for the exact
 tagged commit; PR synthetic merge builds, expired/missing artifacts, mismatched
@@ -184,7 +176,7 @@ stop and establish separately authorized exact-commit build evidence.
   portable ZIP inventory, all original checksums, clean source/version and packaged
   validation evidence. Generate a flat SHA256SUMS.txt and RELEASE-PROVENANCE.json
   recording source run/commit, artifact IDs/digests and unsigned status.
-- Only the protected publish job receives contents: write. All other jobs are
+- Only the publish job receives contents: write. All other jobs are
   read-only. Publication is serialized per tag with cancellation disabled.
 - Never create or move a tag implicitly, replace an existing asset, or change an
   existing release's stability. Retry only with identical assets; mismatched,

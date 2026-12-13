@@ -278,9 +278,7 @@ def require_provenance(data: dict[str, Any], target: Target) -> None:
     )
 
 
-def prepare_files(
-    source: Path, destination: Path, target: Target, lineage: dict[str, str]
-) -> None:
+def prepare_files(source: Path, destination: Path, target: Target, lineage: dict[str, str]) -> None:
     onefile = source / "onefile"
     portable = source / "portable"
     expected_onefile = {"onefile/" + name for name in ONEFILE}
@@ -340,25 +338,6 @@ def prepare_files(
         "".join(f"{sha256(file)}  {file.name}\n" for file in files), encoding="utf-8"
     )
     verify_checksums(destination)
-
-
-def require_environment() -> None:
-    require(os.environ.get("RELEASE_ENABLED") == "true", "Release environment is not enabled")
-    environment = api(f"repos/{repo()}/environments/release")
-    owner = repo().split("/")[0].casefold()
-    rules = environment["protection_rules"]
-    require(
-        any(
-            rule["type"] == "required_reviewers"
-            and any(
-                reviewer["type"] == "User"
-                and reviewer["reviewer"]["login"].casefold() == owner
-                for reviewer in rule["reviewers"]
-            )
-            for rule in rules
-        ),
-        "Release environment requires the repository owner as reviewer",
-    )
 
 
 def release_by_tag(tag: str) -> dict[str, Any] | None:
@@ -451,9 +430,7 @@ def publish(directory: Path, target: Target) -> None:
         api(endpoint, "PATCH", changes)
     final = api(endpoint)
     require(
-        final["draft"] is False
-        and final["prerelease"] is True
-        and final["tag_name"] == target.tag,
+        final["draft"] is False and final["prerelease"] is True and final["tag_name"] == target.tag,
         "Publication status could not be verified",
     )
     print(f"Verified pre-release: https://github.com/{repo()}/releases/tag/{target.tag}")
@@ -461,7 +438,7 @@ def publish(directory: Path, target: Target) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("target", "select", "prepare", "gate", "publish"))
+    parser.add_argument("command", choices=("target", "select", "prepare", "publish"))
     args = parser.parse_args()
     if args.command == "target":
         resolve_target()
@@ -474,8 +451,6 @@ def main() -> None:
             for field in ("id", "digest")
         }
         prepare_files(Path("release-input"), Path("release-ready"), target_from_env(), lineage)
-    elif args.command == "gate":
-        require_environment()
     else:
         publish(Path("release-ready"), target_from_env())
 

@@ -161,7 +161,7 @@ publication Actions are copied.
 At the foundation checkpoint, `python scripts/check_release.py v0.1.0` verifies exact equality
 with the canonical application version and rejects mismatches with nonzero status.
 It neither checks Git ancestry nor authorizes a release. No release workflow was enabled at that checkpoint. The current owner-controlled
-pre-release workflow, recovery dispatch and approval requirements are specified in
+pre-release workflow, recovery dispatch and authorization requirements are specified in
 [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md). Source/wheel builds in CI are installation checks, not published assets.
 
 Future owner-authorized release implementation must satisfy these gates in order:

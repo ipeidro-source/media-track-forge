@@ -16,7 +16,6 @@ from scripts.release_publication import (
     check_run,
     matching_assets,
     prepare_files,
-    require_environment,
     require_full_jobs,
     select_artifact,
     version_from_tag,
@@ -171,25 +170,3 @@ def test_existing_assets_are_never_replaced(tmp_path: Path) -> None:
         with pytest.raises(ValueError):
             matching_assets([asset | change], tmp_path)
 
-
-def test_publication_requires_enabled_owner_review(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/project")
-    monkeypatch.delenv("RELEASE_ENABLED", raising=False)
-    with pytest.raises(ValueError):
-        require_environment()
-    monkeypatch.setenv("RELEASE_ENABLED", "true")
-    monkeypatch.setattr("scripts.release_publication.api", lambda _: {"protection_rules": []})
-    with pytest.raises(ValueError):
-        require_environment()
-    monkeypatch.setattr(
-        "scripts.release_publication.api",
-        lambda _: {
-            "protection_rules": [
-                {
-                    "type": "required_reviewers",
-                    "reviewers": [{"type": "User", "reviewer": {"login": "owner"}}],
-                }
-            ]
-        },
-    )
-    require_environment()
