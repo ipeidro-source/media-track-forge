@@ -1,0 +1,155 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag (for example v0.1.0)
+        required: true
+        type: string
+      run_id:
+        description: Successful full main CI run for the exact tagged commit
+        required: true
+        type: string
+      publish:
+        description: Publish verified assets (otherwise verify only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      version: ${{ steps.target.outputs.version }}
+      commit: ${{ steps.target.outputs.commit }}
+      run-id: ${{ steps.target.outputs.run_id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Validate exact version tag and integrated commit
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          SOURCE_RUN_ID: ${{ inputs.run_id || github.run_id }}
+        run: python -m scripts.release_publication target
+
+  build:
+    needs: validate
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+    with:
+      full-validation: true
+
+  verify:
+    name: Verify tested release assets
+    needs: [validate, build]
+    if: >-
+      ${{ always() && needs.validate.result == 'success' &&
+      ((github.event_name == 'push' && needs.build.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && needs.build.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      bundle-id: ${{ steps.bundle.outputs.artifact-id }}
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      VERSION: ${{ needs.validate.outputs.version }}
+      TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
+      SOURCE_RUN_ID: ${{ needs.validate.outputs.run-id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Require exact trusted CI artifact identities
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILT_ONEFILE: ${{ needs.build.outputs.onefile-artifact-id }}
+          BUILT_PORTABLE: ${{ needs.build.outputs.portable-artifact-id }}
+        run: python -m scripts.release_publication select
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ steps.source.outputs.onefile_id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN_ID }}
+          path: release-input/onefile
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ steps.source.outputs.portable_id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN_ID }}
+          path: release-input/portable
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Verify inventory, provenance, privacy and every checksum
+        env:
+          ONEFILE_ID: ${{ steps.source.outputs.onefile_id }}
+          PORTABLE_ID: ${{ steps.source.outputs.portable_id }}
+          ONEFILE_DIGEST: ${{ steps.source.outputs.onefile_digest }}
+          PORTABLE_DIGEST: ${{ steps.source.outputs.portable_digest }}
+        run: python -m scripts.release_publication prepare
+      - uses: actions/upload-artifact@v7.0.2
+        id: bundle
+        with:
+          name: verified-release-${{ needs.validate.outputs.tag }}
+          path: release-ready/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish approved pre-release
+    needs: [validate, verify]
+    if: >-
+      ${{ always() && needs.validate.result == 'success' && needs.verify.result == 'success' &&
+      (github.event_name == 'push' || inputs.publish) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      VERSION: ${{ needs.validate.outputs.version }}
+      TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
+      SOURCE_RUN_ID: ${{ needs.validate.outputs.run-id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.verify.outputs.bundle-id }}
+          path: release-ready
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Publish verified files without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.release_publication publish

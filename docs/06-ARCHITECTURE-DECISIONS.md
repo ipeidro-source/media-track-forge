@@ -479,3 +479,16 @@ if a console launch is unsuppressed. Initialize the real GUI before withdrawing 
 internal harness window; process real events and keep all media/publication checks.
 Native focus/keyboard/layout scenarios remain visible. Normal user GUI stays visible.
 Reject disabling GUI tests, mocking real operations or hiding failures to reduce windows.
+
+### ADR-050 - tag-authorized pre-release publication, December 13, 2026
+
+Owner approved alignment with YouTube Smart Downloader: an explicit version tag
+on an integrated main commit authorizes automated pre-release publication after
+full CI and exact artifact verification. Manual dispatch on main with publish=true
+explicitly authorizes completion of an existing pre-release using the exact successful
+full main CI run for its tagged commit. A read-only dispatch is the default.
+Supersede ADR-046's deferred protected-environment publication direction; no separate
+environment, reviewer or variable is required. Reject implicit tagging, ordinary
+main-merge publication, rebuilding during recovery, and overwriting release assets.
+Only the publish job has write permissions. Stable promotion and consumer Windows
+acceptance remain separate owner decisions. See document 19 for the full contract.

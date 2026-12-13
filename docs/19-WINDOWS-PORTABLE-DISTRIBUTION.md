@@ -1,9 +1,9 @@
 # Windows portable distribution and CI contract
 
 Status: packaging PR #22 is merged at `c4910f3`, after merged PR-08 and the
-backlog policy from PR #21. This is a review-build pipeline, not Release authorization.
-The codec/SRT branch extends packaged regression coverage below. Final-head hosted
-evidence belongs in its PR. The intermittent local frozen TclError investigation is
+backlog policy from PR #21. PR #24 extends packaged regression coverage below; its final-head CI and the
+integrated main build passed. Owner-controlled pre-release publication is described
+below; consumer Windows qualification remains separate. The intermittent local frozen TclError investigation is
 tracked in [Issue #23](https://github.com/ipeidro-source/media-track-forge/issues/23);
 the cause is a shutdown timer racing CTk native titlebar initialization. Initialize
 the real window before arming shutdown; a delayed-mainloop native regression covers
@@ -15,7 +15,7 @@ Use native Windows x64 Python 3.12. Install `requirements-build.txt` in a separa
 virtual environment; do not build from the development environment. The version
 comes only from `src/mediatrack_forge/__init__.py`. PE identity uses a neutral
 contributor publisher, GUI subsystem, x64, ordinary-user manifest and no icon.
-No suitable approved icon exists. FFmpeg and ffprobe are external, never bundled.
+An approved SVG concept is retained in img; integration is deferred to Issue #30. FFmpeg and ffprobe are external, never bundled.
 
 ```powershell
 python -m venv .tools/packaging-venv
@@ -129,44 +129,80 @@ include the final distribution-set checksum manifest and provenance; entries for
 the other format require downloading that format too. Workflow outputs expose the
 two artifact IDs. Download them from the successful run's Artifacts section.
 
-## Reference review and future Release gate
+## Owner-controlled release publication
 
-Reviewed YouTube Smart Downloader at main `3707b95cb9992ae4c334a853807df349b6deb3aa`:
-CI/release workflows, build/check/smoke/package/check-release/policy scripts,
-metadata, tests, privacy, license inventory and dependency manifests. Reused the
-engineering approach of shared construction, PE verification, actual frozen smoke,
-notices, hashes and conservative aggregate CI. Adapted it to two formats, real
-MediaTrack Forge operations, actual extracted ZIP verification and existing required
-contexts. Downloader-specific OpenSpec, tool installation/updaters, icons, dependencies,
-flat onefile ZIP and automatic tag publication were intentionally not adopted.
+The Release workflow uses the same CI as review builds, following the tag-driven
+approach used by YouTube Smart Downloader. Creating a version tag or explicitly
+selecting publish in a manual dispatch authorizes pre-release publication. A normal main merge does not publish.
 
-No release workflow is enabled. A future separately authorized workflow must:
+No deployment environment, additional reviewer or repository variable is required.
 
-1. Use an owner-approved protected environment and explicit version/tag input;
-   validate a `v<version>` tag, canonical version and exact reviewed commit integrated
-   into main before any publication.
-2. Invoke this complete reusable CI for that exact commit with full validation;
-   require its aggregate, real media/GUI/distribution checks and both artifact IDs.
-3. Download those exact artifacts without rebuilding, verify provenance/commit,
-   inventory, privacy and every checksum; reject expired/missing/mismatched artifacts.
-4. Require owner acceptance of Windows 10/11 startup, unsigned-binary/SmartScreen
-   behavior, layout/DPI/keyboard, cancellation and tool guidance; retain limitations.
-5. Grant `contents: write` only to an approved publication job, serialize publication
-   with cancellation disabled, and create no tag/Release from an ordinary main merge.
-6. Publish only tested EXE, portable ZIP, notices, hashes and sanitized release notes;
-   record artifact lineage, signature status and immutable CI evidence.
+### New version
+
+Update the canonical version through a reviewed PR. After integration, create a
+matching `v<version>` tag on the approved main commit. The tag starts the Release
+workflow, which verifies the tag, version and ancestry, invokes the full reusable
+CI and consumes its two exact artifact IDs. The publish job runs automatically after successful verification.
+New releases are created as drafts, assets are verified and
+only then is the pre-release published. No automatic stable promotion is authorized
+while consumer Windows acceptance remains outstanding.
+
+### Complete the existing v0.1.0 pre-release without rebuilding
+
+The owner created `v0.1.0` at `eb7632e1fa936917ba330a8528bc06e31709d336`.
+It initially has no binary attachments. The full successful main CI run
+[49152062999](https://github.com/ipeidro-source/media-track-forge/actions/runs/49152062999)
+produced artifact IDs `16692925163` (onefile) and `16692776264` (portable).
+Both expire after their original retention period.
+
+After the Release workflow is merged into main, open Actions > Release > Run workflow.
+Select main, enter `v0.1.0` and `49152062999`, and leave `publish` unchecked to
+verify without any release mutation. Inspect the verified-release artifact and
+workflow results. Repeat with `publish` checked
+to attach the verified assets to the existing pre-release. No tag change or rebuild
+is performed. The source run must be a successful full CI run on main for the exact
+tagged commit; PR synthetic merge builds, expired/missing artifacts, mismatched
+provenance and partial validation are rejected. If original artifacts expire,
+stop and establish separately authorized exact-commit build evidence.
+
+### Publication invariants
+
+- Read-only verification checks the source workflow, jobs and exact artifact IDs;
+  official download-artifact v8.0.2 uses Node 24 and fails on digest mismatch.
+  See [action metadata](https://github.com/actions/download-artifact/blob/v8.0.2/action.yml)
+  and [release notes](https://github.com/actions/download-artifact/releases/tag/v8.0.2).
+- Retain both binaries byte-for-byte, all companion notices, original PROVENANCE.json
+  and the original CI checksum manifest as CI-SHA256SUMS.txt. Verify the inner
+  portable ZIP inventory, all original checksums, clean source/version and packaged
+  validation evidence. Generate a flat SHA256SUMS.txt and RELEASE-PROVENANCE.json
+  recording source run/commit, artifact IDs/digests and unsigned status.
+- Only the publish job receives contents: write. All other jobs are
+  read-only. Publication is serialized per tag with cancellation disabled.
+- Never create or move a tag implicitly, replace an existing asset, or change an
+  existing release's stability. Retry only with identical assets; mismatched,
+  unexpected or failed remote assets block publication and require owner review.
+  New releases remain draft until all remote asset sizes and SHA-256 digests match.
+  Existing published pre-releases can be temporarily partial during attachment;
+  retries add only verified missing assets. Preserve nonempty release notes.
+- Existing owner-approved pre-release publication explicitly discloses unsigned
+  binaries, pending manual consumer Windows acceptance and known limitations.
+  Stable promotion requires a separate owner decision and acceptance.
+- No media tools are installed or bundled by publication, no binary is rebuilt
+  during recovery, and no downloaded binary is executed in the publish job.
 
 Signing is not implemented. Automated hosted Server 2025 testing is not consumer
 Windows certification. Manual layout/DPI/keyboard and Windows 10/11 acceptance remain
 outstanding. Real SMB fault/recovery testing remains separate; synthetic tests do not
-verify SMB. Network destinations remain blocked. No installer, transcoding, GPU,
-batch processing, automatic updates, tag or Release is introduced.
+verify SMB. Network destinations remain blocked. The approved anvil icon is retained
+in [img/icon-concept.svg](../img/icon-concept.svg); native integration is deferred to
+[Issue #30](https://github.com/ipeidro-source/media-track-forge/issues/30).
 
-Existing follow-up work remains in GitHub Issues: [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17),
-[COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18),
-[SUB-01 #19](https://github.com/ipeidro-source/media-track-forge/issues/19) and
-[SUB-02 #20](https://github.com/ipeidro-source/media-track-forge/issues/20).
-This packaging PR neither implements nor duplicates that backlog.
+Existing follow-up work remains in GitHub Issues: [#17](https://github.com/ipeidro-source/media-track-forge/issues/17),
+[#18](https://github.com/ipeidro-source/media-track-forge/issues/18),
+[#19](https://github.com/ipeidro-source/media-track-forge/issues/19),
+[#20](https://github.com/ipeidro-source/media-track-forge/issues/20),
+[#27](https://github.com/ipeidro-source/media-track-forge/issues/27) and
+[#28](https://github.com/ipeidro-source/media-track-forge/issues/28).
 
 ## Outstanding owner Windows acceptance
 

@@ -42,7 +42,7 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 
 ## Near-term sequence
 
-PR-08, packaging/CI and codec/SRT implementation merged. Address open compatibility and execution-diagnostic Issues, consumer Windows manual acceptance and separately approved Release automation. Network-output design remains a separate approved requirement; see the roadmap and GitHub Issues.
+PR-08, packaging/CI and codec/SRT implementation merged. Address open compatibility and execution-diagnostic Issues and consumer Windows manual acceptance. Complete the existing v0.1.0 pre-release using the owner-approved publication workflow and verified main CI artifacts. Network-output design remains a separate approved requirement; see the roadmap and GitHub Issues.
 
 ## Source-of-truth map
 
