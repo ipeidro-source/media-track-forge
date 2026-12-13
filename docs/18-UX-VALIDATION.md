@@ -83,3 +83,15 @@ Implementation on the PR-08 review branch and automated evidence do not establis
 owner acceptance of the new wizard. Recheck all five steps, keyboard, real OS-DPI,
 small-screen ergonomics, warning visibility, exact extraction selection, imported
 metadata, failed replacement, cancellation, reset and unsafe-cleanup recovery.
+
+## December 13 owner review: Metadata and Operation
+
+The owner considers Media, Review and Execution broadly acceptable, without declaring
+full Windows/MVP acceptance. Remaining findings: delayed discrete metadata refresh,
+ambiguous Apply/reset scope, redundant metadata paths/help and mixed operation controls.
+Approved refinement: immediate Language/Default/Forced, same-kind default uniqueness,
+Title-only Apply, explicit Reset track and confirmed Reset all metadata changes, and
+visible Remux/Extract modes with only applicable controls and matching review action.
+External imports remain SRT-only; extraction copy remains bounded by existing real-media
+coverage. Automated regressions and selected owner feedback remain separate from final
+acceptance of the refined layout, resets and keyboard interactions.

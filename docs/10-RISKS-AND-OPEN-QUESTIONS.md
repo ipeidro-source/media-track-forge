@@ -233,3 +233,16 @@ Primary work-area startup sizing does not prove multi-monitor or real OS-DPI erg
 The owner must review the new workflow, keyboard/screen-reader limitations, small-screen
 layouts and safe recovery presentation. A successful original UNC extraction does not
 certify SMB dialect, disconnection recovery, ACL failures or network output safety.
+
+## December 13 Metadata/Operation refinement assumptions
+
+Default uniqueness uses the backend's track-kind grouping across the current session,
+including excluded and imported tracks. Choosing Yes clears peers in one immutable
+intent update; no originals are changed. Reset track may displace a peer to restore an
+original default. Reset all instead means exact source restoration: pre-existing source
+conflicts stay visible and must be resolved before execution. Silently normalizing them
+on global reset was rejected because it would contradict that action's scope. Title-only
+Apply coexists with the existing save-on-track-switch/Back/Next behavior; discrete
+changes do not commit pending Title text. These are reversible presentation choices.
+Mode-specific controls do not broaden supported imports or extraction. Actual OS-DPI,
+compact-layout readability and keyboard ergonomics still require owner checks.

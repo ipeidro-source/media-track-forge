@@ -273,6 +273,80 @@ class DesktopController:
         selected[index], selected[other] = selected[other], selected[index]
         self.change(selections=tuple(selected))
 
+    def set_discrete_metadata(
+        self,
+        reference: StreamReference,
+        field: Literal["language", "default", "forced"],
+        value: str | bool,
+    ) -> None:
+        """Apply one field atomically; a new default displaces same-kind peers."""
+        source = self.stream(reference)
+        original = (
+            source.language or ""
+            if field == "language"
+            else bool(dict(source.disposition).get(field, 0))
+        )
+        selected = next(s for s in self.intent.selections if s.reference == reference)
+        if field == "language":
+            if not isinstance(value, str):
+                raise ValueError("Language must be a code or an explicit empty value.")
+            metadata = replace(selected.metadata, language=None if value == original else value)
+        else:
+            if not isinstance(value, bool):
+                raise ValueError("Default and Forced must be Yes or No.")
+            flag = None if value == original else value
+            metadata = (
+                replace(selected.metadata, default=flag)
+                if field == "default"
+                else replace(selected.metadata, forced=flag)
+            )
+        self._replace_metadata(
+            reference, metadata, unique_default=field == "default" and value is True
+        )
+
+    def _replace_metadata(
+        self,
+        reference: StreamReference,
+        metadata: MetadataIntent,
+        *,
+        unique_default: bool,
+    ) -> None:
+        kind = self.stream(reference).kind
+        selections = []
+        for selection in self.intent.selections:
+            current = selection.metadata
+            if selection.reference == reference:
+                current = metadata
+            elif unique_default and self.stream(selection.reference).kind == kind:
+                original = bool(
+                    dict(self.stream(selection.reference).disposition).get("default", 0)
+                )
+                if current.default is True or current.default is None and original:
+                    current = replace(current, default=False if original else None)
+            selections.append(replace(selection, metadata=current))
+        by_source = {s.reference.source: s.metadata for s in selections}
+        self.change(
+            selections=tuple(selections),
+            external_tracks=tuple(
+                replace(t, metadata=by_source[t.source]) for t in self.intent.external_tracks
+            ),
+        )
+
+    def reset_track_metadata(self, reference: StreamReference) -> None:
+        self._replace_metadata(
+            reference,
+            MetadataIntent(),
+            unique_default=bool(dict(self.stream(reference).disposition).get("default", 0)),
+        )
+
+    def reset_all_metadata(self) -> None:
+        self.change(
+            selections=tuple(replace(s, metadata=MetadataIntent()) for s in self.intent.selections),
+            external_tracks=tuple(
+                replace(t, metadata=MetadataIntent()) for t in self.intent.external_tracks
+            ),
+        )
+
     def remove_external(self, reference: StreamReference) -> None:
         if not any(t.source == reference.source for t in self.intent.external_tracks):
             raise ValueError("Only external SRT sources can be removed from the session.")

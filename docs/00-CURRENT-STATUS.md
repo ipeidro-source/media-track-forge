@@ -64,3 +64,11 @@ ADRs 036/044 and document 17 define the revised interaction; no validation polic
 compatibility matrix, process/staging/publication or network-output rule is changed.
 Local/native/hosted evidence for the final head belongs in Draft PR #8. This new UX
 still requires owner review; selected backend manual acceptance is recorded in document 18.
+
+## December 13 PR-08 review follow-up
+
+Owner review broadly accepts Media, Review and Execution. The local follow-up refines
+Metadata immediacy/default/reset semantics and splits Operation into visible Remux and
+Extract modes, preserving backend and revision-bound execution behavior. Documents 17/18
+and ADR-044 describe the scope. Local validation evidence belongs in the work report;
+no new hosted CI evidence is claimed until publication is authorized. PR #8 remains Draft.

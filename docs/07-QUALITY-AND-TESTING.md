@@ -206,3 +206,14 @@ light/dark/widget scaling/focus/teardown. One real GUI-to-backend remux retains 
 FFmpeg evidence; controller fakes are never counted as media verification. Existing
 real-media suites are retained. Final counts/checks/full CI logs belong in PR #8.
 Owner Windows 10/11 OS-DPI/screen-reader/ergonomics acceptance remains separate.
+
+## Metadata/Operation refinement regressions
+
+Controller tests cover atomic same-kind default displacement, included/excluded tracks,
+external SRT metadata consistency, unrelated-field retention, reset scope and unchanged
+source snapshots, source-default conflicts and review invalidation. Native tests cover
+immediate table refresh without applying Title, Title-only Apply, confirmed/cancelled
+reset-all, reset-track, visible mode-specific controls, disabled remux shortcuts in
+Extract, inclusion/order retention and automatic revision-bound review after mode changes.
+Existing real-media and authorization/cancellation suites remain mandatory. No fake
+controller scenario is counted as actual FFmpeg evidence or owner Windows acceptance.

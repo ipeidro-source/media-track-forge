@@ -257,11 +257,18 @@ class DesktopWindow:
         )
         metadata_scroll.grid(row=1, column=0, sticky="ew")
         self.metadata_table.configure(xscrollcommand=metadata_scroll.set)
+        self.operation_modes = ctk.CTkSegmentedButton(
+            self.operation, values=["Remux", "Extract"], variable=self.mode
+        )
+        self.operation_modes.grid(row=0, column=0, columnspan=3, sticky="ew", pady=6)
+        self._editing_controls.append(self.operation_modes)
         import_actions = ctk.CTkFrame(self.operation)
-        import_actions.grid(row=0, column=0, columnspan=3, sticky="ew")
+        self.import_actions = import_actions
+        import_actions.grid(row=1, column=0, columnspan=3, sticky="ew")
         self.add_button = self._button(import_actions, "Add SRT files", self.add_subtitles)
         external_actions = ctk.CTkFrame(self.operation)
-        external_actions.grid(row=1, column=0, columnspan=3, sticky="ew")
+        self.external_actions = external_actions
+        external_actions.grid(row=2, column=0, columnspan=3, sticky="ew")
         self.external_edit_button = self._button(
             external_actions, "Edit imported metadata", self.edit_external_metadata, width=180
         )
@@ -274,7 +281,7 @@ class DesktopWindow:
         self.summary_label.grid(row=1, column=0, sticky="ew", padx=4, pady=8)
         frame = ttk.Frame(self.operation)
         self.track_frame = frame
-        frame.grid(row=2, column=0, sticky="nsew")
+        frame.grid(row=3, column=0, sticky="nsew")
         frame.rowconfigure(0, weight=1)
         frame.columnconfigure(0, weight=1)
         columns = (
@@ -326,7 +333,7 @@ class DesktopWindow:
         self.table.bind("<Alt-Down>", lambda _: self._guard(lambda: self.move(1)))
         controls = ctk.CTkFrame(self.operation)
         self.track_controls = controls
-        controls.grid(row=3, column=0, sticky="ew", pady=6)
+        controls.grid(row=4, column=0, sticky="ew", pady=6)
         self._button(controls, "Include / exclude", self.toggle)
         self._button(controls, "Move up", lambda: self.move(-1))
         self._button(controls, "Move down", lambda: self.move(1))
@@ -338,11 +345,6 @@ class DesktopWindow:
         ctk.CTkLabel(metadata_area, text="Edit Metadata", font=("Segoe UI", 16, "bold")).grid(
             row=0, column=0, sticky="w", padx=8
         )
-        self.track_details = tk.StringVar()
-        self.track_details_label = ctk.CTkLabel(
-            metadata_area, textvariable=self.track_details, wraplength=900, justify="left"
-        )
-        self.track_details_label.grid(row=1, column=0, sticky="ew")
         editor = ctk.CTkFrame(metadata_area)
         editor.grid(row=2, column=0, sticky="ew")
         editor.columnconfigure(1, weight=1)
@@ -366,8 +368,13 @@ class DesktopWindow:
                 self._editing_controls.append(self.language_button)
             else:
                 entry = ctk.CTkEntry(editor, textvariable=value)
-                entry.grid(row=row, column=1, columnspan=2, sticky="ew", padx=8, pady=4)
+                entry.grid(row=row, column=1, sticky="ew", padx=8, pady=4)
                 self._editing_controls.append(entry)
+                self.title_apply = ctk.CTkButton(
+                    editor, text="Apply", command=lambda: self._guard(self._save_title), width=80
+                )
+                self.title_apply.grid(row=row, column=2, padx=8, pady=4)
+                self._editing_controls.append(self.title_apply)
         flags = ctk.CTkFrame(metadata_area)
         flags.grid(row=3, column=0, sticky="ew", pady=5)
         for label, value in (("Default", self.default), ("Forced", self.forced)):
@@ -377,22 +384,13 @@ class DesktopWindow:
             self._editing_controls.append(menu)
         metadata_actions = ctk.CTkFrame(metadata_area)
         metadata_actions.grid(row=4, column=0, sticky="ew")
-        self._button(metadata_actions, "Apply", self._save_metadata, width=80)
         self.reset_button = self._button(
-            metadata_actions, "Reset to original", self.reset_metadata, width=120
-        )
-        self.metadata_help = ctk.CTkLabel(
-            metadata_area,
-            text="Apply saves pending output changes. Empty text clears a tag. "
-            "Sources remain unchanged; only a separately confirmed operation creates output. "
-            "Select a language by name; Unspecified explicitly clears the language.",
-            wraplength=1000,
+            metadata_actions, "Reset track", self.reset_metadata, width=120
         )
         self.metadata_error = tk.StringVar()
         ctk.CTkLabel(
             metadata_area, textvariable=self.metadata_error, text_color=("#9c2020", "#ffaaaa")
         ).grid(row=7, column=0, sticky="ew")
-        self.metadata_help.grid(row=8, column=0, sticky="ew", pady=4)
         self.remove_button = ctk.CTkButton(
             metadata_area,
             text="Remove external source from session",
@@ -400,22 +398,16 @@ class DesktopWindow:
         )
         self.remove_button.grid(row=5, column=0, sticky="w", padx=8, pady=4)
         self._editing_controls.append(self.remove_button)
-        self.copy_path_button = ctk.CTkButton(
-            metadata_area, text="Copy full source path", command=self._copy_source_path
+        self.reset_all_button = self._button(
+            metadata_actions, "Reset all metadata changes", self.reset_all_metadata, width=220
         )
-        self.copy_path_button.grid(row=6, column=0, sticky="w", padx=8, pady=4)
         self.media.bind("<Configure>", self._wrap_media, add="+")
 
     def _build_operation(self) -> None:
         self.operation.columnconfigure(1, weight=1)
         self.settings = ctk.CTkFrame(self.operation)
-        self.settings.grid(row=4, column=0, columnspan=3, sticky="ew", pady=8)
+        self.settings.grid(row=5, column=0, columnspan=3, sticky="ew", pady=8)
         self.settings.columnconfigure(1, weight=1)
-        ctk.CTkLabel(self.settings, text="Configure output for").grid(
-            row=0, column=0, padx=8, pady=5
-        )
-        mode = ctk.CTkOptionMenu(self.settings, variable=self.mode, values=["Remux", "Extract"])
-        mode.grid(row=0, column=1, sticky="w", pady=5)
         self.extraction_frame = ctk.CTkFrame(self.settings)
         self.extraction_frame.grid(row=1, column=0, columnspan=3, sticky="ew")
         self.extraction_description_label = ctk.CTkLabel(
@@ -472,7 +464,6 @@ class DesktopWindow:
         self.technical_text.grid_remove()
         self._editing_controls.extend(
             (
-                mode,
                 self.format_menu,
                 destination,
                 browse,
@@ -559,7 +550,11 @@ class DesktopWindow:
             self._refresh()
 
     def add_subtitles(self) -> None:
-        if self.wizard.step != Step.OPERATION or self.controller.worker.busy:
+        if (
+            self.wizard.step != Step.OPERATION
+            or self.controller.worker.busy
+            or self.mode.get() != "Remux"
+        ):
             return
         paths = filedialog.askopenfilenames(
             parent=self.root,
@@ -579,16 +574,9 @@ class DesktopWindow:
             self.metadata_area.grid_remove()
             self._refresh_tracks()
 
-    def _copy_source_path(self) -> None:
-        if self._selected is not None:
-            self.root.clipboard_clear()
-            self.root.clipboard_append(str(self._selected.source.path))
-
     def _wrap_media(self, event: object = None) -> None:
         width = max(260, self.media.winfo_width() / self.summary_label._get_widget_scaling() - 40)
         self.summary_label.configure(wraplength=width)
-        self.track_details_label.configure(wraplength=width)
-        self.metadata_help.configure(wraplength=width)
 
     def _wrap_window(self, event: tk.Event[tk.Misc]) -> None:
         if event.widget is not self.root:
@@ -598,8 +586,6 @@ class DesktopWindow:
         self.step_label.configure(wraplength=width)
         self.phase_label.configure(wraplength=width)
         self.extraction_description_label.configure(wraplength=width)
-        self.track_details_label.configure(wraplength=width)
-        self.metadata_help.configure(wraplength=width)
         for child in self.warnings.winfo_children():
             if isinstance(child, ctk.CTkLabel):
                 child.configure(wraplength=max(220, width - 40))
@@ -658,10 +644,6 @@ class DesktopWindow:
             if effective is None:
                 effective = bool(dict(source.disposition).get(key, 0))
             variable.set("Yes" if effective else "No")
-        self.track_details.set(
-            f"{reference.source.path}\nOriginal index {reference.index} · "
-            f"{codec_text(source.codec)}"
-        )
         self.language_display.set(language_label(self.language.get()))
         self.metadata_error.set("")
         self._loading = False
@@ -690,20 +672,30 @@ class DesktopWindow:
         }
         if args and args[0] in fields:
             self._metadata_fields.add(fields[args[0]])
+        field = fields.get(args[0]) if args else None
         self.controller.invalidate()
         self.language_display.set(language_label(self.language.get()))
+        if field in ("language", "default", "forced"):
+            self._guard(lambda: self._save_metadata({field}))
         self._refresh_review()
 
-    def _save_metadata(self) -> None:
+    def _save_title(self) -> None:
+        self._save_metadata({"title"})
+
+    def _save_metadata(self, fields: set[str] | None = None) -> None:
         if not self._metadata_dirty or self._selected is None:
             return
         source = self.controller.stream(self._selected)
         previous = next(
             s.metadata for s in self.controller.intent.selections if s.reference == self._selected
         )
+        applied = self._metadata_fields if fields is None else self._metadata_fields & fields
+        if not applied:
+            return
         language = self.language.get().strip()
         if (
-            language != (source.language or "")
+            "language" in applied
+            and language != (source.language or "")
             and language
             and (not re.fullmatch(r"[a-z]{3}", language) or language not in LANGUAGES)
         ):
@@ -718,34 +710,60 @@ class DesktopWindow:
             return None if value and value == original else value
 
         flags = dict(source.disposition)
-        self.controller.edit_track(
-            self._selected,
-            metadata=MetadataIntent(
-                language=text_intent(language, source.language)
-                if "language" in self._metadata_fields
-                else previous.language,
-                title=text_intent(self.track_title.get(), source.title)
-                if "title" in self._metadata_fields
-                else previous.title,
-                default=(
-                    None
-                    if (self.default.get() == "Yes") == bool(flags.get("default", 0))
-                    else self.default.get() == "Yes"
-                )
-                if "default" in self._metadata_fields
-                else previous.default,
-                forced=(
-                    None
-                    if (self.forced.get() == "Yes") == bool(flags.get("forced", 0))
-                    else self.forced.get() == "Yes"
-                )
-                if "forced" in self._metadata_fields
-                else previous.forced,
-            ),
-        )
-        self._metadata_dirty = False
-        self._metadata_fields.clear()
+        if applied in ({"language"}, {"default"}, {"forced"}):
+            field = cast(Literal["language", "default", "forced"], next(iter(applied)))
+            value = (
+                language
+                if field == "language"
+                else (self.default if field == "default" else self.forced).get() == "Yes"
+            )
+            self.controller.set_discrete_metadata(self._selected, field, value)
+        else:
+            self.controller.edit_track(
+                self._selected,
+                metadata=MetadataIntent(
+                    language=text_intent(language, source.language)
+                    if "language" in applied
+                    else previous.language,
+                    title=text_intent(self.track_title.get(), source.title)
+                    if "title" in applied
+                    else previous.title,
+                    default=(
+                        None
+                        if (self.default.get() == "Yes") == bool(flags.get("default", 0))
+                        else self.default.get() == "Yes"
+                    )
+                    if "default" in applied
+                    else previous.default,
+                    forced=(
+                        None
+                        if (self.forced.get() == "Yes") == bool(flags.get("forced", 0))
+                        else self.forced.get() == "Yes"
+                    )
+                    if "forced" in applied
+                    else previous.forced,
+                ),
+            )
+        self._metadata_fields.difference_update(applied)
+        self._metadata_dirty = bool(self._metadata_fields)
         self._refresh_tracks()
+
+    def reset_all_metadata(self) -> None:
+        if messagebox.askyesno(
+            "Reset all metadata changes",
+            "Restore source metadata for every track? Pending title text will also be "
+            "discarded. Inclusion and order are retained.",
+            parent=self.root,
+            default="no",
+        ):
+            reference = self._selected
+            self.controller.reset_all_metadata()
+            self._metadata_dirty = False
+            self._metadata_fields.clear()
+            self._selected = None
+            self._refresh_tracks()
+            if reference is not None:
+                self._select_reference(reference)
 
     def reset_metadata(self) -> None:
         if self._selected is None:
@@ -753,7 +771,7 @@ class DesktopWindow:
         reference = self._selected
         self._metadata_dirty = False
         self._metadata_fields.clear()
-        self.controller.edit_track(reference, metadata=MetadataIntent())
+        self.controller.reset_track_metadata(reference)
         self._selected = None
         self._refresh_tracks()
         self._select_reference(reference)
@@ -766,6 +784,8 @@ class DesktopWindow:
             self._select_row()
 
     def toggle(self) -> None:
+        if self.mode.get() != "Remux":
+            return
         if self._selected is not None:
             self._save_metadata()
             item = next(
@@ -775,6 +795,8 @@ class DesktopWindow:
             self._refresh_tracks()
 
     def move(self, direction: int) -> None:
+        if self.mode.get() != "Remux":
+            return
         if self._selected is not None:
             self._save_metadata()
             self.controller.move(self._selected, direction)
@@ -807,7 +829,19 @@ class DesktopWindow:
 
     def _update_formats(self) -> None:
         values = ["mkv", "mp4"]
-        if self.mode.get() == "Extract":
+        extracting = self.mode.get() == "Extract"
+        for control in (
+            self.import_actions,
+            self.external_actions,
+            self.track_controls,
+            self.chapter_control,
+        ):
+            control.grid_remove() if extracting else control.grid()
+        columns = list(self.table["columns"])
+        self.table.configure(
+            displaycolumns=[c for c in columns if not extracting or c not in ("state", "order")]
+        )
+        if extracting:
             self.extraction_frame.grid()
             reference = self.controller.intent.extraction_target
             values = []
@@ -1002,7 +1036,6 @@ class DesktopWindow:
         self.track_title.set("")
         self.default.set("No")
         self.forced.set("No")
-        self.track_details.set("")
         self.metadata_error.set("")
         self._source_identity = None
         self._metadata_dirty = False
@@ -1093,8 +1126,8 @@ class DesktopWindow:
                 "normal" if self.controller.intent.sources and not blocked else "disabled",
             )
         elif step == Step.OPERATION:
-            for button in (self.remux_button, self.extract_button):
-                button.pack(side="right", padx=4, pady=5)
+            button = self.extract_button if self.mode.get() == "Extract" else self.remux_button
+            button.pack(side="right", padx=4, pady=5)
             self._state(
                 self.remux_button,
                 "normal" if self.controller.intent.sources and not blocked else "disabled",
@@ -1345,7 +1378,8 @@ class DesktopWindow:
                 self.metadata_area.grid_remove()
                 self._refresh_tracks()
             self.track_frame.grid()
-            self.track_controls.grid()
+            if self.mode.get() == "Remux":
+                self.track_controls.grid()
             self.add_button.pack(side="left", padx=4, pady=5)
             counts: dict[str, int] = {}
             dimensions = []

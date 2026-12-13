@@ -364,3 +364,20 @@ Alternative retaining two explicit UI clicks was rejected by the owner as redund
 automatic acceptance on page entry or weakening backend checks remains rejected.
 A changed acknowledgement requires renewed review/action. Tests cover both decision
 paths, exact revisions/warnings, rejected/stale replies, duplicate clicks and safe close.
+
+### ADR-044 interaction refinement ? owner approved, December 13, 2026
+
+Refine Metadata and Operation after owner review of the five-step wizard. Language,
+Default and Forced update intent/table immediately while Title retains its adjacent
+Title-only Apply action. Default Yes displaces same-kind peer defaults atomically,
+including excluded/imported tracks, synchronizing external subtitle metadata records.
+This is a presentation intent rule; backend conflict validation stays authoritative.
+Reset track restores selected metadata; Reset all metadata changes is confirmed and
+restores exact session source metadata, preserving inclusion/order and invalidating
+review. Original default conflicts restored by Reset all remain backend blockers.
+Remove redundant metadata path/help controls. Use visible Remux/Extract segmented modes
+with only applicable controls and one matching review action. Extract cannot invoke
+remux keyboard/import actions. Keep SRT-only external import and only existing tested
+backend extraction pairs. No processing, compatibility, revision-authorization or
+cancellation contract changes are introduced. Alternatives retaining delayed discrete
+updates, ambiguous reset labels or mixed operation controls were rejected as confusing.

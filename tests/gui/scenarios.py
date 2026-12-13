@@ -17,6 +17,7 @@ from mediatrack_forge.application.control import ExecutionControl
 from mediatrack_forge.application.inspection import InvalidInputError, snapshot_source
 from mediatrack_forge.domain.execution import ExecutionRequest, ExecutionResult
 from mediatrack_forge.domain.media import MediaAsset
+from mediatrack_forge.domain.planning import MetadataIntent
 from mediatrack_forge.infrastructure.ffprobe_json import parse_response
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.presentation_model import DesktopBackend, DesktopController
@@ -604,3 +605,96 @@ def test_native_invalid_plan_blocks_explicit_execute(
     assert window.execute_button.cget("state") == "disabled"
     assert not window._guard(window.execute)
     assert not window.controller.worker.busy
+
+
+def test_native_metadata_immediacy_resets_and_operation_modes(
+    window: DesktopWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    backend = window.controller.backend
+    assert isinstance(backend, FakeBackend)
+    video, audio = backend.source.streams
+    backend.source = replace(
+        backend.source, streams=(video, audio, replace(audio, index=18, title="Second audio"))
+    )
+    open_fake(window, monkeypatch)
+    window.next()
+    first = next(ref for ref in window._rows.values() if ref.index == 17)
+    second = next(ref for ref in window._rows.values() if ref.index == 18)
+    window._select_reference(first)
+    window.track_title.set("Pending title")
+    window.language.set("spa")
+    window.default.set("Yes")
+    window.forced.set("Yes")
+    row = next(row for row, ref in window._rows.items() if ref == first)
+    assert window.metadata_table.set(row, "language") == "* Spanish (spa)"
+    assert "Default * Yes" in window.metadata_table.set(row, "flags")
+    assert "Forced * Yes" in window.metadata_table.set(row, "flags")
+    assert window.metadata_table.set(row, "title") == "Original audio"
+    assert window.track_title.get() == "Pending title"
+    window.title_apply.invoke()
+    assert window.metadata_table.set(row, "title") == "* Pending title"
+    assert not hasattr(window, "copy_path_button") and not hasattr(window, "metadata_help")
+    window._select_reference(second)
+    window.default.set("Yes")
+    assert (
+        next(
+            s for s in window.controller.intent.selections if s.reference == first
+        ).metadata.default
+        is None
+    )
+    assert "Default No" in window.metadata_table.set(row, "flags")
+    window.reset_button.invoke()
+    assert (
+        next(s for s in window.controller.intent.selections if s.reference == second).metadata
+        == MetadataIntent()
+    )
+    window.track_title.set("Unapplied text")
+    before = window.controller.intent
+    monkeypatch.setattr("mediatrack_forge.ui.window.messagebox.askyesno", lambda *a, **kw: False)
+    window.reset_all_button.invoke()
+    assert window.controller.intent == before and window.track_title.get() == "Unapplied text"
+    monkeypatch.setattr("mediatrack_forge.ui.window.messagebox.askyesno", lambda *a, **kw: True)
+    window.reset_all_button.invoke()
+    assert all(s.metadata == MetadataIntent() for s in window.controller.intent.selections)
+    window.next()
+    window.root.update()
+    assert window.import_actions.winfo_ismapped() and window.track_controls.winfo_ismapped()
+    assert window.remux_button.winfo_ismapped() and not window.extract_button.winfo_ismapped()
+    selections_before = window.controller.intent.selections
+    window.mode.set("Extract")
+    window.root.update()
+    assert (
+        not window.import_actions.winfo_ismapped() and not window.external_actions.winfo_ismapped()
+    )
+    assert (
+        not window.track_controls.winfo_ismapped() and not window.chapter_control.winfo_ismapped()
+    )
+    assert window.extract_button.winfo_ismapped() and not window.remux_button.winfo_ismapped()
+    assert (
+        "state" not in window.table["displaycolumns"]
+        and "order" not in window.table["displaycolumns"]
+    )
+    window.toggle()
+    window.move(-1)
+    assert window.controller.intent.selections == selections_before
+    window.mode.set("Remux")
+    window.root.update()
+    assert window.import_actions.winfo_ismapped() and window.chapter_control.winfo_ismapped()
+    assert window.controller.intent.selections == selections_before
+
+    window.destination.set(str(backend.source.source.path.parent / "mode-review.mkv"))
+    window.review()
+    pump(window)
+    assert window.controller.plan and window.controller.plan.intrinsically_valid
+    reviewed = window.controller.plan.revision
+    assert not backend.started.is_set()
+    window.back()
+    window.mode.set("Extract")
+    assert window.controller.plan is None and window.controller.reviewed_revision is None
+    window.destination.set(str(backend.source.source.path.parent / "mode-review.aac"))
+    window.review()
+    pump(window)
+    assert window.controller.plan and window.controller.plan.revision != reviewed
+    assert len(window.controller.plan.included) == 1
+    assert window.controller.plan.included[0].reference == second
+    assert not backend.started.is_set()
