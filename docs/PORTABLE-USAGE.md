@@ -25,6 +25,12 @@ local volume. Sources are preserved, existing output is never overwritten, and o
 independently validated staged output is published. Review every warning before the
 explicit execution decision. Unverified cleanup requires retaining recovery evidence.
 
+External SRT accepts strict UTF-8 and BOM-declared UTF-16 LE/BE. Other supported
+legacy input requires an explicit Windows-1252 or ISO-8859-1 choice with a bounded
+preview. Encoding is separate from language metadata. Originals remain read-only;
+UTF-8 normalization occurs only in owned staging. Changing an imported subtitle's
+encoding requires renewed review. Invalid encodings, cues and limits fail safely.
+
 Onefile temporarily extracts its bundled runtime using PyInstaller's standard mechanism;
 allow it to finish safe shutdown. Onedir keeps that runtime beside the executable and
 must be moved as a complete folder. No installer, background update service, telemetry

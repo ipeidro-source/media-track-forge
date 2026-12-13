@@ -264,3 +264,7 @@ pending across discrete edits. Actual OS-DPI/keyboard/table ergonomics remain ma
 ## Current deferred findings
 
 GitHub Issues are authoritative: [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17), [COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18), [SUB-01 #19](https://github.com/ipeidro-source/media-track-forge/issues/19) and [SUB-02 #20](https://github.com/ipeidro-source/media-track-forge/issues/20). They remain outside packaging scope; this document does not maintain their actionable backlog.
+
+## Codec and external SRT contract extension
+
+Legacy encodings remain explicit because bytes cannot reliably distinguish Windows-1252 from ISO-8859-1. Resource caps, controlled errors, source hashes and owned staging bound normalization risk. VC-1, further PCM variants and unvalidated MP4 combinations remain outside the enabled matrix. Issues #17-#20 remain the authoritative acceptance records; document 20 records constraints rather than a duplicate actionable backlog.

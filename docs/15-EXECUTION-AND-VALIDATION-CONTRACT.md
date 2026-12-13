@@ -1,5 +1,13 @@
 # Confirmed remux execution and validation - PR-04
 
+**Current extension:** remux v3 binds external SRT encoding and original/normalized
+content hashes. Trusted regeneration decodes and hashes original sources; owned staging
+adds verified UTF-8 input companions through `OwnedStage.add_input`. Output subtitle
+cue text/count/timing is independently compared with originals. Complete subtitle scans
+use the separate packet_scan_timeout_seconds and observe cancellation. Existing safety
+and publication rules remain; see [document 20](20-CODEC-AND-SRT-COMPATIBILITY.md).
+
+
 > **Evolution note:** PR-04's safety contract remains intact. Historical deferrals were addressed in subsequent merged PR-05/06 (except packaging/release); see [document 00](00-CURRENT-STATUS.md). Network input D24 does not authorize network destination publication.
 
 The application API executes the existing compatibility policy and plans.
@@ -75,7 +83,8 @@ order, metadata and complete external intent participate in revision binding.
 After processing and validation, every source is re-inspected and the plan is
 rebuilt again before publication. A last-moment existing destination is rejected;
 the exclusive filesystem primitive remains the final collision authority.
-Hashes identify intent/diagnostics, not encoded file contents. Reinspection plus
+Media plan hashes identify intent/diagnostics. External SRT original/normalized content
+hashes additionally bind its exact bytes (v3); general media reinspection plus
 size/mtime cannot detect all adversarial same-metadata content edits or eliminate
 filesystem TOCTOU races. E2E fixtures additionally compare original content hashes.
 
@@ -304,3 +313,9 @@ Without warnings the explicit click is still mandatory. A changed/failed/stale r
 cancellation or superseding intent cannot auto-launch. Independent backend regeneration,
 validation, cancellation and publication are unchanged. Safe Start over is UI state
 reset only after verified terminal cleanup and never removes sources or published files.
+
+
+External cue comparison retains its 2 ms bound after one independently measured
+copied-video clock translation (document 20). It never derives an offset from cues
+or widens the existing media-duration tolerance. New native harness qualification
+completes CTk initialization before arming shutdown; Issue #23 tracks integration.

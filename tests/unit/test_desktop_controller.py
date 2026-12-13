@@ -19,6 +19,7 @@ from mediatrack_forge.application.inspection import (
 )
 from mediatrack_forge.domain.execution import ExecutionResult, ProgressEvent
 from mediatrack_forge.domain.planning import ExternalTrack, MetadataIntent, StreamReference
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.ui.presentation_model import DesktopBackend, DesktopController, result_text
 from mediatrack_forge.ui.worker import Worker, WorkerReply
 
@@ -64,6 +65,7 @@ def test_empty_and_backend_imports_do_not_load_gui() -> None:
         ],
         capture_output=True,
         timeout=10,
+        creationflags=quiet_creation_flags(),
     )
     assert result.returncode == 0, result.stderr
 

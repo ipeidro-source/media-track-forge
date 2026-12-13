@@ -125,3 +125,7 @@ StreamReference retains its full backend identity through table sorting/navigati
 No domain/media snapshot or public schema changes. Presentation lifecycle values do
 not replace backend execution states or publication authority. Document 17 defines
 the GUI behavior and bounded worker ownership.
+
+## Codec and external SRT contract extension
+
+Remux plan v3 adds ExternalTrack encoding, original SHA-256 and normalized SHA-256. Original MediaSource and genuine stream index remain authoritative. Inspection and extraction schemas are unchanged. ADR-048 and document 20 define canonical revision and normalization semantics.

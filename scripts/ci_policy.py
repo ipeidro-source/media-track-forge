@@ -26,7 +26,11 @@ def classify(paths: list[str], *, force_full: bool = False) -> dict[str, str]:
 
 
 def git(*arguments: str) -> bytes:
-    return subprocess.check_output(["git", *arguments], stderr=subprocess.PIPE)
+    return subprocess.check_output(
+        ["git", *arguments],
+        stderr=subprocess.PIPE,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
 
 
 def changed_paths(event: dict[str, Any], event_name: str) -> list[str]:

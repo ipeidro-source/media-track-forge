@@ -19,6 +19,7 @@ from mediatrack_forge.domain.planning import OutputProfile, StreamReference, Tra
 from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
 from mediatrack_forge.infrastructure.staging import PrivateStage, PrivateStagingStore
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 from .conftest import AUDIO, VIDEO, generate
 from .test_planning_mux import planning_tools as planning_tools
@@ -56,6 +57,7 @@ def publication_filesystem_evidence(tmp_path_factory: pytest.TempPathFactory) ->
             text=True,
             check=True,
             timeout=5,
+            creationflags=quiet_creation_flags(),
         ).stdout.strip()
     print(f"Exclusive publication filesystem: {filesystem}; platform={os.name}")
 
@@ -229,6 +231,7 @@ def test_e2e_01_02_03_04_05_10_14(
                 text=True,
                 check=True,
                 timeout=10,
+                creationflags=quiet_creation_flags(),
             )
             return [str(item["data_hash"]) for item in json.loads(probe.stdout)["packets"]]
 

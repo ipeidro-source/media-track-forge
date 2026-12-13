@@ -15,6 +15,7 @@ from typing import cast
 from mediatrack_forge.application.control import ExecutionControl
 from mediatrack_forge.domain.execution import ExecutionFailure, ProcessOutcome
 from mediatrack_forge.infrastructure.ffmpeg_progress import ProgressParser
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.infrastructure.windows_job import WindowsJob
 
 CAPTURE_LIMIT = 64 * 1024
@@ -116,7 +117,7 @@ class FFmpegProcessRunner:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 start_new_session=os.name != "nt",
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
+                creationflags=quiet_creation_flags(),
             )
             if job is not None:
                 try:

@@ -1,6 +1,6 @@
 # MediaTrack Forge
 
-**Status (December 13, 2026):** PR-08 is merged into `main` (`e050b5df2858`), with owner-accepted functional design. Windows portable packaging and CI standardization are implemented on the next review branch. Consumer Windows layout/DPI/keyboard acceptance remains outstanding. No Release has been published. See [current status](docs/00-CURRENT-STATUS.md).
+**Status:** PR-08 and portable packaging PR #22 are merged on main (`c4910f3`). The codec/SRT review branch adds tested Matroska copy combinations and explicit external subtitle encoding support; see [compatibility contract](docs/20-CODEC-AND-SRT-COMPATIBILITY.md). Consumer Windows manual acceptance remains outstanding. No Release is published.
 
 A free, open-source, Windows-first desktop application for **inspecting, adding, removing, extracting, and rearranging video, audio, and subtitle tracks**, and changing media containers without video or audio re-encoding whenever possible. Selective transcoding, batch processing, and intelligent library optimization are planned for later phases.
 

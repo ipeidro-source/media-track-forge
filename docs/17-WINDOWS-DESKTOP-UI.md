@@ -405,3 +405,14 @@ Also manually inspect a genuine mapped/UNC MKV in the GUI, then disconnect the t
 share or change a synthetic source after review and verify failure without final
 publication. Choose a network destination and verify it is blocked. These tests
 need an owner-controlled network environment and remain unavailable evidence here.
+
+## External SRT encoding decisions
+
+Operation -> Remux keeps Add SRT files. UTF-8/BOM-based files import automatically.
+Ambiguous legacy input opens Select subtitle encoding with a worker-backed bounded
+preview, supported choices, controlled validation feedback, Import and Cancel. Choices
+are per-file, and preview content hashes are verified at import. Cancel preserves
+existing media, subtitle tracks and edits. The Subtitle encoding action on an imported
+row revises its intent and invalidates review and execution authority. Language metadata
+is independent. No unrelated wizard redesign is introduced. Document 20 owns details.
+Consumer Windows layout/DPI/keyboard/manual acceptance remains outstanding.

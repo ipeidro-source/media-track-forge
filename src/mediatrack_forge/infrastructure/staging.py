@@ -1,6 +1,7 @@
 """Owned private staging and same-filesystem exclusive hard-link publication."""
 
 import errno
+import hashlib
 import os
 import secrets
 import stat
@@ -33,8 +34,35 @@ class PrivateStage:
         self._descriptor: int | None = descriptor
         self._directory_identity = _identity(directory)
         self._file_identity = _identity(path)
+        self._inputs: dict[Path, tuple[tuple[int, int], str]] = {}
+
+    def add_input(self, content: bytes) -> Path:
+        from mediatrack_forge.infrastructure.srt import MAX_SRT_BYTES, validate_srt
+
+        self.verify()
+        if not 0 < len(content) <= MAX_SRT_BYTES:
+            raise ExecutionFailure("SRT_LIMIT_EXCEEDED")
+        descriptor, name = tempfile.mkstemp(prefix="subtitle-", suffix=".srt", dir=self.directory)
+        path = Path(name)
+        self._inputs[path] = (_identity(path), hashlib.sha256(content).hexdigest())
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        validate_srt(path)
+        self.verify()
+        return path
 
     def verify(self) -> None:
+        from mediatrack_forge.infrastructure.srt import MAX_SRT_BYTES
+
+        for path, (identity, digest) in self._inputs.items():
+            if _identity(path) != identity or path.stat().st_size > MAX_SRT_BYTES:
+                raise ExecutionFailure("STAGING_OWNERSHIP_LOST")
+            with path.open("rb") as file:
+                actual = hashlib.sha256(file.read(MAX_SRT_BYTES + 1)).hexdigest()
+            if actual != digest:
+                raise ExecutionFailure("STAGING_OWNERSHIP_LOST")
         if (
             _identity(self.directory) != self._directory_identity
             or _identity(self.path) != self._file_identity
@@ -92,6 +120,10 @@ class PrivateStage:
         if os.path.lexists(self.path):
             self.verify()
             self.path.unlink()
+        for path, (identity, _) in self._inputs.items():
+            if _identity(path) != identity:
+                raise ExecutionFailure("TEMPORARY_CLEANUP_FAILED")
+            path.unlink()
         self.directory.rmdir()  # Never recursively remove foreign entries.
 
 

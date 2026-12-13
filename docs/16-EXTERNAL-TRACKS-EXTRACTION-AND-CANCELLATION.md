@@ -20,33 +20,31 @@ selection = TrackSelection(
 )
 ```
 
-Imports require a readable regular local `.srt`, strict UTF-8 (optional UTF-8 BOM),
-1 byte..8 MiB and at most 100,000 cues. Invalid UTF-8 is rejected, never guessed
-as a legacy codepage. CRLF/LF/CR, blank separator whitespace, optional numeric cue
-labels, gaps/overlap, nonsequential labels and ordinary inline markup are accepted.
-Cue labels are not used as stream indices. Timing is `H..HHH:MM:SS,mmm --> ...`,
-minutes/seconds 00..59, hours 0..999, start strictly before end. Every cue requires
-nonempty text. NUL, ambiguous timing/settings, empty input and malformed blocks fail
-with INVALID_EXTERNAL_SRT. No synchronization, markup interpretation, OCR or language
-inference occurs. UTF-16/legacy encodings require explicit user conversion outside
-the product. Cue evidence is an immutable domain value, not inspection metadata.
+External input accepts strict UTF-8 (optional BOM), BOM-declared UTF-16 LE/BE,
+and explicitly selected Windows-1252/ISO-8859-1. Add `encoding="windows-1252"` or
+`encoding="iso-8859-1"` to import_srt when needed; BOM/UTF-8 normally need no choice.
+Unsupported BOMs, invalid declared bytes, controls, invalid cues and resource limits
+fail with controlled stable diagnostics. The original, decoded and normalized bounds
+are each 8 MiB with at most 100,000 cues. No lossy decoding or legacy guessing occurs.
+Generated output SRT validation remains strict UTF-8. [Document 20](20-CODEC-AND-SRT-COMPATIBILITY.md)
+owns exact policy, codes and tests.
 
-Structural validation and independent ffprobe inspection are both required. Exactly
-one genuine subtitle/subrip stream and format `srt` must be inspected. Original stream
-indices, source snapshots and source input ordering remain explicit. The importer
-returns `(MediaAsset, ExternalTrack)`; it does not automatically select the track.
-One or more imported sources can be appended; each is a distinct input. Language,
-title, default and forced intent must match the explicit selection. Existing default
-conflicts block; unknown language is not inferred from the filename.
+The original readable regular `.srt` remains the resolved source identity. Structural
+validation and independent ffprobe inspection of exactly one actual SubRip/SRT stream
+are both required. Import creates no normalized file. ExternalTrack carries effective
+encoding and original/normalized SHA-256 alongside original size/mtime/index and
+metadata. These new fields require remux plan v3 (contract 14); extraction stays v1.
+Execution independently re-imports and compares complete records before staging and
+publication, then creates bounded UTF-8 input companions in its existing private owned
+stage. Only regenerated original input slots receive these internally created paths.
+Normal cleanup covers owned input/output files; unverified termination retains recovery
+state and files. No caller-supplied normalized path or arguments are trusted.
 
-Planning remains read-only plan v1, with unchanged ExternalTrack fields and warning
-revision binding. Its caller validation claim is not execution authority. Execution
-independently repeats SRT validation/inspection and checks the complete external
-record before processing and publication. The primary source must have a selected
-video; additional subtitle-only sources require validated external records. Audio
-imports and raw subtitle-only bypasses remain blocked. Existing additional video
-container input behavior remains supported. Every input/source role and ordering
-participates in the revision; changed inputs or diagnostics require fresh review.
+Language/title/default/forced metadata remain independent from character encoding and
+must match selection intent. Every original source, encoding decision and content hash
+participates in the revision. Changed content (including same size/mtime), encoding,
+metadata or diagnostics requires fresh review. Primary media still needs selected video;
+external audio/video imports and unsupported subtitle formats remain out of scope.
 
 MKV copies SubRip. MP4 explicitly encodes it as mov_text and requires the existing
 SUBTITLE_FORMATTING_MAY_CHANGE and applicable metadata uncertainty acknowledgements.
