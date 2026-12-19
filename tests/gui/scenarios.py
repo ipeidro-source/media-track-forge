@@ -516,6 +516,101 @@ def test_native_theme_scaling_and_resize(
         ctk.set_appearance_mode("system")
 
 
+def test_native_ffmpeg_report_copy_and_reset(
+    window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exercise the real widgets while isolating the user's system clipboard."""
+    from tkinter import TclError
+
+    from mediatrack_forge.domain.execution import ExecutionDiagnostic
+    from mediatrack_forge.infrastructure.ffmpeg_diagnostics import diagnose_failure
+
+    copied: list[str] = []
+    monkeypatch.setattr(window.root, "clipboard_clear", copied.clear)
+    monkeypatch.setattr(window.root, "clipboard_append", copied.append)
+    original = window.controller.backend.execute
+
+    def fail(request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        """Complete a worker job with controlled missing timestamp evidence."""
+        detail = diagnose_failure(
+            b"Timestamps are unset in a packet for stream 0\n"
+            b"Can't write packet with unknown timestamp\nprivate.mp4\nsubtitle contents",
+            7,
+            "7.0.2-local",
+        )
+        return ExecutionResult(
+            "failed",
+            ("planned", "running", "failed"),
+            (ExecutionDiagnostic("FFMPEG_FAILED", "private"),),
+            ffmpeg_diagnostic=detail,
+        )
+
+    monkeypatch.setattr(window.controller.backend, "execute", fail)
+    open_fake(window, monkeypatch)
+    window.controller.edit_track(
+        window.controller.intent.selections[0].reference, metadata=MetadataIntent(title="private")
+    )
+    window.destination.set(str(tmp_path / "private.mkv"))
+    enter_review(window)
+    intent = window.controller.intent
+    window.execute()
+    pump(window)
+    assert window.wizard.step == Step.EXECUTION and window.copy_button.winfo_ismapped()
+    summary = window.result_text.get("1.0", "end-1c")
+    assert "Missing packet timestamps" in summary and "video" not in summary.lower()
+    assert "Stage: running" in summary and "Published: no" in summary
+    assert "Temporary cleanup: complete" in summary and "Technical details" not in summary
+    assert not copied and "private" not in window.phase.get()
+    window.copy_button.invoke()
+    assert len(copied) == 1 and window.status.get() == "Diagnostics copied."
+    window.result_details.toggle()
+    report = window.result_text.get("1.0", "end-1c")
+    assert copied == [report] and report.startswith(summary)
+    for value in (
+        "FFMPEG_FAILED",
+        "MISSING_TIMESTAMPS",
+        "Return code: 7",
+        "FFmpeg version: 7.0.2",
+        "Stream index: 0",
+        "Packet timestamps were unset",
+    ):
+        assert value in report
+    for value in ("private", "subtitle contents", "local", str(tmp_path)):
+        assert value not in report
+
+    def blocked() -> None:
+        """Simulate a locked clipboard without exposing toolkit messages."""
+        raise TclError("private clipboard error")
+
+    monkeypatch.setattr(window.root, "clipboard_clear", blocked)
+    window.copy_button.invoke()
+    assert "Clipboard unavailable" in window.status.get() and "private" not in window.status.get()
+    assert window.result_text.get("1.0", "end-1c") == report
+    assert window.controller.intent == intent
+    window.start_over()
+    window.root.update()
+    assert not window.copy_button.winfo_ismapped() and not window._show_result_details.get()
+    assert "timestamp" not in window.result_text.get("1.0", "end")
+    monkeypatch.setattr(window.controller.backend, "execute", original)
+    open_fake(window, monkeypatch)
+    window.destination.set(str(tmp_path / "second.mkv"))
+    enter_review(window)
+    window.execute()
+    deadline = time.monotonic() + 5
+    while window.controller.worker.control is None and time.monotonic() < deadline:
+        pump(window, idle=False)
+        time.sleep(0.01)
+    assert window.controller.worker.control is not None
+    assert not window.copy_button.winfo_ismapped()
+    assert "timestamp" not in window.result_text.get("1.0", "end")
+    window.cancel()
+    pump(window)
+    assert "cancelled" in window.result_text.get("1.0", "end")
+    assert not window.copy_button.winfo_ismapped()
+    window.close()
+    assert window._destroyed
+
+
 def test_native_failure_preserves_published_cleanup_evidence(window: DesktopWindow) -> None:
     from mediatrack_forge.ui.worker import WorkerReply
 

@@ -1,15 +1,8 @@
 # 00 — Current Project Status
 
-Snapshot: PR-08 and Windows portable packaging PR #22 are merged; current main
-baseline is `c4910f3`. Functional wizard design is owner accepted. Consumer Windows
-10/11 layout/DPI/keyboard/unsigned-artifact acceptance remains outstanding; no Release
-is published. Packaging provides both tested CI review formats with external media tools.
+Reviewed 2026-12-19 at [b1a976b](https://github.com/ipeidro-source/media-track-forge/commit/b1a976b9bebd4c2b9e5fdcbd83e79bbaffcdbd5c). PRs #22, #24, #31 and #16 are merged. [Main CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50473334261) passed. [v0.1.0](https://github.com/ipeidro-source/media-track-forge/releases/tag/v0.1.0) is published as a Windows pre-release at eb7632e. Consumer Windows 10/11 acceptance remains pending.
 
-The codec/SRT review branch implements explicit Matroska additions and external UTF-8,
-UTF-16 BOM and explicitly selected Windows-1252/ISO-8859-1 input. Remux plan v3 binds
-encoding and original/normalized content hashes; owned staging handles normalization.
-See [document 20](20-CODEC-AND-SRT-COMPATIBILITY.md) and Issues #17-#20 for scope and
-acceptance. Final-head hosted evidence belongs in that PR; this branch is not merged.
+Remux v3 is implemented. #18, #19, #20 and #23 are closed. The owner confirmed additional SRT encoding interpretation and a direct FFmpeg AVI recovery without SRT. In-app recovery with external subtitles remains pending.
 
 The original UNC subtitle investigation identified a source full-packet count timeout,
 not staged-output failure or JSON corruption. Owner read-only evidence: 30-second scan
@@ -35,14 +28,27 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 ## Delivery directions and remaining gates
 
 - MIT for application source; the packaging implementation inventories and ships actual third-party notices. Re-review runtime updates before Release.
-- FFmpeg/ffprobe remain external. The packaging branch adds offline compatibility checks and manual winget guidance. Optional updates remain deferred; no silent installation.
-- The packaging implementation provides onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer Windows acceptance and separate Release authorization remain gates.
+- FFmpeg/ffprobe remain external. Packaging includes offline compatibility checks and manual winget guidance. Optional updates remain deferred; no silent installation.
+- The packaging implementation provides onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer acceptance and future release authorization remain separate.
 - Owner-approved output writing to trusted SMB/UNC/mapped destinations, **not currently supported**. A separate ADR must determine private staging, independent validation, exclusive no-overwrite publication, disconnection/recovery and durability guarantees.
 - Selective transcoding, GPU and batch automation remain later phases, without implementation authorization.
 
 ## Near-term sequence
 
-PR-08, packaging/CI and codec/SRT implementation merged. Address open compatibility and execution-diagnostic Issues and consumer Windows manual acceptance. Complete the existing v0.1.0 pre-release using the owner-approved publication workflow and verified main CI artifacts. Network-output design remains a separate approved requirement; see the roadmap and GitHub Issues.
+**Block A under review.** [#28](https://github.com/ipeidro-source/media-track-forge/issues/28)
+adds private FFmpeg failure reports for remux and extraction in
+[Draft PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33).
+Hosted CI and owner acceptance remain pending. The published v0.1.0 pre-release does
+not include this work. AVI recovery and icon integration remain planned.
+
+Local Windows x64 verification on Python 3.12.2 passed 496 unit and CI policy
+tests, 126 real-media integration tests and 22 native GUI scenarios. See the
+[test strategy](07-QUALITY-AND-TESTING.md) for the invalid-input fixture and
+clipboard test boundary. Local review builds passed startup and two real media
+operations each in onedir, onefile and the extracted ZIP. Provenance records
+uncommitted sources. These local runs do not establish hosted matrix results.
+
+One Draft PR covers #28, #27 and #30 in order. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md). Keep #25, #26, #32 and network output separate. No release changes.
 
 ## Source-of-truth map
 

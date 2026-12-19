@@ -1,5 +1,7 @@
 # 05 — Domain Model
 
+**Local Block A.** Execution failures can carry immutable technical details. The per-input remux v4 timestamp policy remains planned. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 ## Implemented PR-02 inspection entities
 
 `domain/media.py` uses frozen dataclasses. Nested stream/chapter collections,
@@ -100,6 +102,17 @@ distinguish passed/warning/error and record optional timing evidence in seconds.
 These values provide the ExecutionJob/ValidationReport responsibilities without
 introducing a mutable job scheduler. Completed requires validation, publication
 and normal cleanup. Failed and timed_out were implemented by PR-04; PR-05 subsequently implemented cancellation. Existing inspection and operation-plan field semantics are unchanged.
+
+## FFmpeg failure evidence (ADR-051)
+
+`ProcessOutcome` and `ExecutionResult` append an optional `ffmpeg_diagnostic`
+field, defaulting to `None`. The frozen `FFmpegDiagnostic` records the running
+stage, a stable `FFmpegCategory`, the actual return code when available, optional
+version and stream index, reconstructed excerpt and truncation flag. An index is
+the number FFmpeg reported. It does not identify a source track or media kind.
+The primary `ExecutionDiagnostic` remains `FFMPEG_FAILED`. Cleanup evidence is
+independent. Raw captures, arguments and execution diagnostics never enter a plan
+revision. Inspection, remux v3 and extraction schemas are unchanged.
 
 ## Implemented PR-05 values
 

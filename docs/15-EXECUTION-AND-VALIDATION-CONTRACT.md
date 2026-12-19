@@ -1,5 +1,7 @@
 # Confirmed remux execution and validation - PR-04
 
+**Local Block A.** Managed failures carry bounded diagnostics. Independent checks and timing limits remain unchanged. Recovery remains planned in the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 **Current extension:** remux v3 binds external SRT encoding and original/normalized
 content hashes. Trusted regeneration decodes and hashes original sources; owned staging
 adds verified UTF-8 input companions through `OwnedStage.add_input`. Output subtitle
@@ -135,9 +137,43 @@ is made. URL/UNC rejection and PR-02 mapped-network limitations still apply.
 FFmpeg uses argument arrays, shell=False, DEVNULL stdin and concurrent pipe readers.
 Each diagnostic channel captures at most 64 KiB; excess data is drained/discarded
 while termination is requested. Raw buffers are not returned, printed or persisted.
-Outcomes report only bounded byte counts, stable codes, exit status and whether
-cleanup is safe. Unexpected application errors never copy exception text into
-normal diagnostics. No permanent log store is created.
+Outcomes report bounded byte counts, stable codes, exit status, cleanup safety
+and optional structured failure evidence. Controlled progress retains its separate
+streaming rules in document 16. No permanent log store is created.
+
+### FFmpeg failure diagnostics (ADR-051)
+
+Only a managed nonzero exit with final code `FFMPEG_FAILED` triggers classification
+after termination verification and pipe draining. Success, timeout, cancellation,
+containment and capture failures keep their existing meanings. The shared remux
+and extraction service checks cleanup safety and cancellation before propagating
+details. Validation, publication and cleanup failures never create process evidence.
+Cleanup errors still append their own diagnostics.
+
+| Evidence, highest priority first | Categories |
+| --- | --- |
+| Specific filesystem errors | `NO_SPACE_LEFT`, `PERMISSION_DENIED` |
+| Unknown packet timestamp on write, invalid DTS ordering or unsupported format | `MISSING_TIMESTAMPS`, `NON_MONOTONIC_TIMESTAMPS`, `UNSUPPORTED_CODEC`, `UNSUPPORTED_CONTAINER` |
+| Invalid input or header | `INVALID_MEDIA_DATA` |
+| Read or write failure | `INPUT_READ_ERROR`, `OUTPUT_WRITE_ERROR` |
+| Unset packet times or non-monotonic DTS without a stronger error | `MISSING_TIMESTAMPS`, `NON_MONOTONIC_TIMESTAMPS` |
+
+Discard explicitly labelled warnings, malformed lines and unrecognized text.
+Conflicting categories at the highest matching priority, no usable evidence or
+classifier failure yield `UNKNOWN_FFMPEG_ERROR` with a controlled explanation.
+Only fixed templates for the selected category form the excerpt. Group identical
+templates in first-seen order and append a count such as `(×2)` for repetitions.
+Count before applying display limits. Grouping alone is not truncation. For
+Windows exit codes from 0x80000000 through 0xFFFFFFFF, the technical display
+and clipboard show both forms, e.g. `-22 (Windows: 4294967274)`. Preserve
+the original process value and never infer a cause from this conversion.
+Keep whole lines up to 12 lines and 4096 UTF-8 bytes including separators. Mark omitted
+matching lines as truncation. Never return stderr, commands, paths or metadata.
+Optional stream numbers must be unambiguous and bounded. The desktop reuses
+the matching operation preflight version, retaining only a recognized numeric
+release or snapshot identifier. No additional version probe runs.
+
+### Containment and timeout
 
 Windows starts trusted native tools hidden and assigns them immediately to a
 Job Object with KILL_ON_JOB_CLOSE and no breakaway. Timeout/normal completion

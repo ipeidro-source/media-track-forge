@@ -1,6 +1,16 @@
 # 10 — Risks, Technical Debt, and Open Questions
 
-**December 13, 2026 update:** PR-08 is merged and functionally accepted. [Document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) defines packaging constraints and remaining Windows/Release gates; historical risk checkpoints below are not current backlog status.
+**2026-12-19 · Planning update.** Publication policy is resolved by ADR-050. Outstanding risks include benign missing PTS, late defects outside the sample, privacy leakage, mux clock ambiguity (#26) and late subtitles (#25). Keep NAS writing separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
+## Interpreting process errors (ADR-051)
+
+For [#28](https://github.com/ipeidro-source/media-track-forge/issues/28), English
+FFmpeg signatures indicate a likely cause. Builds can change wording and report
+multiple faults. Equally strong conflicting categories produce an unknown result.
+Prefer a controlled fallback over copying unrecognized vendor text. A reported
+stream number alone cannot distinguish source and output mappings after reordering.
+Use neutral packet wording and omit conflicting indices. No classification
+authorizes recovery or changes a reviewed plan.
 
 ## Risk register
 
@@ -66,7 +76,7 @@
 - Confirm final English UI wording and accessibility expectations.
 - **Resolved direction:** standalone `onefile` `.exe` plus portable `onedir` ZIP without installer; external FFmpeg/ffprobe mandatory. Startup and winget guidance are planned.
 - Define end-user positioning: general local tool versus library optimization specialist.
-- Agree CI/CD versioning and tag/release policy.
+- ADR-050 governs pre-release publication. Stable promotion requires owner approval.
 - Re-estimate effort after PR-02 and PR-03.
 
 These questions do not prevent initial scaffolding, but the relevant ones must be closed before the MVP is declared complete.

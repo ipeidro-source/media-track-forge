@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import cast
 
 from mediatrack_forge.application.control import ExecutionControl
-from mediatrack_forge.domain.execution import ExecutionFailure, ProcessOutcome
+from mediatrack_forge.domain.execution import ExecutionFailure, FFmpegDiagnostic, ProcessOutcome
+from mediatrack_forge.infrastructure.ffmpeg_diagnostics import diagnose_failure
 from mediatrack_forge.infrastructure.ffmpeg_progress import ProgressParser
 from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.infrastructure.windows_job import WindowsJob
@@ -71,6 +72,10 @@ def _stop_group(process: subprocess.Popen[bytes], job: WindowsJob | None) -> boo
 
 
 class FFmpegProcessRunner:
+    def __init__(self, *, version: str | None = None) -> None:
+        """Reuse the operation preflight version when the caller verified the binary."""
+        self._version = version
+
     def run(self, arguments: tuple[str, ...], timeout_seconds: float) -> ProcessOutcome:
         return self.run_controlled(arguments, timeout_seconds, None)
 
@@ -176,10 +181,19 @@ class FFmpegProcessRunner:
                             remaining_pipe.close()
             if job is not None:
                 job.close()
+        return_code = process.returncode if process is not None else None
+        diagnostic = None
+        if code == "FFMPEG_FAILED":
+            try:
+                diagnostic = diagnose_failure(buffers[1], return_code, self._version)
+            except Exception:
+                # Optional evidence must never change the outcome or prevent cleanup.
+                diagnostic = FFmpegDiagnostic(return_code)
         return ProcessOutcome(
-            process.returncode if process is not None else None,
+            return_code,
             code,
             safe,
             len(buffers[0]),
             len(buffers[1]),
+            diagnostic,
         )

@@ -1,5 +1,7 @@
 # Codec and external SRT compatibility
 
+**2026-12-19 · Acceptance.** The owner confirmed additional SRT encoding interpretation. #18–#20 are complete. This does not qualify AVI recovery with external SRT. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 This contract implements the approved scope of [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17),
 [COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18),
 [SUB-01 #19](https://github.com/ipeidro-source/media-track-forge/issues/19) and
@@ -119,3 +121,7 @@ Duration/layout limits remain fail-closed under the existing independent media c
 beyond selected media duration; [Issue #26](https://github.com/ipeidro-source/media-track-forge/issues/26)
 records elapsed-duration versus mux-offset evidence for more complex timestamp layouts.
 These are separate from encoding support and are not bypassed by clock alignment.
+
+### Deferred duration evidence
+
+Reproduce the [external #25 report](https://github.com/ipeidro-source/media-track-forge/issues/25#issuecomment-7759433130) on Windows and Ubuntu. With 400 ms video, test cue ends at 1399/1400/1401 ms. The contributor observed MP4 format durations of 1399/400/400 ms while mvhd and MKV followed the cue ends. Compare stream, header and cue evidence separately. This Rocky Linux 7.0.2 result does not establish playback or a universal threshold. Keep #26 mux translation separate.

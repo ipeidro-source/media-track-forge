@@ -48,6 +48,7 @@ def test_diagnostics_are_bounded_without_deadlock(channel: str) -> None:
         10,
     )
     assert result.error_code == "PROCESS_OUTPUT_LIMIT" and result.safe_to_cleanup
+    assert result.ffmpeg_diagnostic is None
     assert result.stdout_bytes <= CAPTURE_LIMIT and result.stderr_bytes <= CAPTURE_LIMIT
 
 
@@ -77,6 +78,7 @@ def test_timeout_stops_parent_and_ordinary_child_writers(tmp_path: Path) -> None
     )
     result = FFmpegProcessRunner().run((sys.executable, str(parent), str(child), str(marker)), 1.5)
     assert result.error_code == "PROCESS_TIMEOUT" and result.safe_to_cleanup
+    assert result.ffmpeg_diagnostic is None
     assert marker.exists(), "Child must actually run before its termination is tested"
     before = marker.read_bytes()
     time.sleep(0.15)

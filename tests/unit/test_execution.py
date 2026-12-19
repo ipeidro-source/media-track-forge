@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 from test_planning import acknowledged, asset, select, stream
 
+from mediatrack_forge.application.control import ExecutionControl
 from mediatrack_forge.application.execution import RemuxExecutionService
 from mediatrack_forge.application.planning import OperationPlanningService
 from mediatrack_forge.domain.execution import (
@@ -17,6 +18,7 @@ from mediatrack_forge.domain.execution import (
     ValidationReport,
 )
 from mediatrack_forge.domain.planning import MetadataIntent, OutputProfile
+from mediatrack_forge.infrastructure.ffmpeg_diagnostics import diagnose_failure
 from mediatrack_forge.infrastructure.output_validation import FFprobeOutputValidator
 from mediatrack_forge.infrastructure.staging import PrivateStagingStore
 
@@ -184,6 +186,7 @@ def test_process_failures_never_publish_and_clean_only_when_safe(
     runner.run.return_value = ProcessOutcome(1, code, safe)
     result = service(execution_request, runner=runner).execute(execution_request)
     assert not result.published and result.diagnostics[0].code == code
+    assert (result.ffmpeg_diagnostic is not None) == (code == "FFMPEG_FAILED")
     assert result.state == ("timed_out" if code == "PROCESS_TIMEOUT" else "failed")
     parent = execution_request.plan.sources[0].source.path.parent
     assert bool(list(parent.glob(".mediatrack-*"))) is not safe
@@ -194,6 +197,50 @@ def test_process_failures_never_publish_and_clean_only_when_safe(
             for path in directory.iterdir():
                 path.unlink()
             directory.rmdir()
+
+
+def test_ffmpeg_failure_keeps_independent_cleanup_evidence(
+    execution_request: ExecutionRequest,
+) -> None:
+    """A cleanup fault must leave the original failure and recovery warning visible."""
+    from mediatrack_forge.ui.failure_report import failure_report
+
+    runner, store = Mock(), Mock()
+    detail = diagnose_failure(b"Permission denied", 13)
+    runner.run.return_value = ProcessOutcome(13, "FFMPEG_FAILED", ffmpeg_diagnostic=detail)
+    store.allocate.return_value.cleanup.side_effect = PermissionError("private")
+    result = service(execution_request, runner=runner, staging=store).execute(execution_request)
+    assert result.state == "failed" and not result.published and not result.cleanup_complete
+    assert result.ffmpeg_diagnostic == detail
+    assert [d.code for d in result.diagnostics] == ["FFMPEG_FAILED", "TEMPORARY_CLEANUP_FAILED"]
+    for technical in (False, True):
+        report = failure_report(result, technical=technical)
+        assert "INCOMPLETE" in report and "TEMPORARY_CLEANUP_FAILED" in report
+        assert "private" not in report and "Published: no" in report
+
+
+@pytest.mark.parametrize("safe", [False, True])
+def test_cancellation_and_unverified_termination_override_process_evidence(
+    execution_request: ExecutionRequest, safe: bool
+) -> None:
+    """Never attach FFmpeg details when containment or cancellation takes precedence."""
+    control = ExecutionControl()
+    runner, store = Mock(), Mock()
+
+    def cancel(arguments: tuple[str, ...], timeout: float) -> ProcessOutcome:
+        """Request cancellation at the process return boundary."""
+        control.cancellation.cancel()
+        return ProcessOutcome(1, "FFMPEG_FAILED", safe, ffmpeg_diagnostic=diagnose_failure(b"", 1))
+
+    runner.run.side_effect = cancel
+    result = service(execution_request, runner=runner, staging=store).execute(
+        execution_request, control=control
+    )
+    assert result.ffmpeg_diagnostic is None and not result.published
+    assert result.cleanup_complete == safe
+    assert result.diagnostics[0].code == (
+        "PROCESS_CANCELLED" if safe else "PROCESS_TERMINATION_FAILED"
+    )
 
 
 def test_post_execution_input_change_blocks_publication(

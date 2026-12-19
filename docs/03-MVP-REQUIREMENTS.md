@@ -1,5 +1,7 @@
 # 03 — MVP Functional Requirements and Acceptance Criteria
 
+**2026-12-19 · Planning update.** Require actionable private execution diagnostics, bounded AVI sampling in Review, confirmed input-specific recovery, independent timing validation and the approved Windows icon. Acceptance cases are in the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 **Status note:** Requirements are normative, not evidence of implementation or human acceptance; see [document 00](00-CURRENT-STATUS.md). Network **input** support was added under D24, while network **output** is a separately approved future requirement and remains blocked in code.
 
 ## Input and inspection

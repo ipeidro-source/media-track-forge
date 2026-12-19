@@ -1,5 +1,7 @@
 # 11 — ChatGPT Project Context and Knowledge Management
 
+**2026-12-19 · Planning update.** Use document 00 for current status and the new three-block scope in the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 **Project:** MediaTrack Forge  
 **Repository:** https://github.com/ipeidro-source/media-track-forge  
 **Document status:** Context-management policy — v0.4, November 15, 2026  

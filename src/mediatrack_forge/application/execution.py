@@ -25,6 +25,7 @@ from mediatrack_forge.domain.execution import (
     ExecutionRequest,
     ExecutionResult,
     ExecutionState,
+    FFmpegDiagnostic,
     ValidationReport,
 )
 from mediatrack_forge.domain.planning import OperationPlan
@@ -175,6 +176,7 @@ class RemuxExecutionService:
         control = control if control is not None else ExecutionControl()
         history: list[ExecutionState] = ["planned"]
         diagnostics: list[ExecutionDiagnostic] = []
+        ffmpeg_diagnostic: FFmpegDiagnostic | None = None
         stage: OwnedStage | None = None
         validation: ValidationReport | None = None
         destination: Path | None = None
@@ -254,7 +256,12 @@ class RemuxExecutionService:
                 raise ExecutionFailure("PROCESS_TERMINATION_FAILED")
             control.cancellation.check()
             if outcome.error_code is not None or outcome.return_code != 0:
-                raise ExecutionFailure(outcome.error_code or "FFMPEG_FAILED")
+                code = outcome.error_code or "FFMPEG_FAILED"
+                if code == "FFMPEG_FAILED":
+                    ffmpeg_diagnostic = outcome.ffmpeg_diagnostic or FFmpegDiagnostic(
+                        outcome.return_code
+                    )
+                raise ExecutionFailure(code)
             stage.verify()
             history.append("validating")
             control.emit("validating")
@@ -329,4 +336,5 @@ class RemuxExecutionService:
             destination if published else None,
             published,
             cleanup_complete,
+            ffmpeg_diagnostic,
         )
