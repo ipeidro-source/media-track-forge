@@ -21,6 +21,7 @@ from mediatrack_forge.application.planning import OperationPlanningService
 from mediatrack_forge.domain.execution import (
     ExecutionFailure,
     ExecutionRequest,
+    FFmpegCategory,
     ProcessConfiguration,
     ProcessOutcome,
 )
@@ -39,7 +40,7 @@ from mediatrack_forge.infrastructure.staging import PrivateStage
 from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 from .conftest import AUDIO, VIDEO, generate
-from .test_execution_e2e import media
+from .test_execution_e2e import confirmed, media
 from .test_planning_mux import planning_tools as planning_tools
 
 pytestmark = pytest.mark.integration
@@ -309,6 +310,85 @@ def test_malformed_and_changed_external_srt(
     result = RemuxExecutionService().execute(ExecutionRequest(plan, plan.revision, plan.revision))
     assert not result.published and result.state == "failed"
     assert not (tmp_path / "out.mkv").exists() and not list(tmp_path.glob(".mediatrack-*"))
+
+
+@pytest.mark.parametrize(
+    "extract, classifier_fault", [(False, False), (True, False), (False, True)]
+)
+def test_real_ffmpeg_invalid_input_diagnostics(
+    tmp_path: Path,
+    planning_tools: tuple[str, str],
+    extract: bool,
+    classifier_fault: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Supply invalid media at launch after genuine inspection, confirmation and staging."""
+    from unittest.mock import Mock
+
+    from mediatrack_forge.ui.presentation_model import DesktopBackend
+
+    source = media(tmp_path, planning_tools, "mp4")
+    invalid = tmp_path / "synthetic-invalid.mp4"
+    invalid.write_bytes(b"synthetic invalid media")
+    originals = {path: digest(path) for path in (source.source.path, invalid)}
+    destination = tmp_path / ("result.h264" if extract else "result.mkv")
+    if extract:
+        plan = ExtractionPlanningService().plan(
+            source, StreamReference(source.source, 0), str(destination)
+        )
+        plan = replace(
+            plan,
+            acknowledged_revision=plan.revision,
+            acknowledged_warnings=frozenset(plan.pending_warnings),
+        )
+        request = ExecutionRequest(
+            plan, plan.revision, plan.revision, ProcessConfiguration(*planning_tools)
+        )
+    else:
+        request = confirmed(source, destination, planning_tools)
+    backend = DesktopBackend(request.configuration)
+    backend.tools = backend.inspect_tools()
+    run = FFmpegProcessRunner.run_controlled
+    outcomes: list[ProcessOutcome] = []
+
+    def run_invalid(
+        runner: FFmpegProcessRunner,
+        arguments: tuple[str, ...],
+        timeout_seconds: float,
+        control: ExecutionControl | None,
+    ) -> ProcessOutcome:
+        """Change only the test input slot, keeping the real runner and output arguments."""
+        args = list(arguments)
+        args[args.index("-i") + 1] = str(invalid)
+        outcome = run(runner, tuple(args), timeout_seconds, control)
+        outcomes.append(outcome)
+        return outcome
+
+    monkeypatch.setattr(FFmpegProcessRunner, "run_controlled", run_invalid)
+    if classifier_fault:
+        monkeypatch.setattr(
+            "mediatrack_forge.infrastructure.ffmpeg_process.diagnose_failure",
+            Mock(side_effect=RuntimeError("private classifier error")),
+        )
+    result = backend.execute(request, ExecutionControl())
+    assert len(outcomes) == 1 and outcomes[0].return_code not in (None, 0)
+    assert result.history == ("planned", "running", "failed")
+    assert result.diagnostics[0].code == "FFMPEG_FAILED"
+    detail = result.ffmpeg_diagnostic
+    assert detail is not None and detail == outcomes[0].ffmpeg_diagnostic
+    assert detail.return_code == outcomes[0].return_code and detail.stage == "running"
+    if classifier_fault:
+        assert detail.category == FFmpegCategory.UNKNOWN_FFMPEG_ERROR
+        assert "private classifier error" not in repr(result)
+    else:
+        assert detail.category == FFmpegCategory.INVALID_MEDIA_DATA
+        if detail.version is not None:
+            assert backend.tools.versions[0].startswith(detail.version)
+    assert invalid.name not in repr(result) and str(tmp_path) not in repr(result)
+    assert result.validation is None and not result.published and result.destination is None
+    assert result.cleanup_complete and not destination.exists()
+    assert not list(tmp_path.glob(".mediatrack-*"))
+    assert all(digest(path) == before for path, before in originals.items())
 
 
 class RealtimeRunner(FFmpegProcessRunner):

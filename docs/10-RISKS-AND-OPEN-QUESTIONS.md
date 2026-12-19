@@ -2,6 +2,16 @@
 
 **2026-12-19 · Planning update.** Publication policy is resolved by ADR-050. Outstanding risks include benign missing PTS, late defects outside the sample, privacy leakage, mux clock ambiguity (#26) and late subtitles (#25). Keep NAS writing separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
+## Interpreting process errors (ADR-051)
+
+For [#28](https://github.com/ipeidro-source/media-track-forge/issues/28), English
+FFmpeg signatures indicate a likely cause. Builds can change wording and report
+multiple faults. Equally strong conflicting categories produce an unknown result.
+Prefer a controlled fallback over copying unrecognized vendor text. A reported
+stream number alone cannot distinguish source and output mappings after reordering.
+Use neutral packet wording and omit conflicting indices. No classification
+authorizes recovery or changes a reviewed plan.
+
 ## Risk register
 
 | ID | Risk | Mitigation |

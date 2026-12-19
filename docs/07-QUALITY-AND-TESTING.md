@@ -16,6 +16,26 @@ validation invariants must remain observable without exposing raw vendor output.
 3. **Windows E2E:** real FFmpeg/ffprobe, subprocess cancellation, Unicode and spaced paths, temporary-output safety.
 4. **GUI smoke:** create a window, inspect sample media, display tracks, preview a plan and execute a short sample case.
 
+## Block A failure coverage
+
+For [#28](https://github.com/ipeidro-source/media-track-forge/issues/28), unit tests
+exercise all categories, conflicting and malformed evidence, private text, immutable
+results, excerpt budgets and classifier faults. Managed child processes exercise
+successful warnings, exit codes, both capture limits and timeout. Service tests
+cover cancellation, unverified termination and simultaneous cleanup failure.
+
+In `test_pr05_e2e.py`, real remux and extraction jobs inspect synthetic media and
+stage normally. A test hook substitutes a separate invalid MP4 in the input slot
+at launch. Check the real nonzero exit, classification, source hashes, staging
+cleanup and absence of publication. Repeat with a classifier exception. This
+fixture verifies the failure path independently of any AVI timestamp defect.
+
+The native Windows scenario checks the expanded report against the exact payload
+sent to Tk, simulates a locked clipboard and checks editing intent, repeated
+execution and shutdown. Clipboard methods are intercepted to protect existing
+clipboard contents. Verify actual Windows paste and DPI manually. The existing
+delayed-mainloop regression and frozen operation tests remain required.
+
 ## Minimum coverage matrix
 
 - H.264/AAC MP4 with one and multiple streams; video-only MP4.

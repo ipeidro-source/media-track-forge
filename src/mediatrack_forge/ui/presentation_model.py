@@ -34,10 +34,12 @@ from mediatrack_forge.domain.planning import (
     TrackSelection,
 )
 from mediatrack_forge.domain.subtitle_import import SubtitleImportError
+from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
 from mediatrack_forge.infrastructure.planning_paths import destination_path
 from mediatrack_forge.infrastructure.srt import read_srt
 from mediatrack_forge.infrastructure.tool_checks import ToolReport, check_operation, check_tools
+from mediatrack_forge.ui.failure_report import failure_report
 from mediatrack_forge.ui.worker import Worker, WorkerReply
 
 
@@ -164,9 +166,13 @@ class DesktopBackend:
         return check_tools(self.configuration.ffmpeg, self.configuration.ffprobe)
 
     def execute(self, request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        runner = None
         if self.tools is not None:
             try:
-                check_operation(request.plan, self.inspect_tools())
+                report = self.inspect_tools()
+                check_operation(request.plan, report)
+                if report.ffmpeg == request.configuration.ffmpeg:
+                    runner = FFmpegProcessRunner(version=report.versions[0])
             except (InspectionError, ExecutionFailure):
                 return ExecutionResult(
                     "failed",
@@ -181,9 +187,9 @@ class DesktopBackend:
                     ),
                 )
         service = (
-            ExtractionExecutionService()
+            ExtractionExecutionService(runner=runner)
             if isinstance(request.plan, ExtractionPlan)
-            else RemuxExecutionService()
+            else RemuxExecutionService(runner=runner)
         )
         return service.execute(request, control=control)
 
@@ -794,7 +800,10 @@ class DesktopController:
         )
 
 
-def result_text(result: ExecutionResult) -> str:
+def result_text(result: ExecutionResult, *, technical: bool = True) -> str:
+    """Render a terminal result, keeping cleanup guidance visible in either view."""
+    if result.ffmpeg_diagnostic is not None:
+        return failure_report(result, technical=technical)
     lines = [
         f"Result: {result.state.replace('_', ' ')}",
         f"Published: {'yes' if result.published else 'no'}",
@@ -803,6 +812,17 @@ def result_text(result: ExecutionResult) -> str:
         + ("complete" if result.cleanup_complete else "INCOMPLETE — inspect recovery details"),
     ]
     lines.extend(f"{d.code}: {d.message}" for d in result.diagnostics)
+    if not technical:
+        if result.validation:
+            lines.extend(
+                f"{c.code}: {c.detail}" for c in result.validation.checks if c.status == "error"
+            )
+        if not result.cleanup_complete:
+            lines.append(
+                "Recovery required: inspect retained staging and verify process termination "
+                "before cleanup. Do not delete unknown files."
+            )
+        return "\n".join(lines)
     if result.validation is not None:
         lines.append("Validation: " + ("passed" if result.validation.passed else "failed"))
         lines.extend(f"{c.status.upper()} {c.code}: {c.detail}" for c in result.validation.checks)

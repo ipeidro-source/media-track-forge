@@ -25,6 +25,7 @@ from mediatrack_forge.ui.display import (
     review_summary,
     size_text,
 )
+from mediatrack_forge.ui.failure_report import failure_report
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.languages import LANGUAGES, language_label
 from mediatrack_forge.ui.presentation_model import DesktopController, plan_text, result_text
@@ -460,14 +461,19 @@ class DesktopWindow:
         self.cancel_button = self._button(
             actions, "Cancel operation (Esc)", self.cancel, editable=False
         )
+        self.copy_button = self._button(
+            actions, "Copy diagnostics", self._copy_diagnostics, editable=False
+        )
+        self.copy_button.pack_forget()
         self.result_text = ctk.CTkTextbox(self.execution, wrap="word")
         self.result_text.grid(row=3, column=0, sticky="nsew", pady=6)
-        ctk.CTkCheckBox(
+        self.result_details = ctk.CTkCheckBox(
             self.execution,
             text="Show technical result details",
             variable=self._show_result_details,
             command=self._render_result,
-        ).grid(row=4, column=0, sticky="w", pady=4)
+        )
+        self.result_details.grid(row=4, column=0, sticky="w", pady=4)
         self._write(
             self.result_text,
             "Results and validation evidence will appear here. No source files are modified.",
@@ -937,6 +943,20 @@ class DesktopWindow:
         else:
             self.technical_text.grid_remove()
 
+    def _copy_diagnostics(self) -> None:
+        """Copy only the current failure report on the Tk thread."""
+        result = self.controller.result
+        if self.controller.worker.busy or result is None or result.ffmpeg_diagnostic is None:
+            return
+        report = failure_report(result, technical=True)
+        try:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(report)
+        except (tk.TclError, OSError):
+            self.controller.status = "Clipboard unavailable. Select and copy the technical details."
+        else:
+            self.controller.status = "Diagnostics copied."
+
     def _render_result(self) -> None:
         result = self.controller.result
         if result is None:
@@ -945,21 +965,9 @@ class DesktopWindow:
                 self.controller.error or "Awaiting results from the current operation.",
             )
             return
-        text = result_text(result)
-        if not self._show_result_details.get():
-            lines = text.splitlines()[:4]
-            lines.extend(f"{d.code}: {d.message}" for d in result.diagnostics)
-            if result.validation:
-                lines.extend(
-                    f"{c.code}: {c.detail}" for c in result.validation.checks if c.status == "error"
-                )
-            if not result.cleanup_complete:
-                lines.append(
-                    "Recovery required: inspect retained staging and verify process termination "
-                    "before cleanup. Do not delete unknown files."
-                )
-            text = "\n".join(lines)
-        self._write(self.result_text, text)
+        self._write(
+            self.result_text, result_text(result, technical=self._show_result_details.get())
+        )
 
     def next(self) -> None:
         self._save_metadata()
@@ -1409,6 +1417,13 @@ class DesktopWindow:
             self.summary.set(
                 "Open Media to inspect tracks. Supports local and trusted Windows share inputs."
             )
+        has_report = self.controller.result is not None and (
+            self.controller.result.ffmpeg_diagnostic is not None
+        )
+        if has_report and not busy:
+            self.copy_button.pack(side="left", padx=4, pady=5)
+        else:
+            self.copy_button.pack_forget()
         if self.controller.result is not None:
             if self._execution_started is not None and self._execution_elapsed is None:
                 self._execution_elapsed = time.monotonic() - self._execution_started
@@ -1416,6 +1431,7 @@ class DesktopWindow:
         elif self.controller.error is not None:
             self._write(self.result_text, self.controller.error)
         elif busy and self.controller.worker.control is not None:
+            self._show_result_details.set(False)
             self._write(self.result_text, "Operation running. Awaiting validated results.")
         event = self.controller.progress
         if event is not None:
@@ -1434,7 +1450,9 @@ class DesktopWindow:
                     else ""
                 )
             )
-            if self.controller.worker.control is not None or self.controller.result is not None:
+            if has_report:
+                self.phase.set(f"{self.mode.get()}: " + self.phase.get())
+            elif self.controller.worker.control is not None or self.controller.result is not None:
                 self.phase.set(
                     f"{self.mode.get()}: {Path(self.destination.get()).name}\n" + self.phase.get()
                 )

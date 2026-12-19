@@ -1,6 +1,6 @@
 # Windows desktop interface - PR-06 and PR-08
 
-**2026-12-19 · Planning update.** Review samples eligible AVI inputs before Execute and displays mandatory recovery warnings. Execution offers sanitized copy and explicit return to Review on eligible late failure. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**Local Block A.** Execution explains FFmpeg failures and offers explicit copy. AVI sampling, recovery and return to Review remain planned in the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 **Historical state (November 15, 2026):** PR-06 is merged on main at `9298fd46`; CI 43630367616 passed. D19–D24 are implemented with real SMB input verification and owner Windows 10/11 usability acceptance pending. PR-08 refines the GUI on a topic branch after passing backend CI 43740079375; packaging and safe remote outputs are future separately gated work. No G4/full MVP acceptance or Release is inferred from smoke tests.
 
@@ -191,6 +191,16 @@ and separate elapsed time, cancellation, validation, output path, cleanup and op
 technical diagnostics. No optimistic completion or fabricated percentage is introduced.
 Critical recovery details remain visible when technical details are collapsed.
 **Cancel operation** uses the backend control and waits for actual safe completion.
+
+For `FFMPEG_FAILED`, show a likely cause, guidance, stage, publication and temporary
+cleanup status. **Show technical result details** adds the stable code, category,
+return code, FFmpeg version, reported stream index, truncation status and safe
+excerpt. Unavailable fields read “unknown”. **Copy diagnostics** copies this
+same expanded report even when collapsed. The report excludes destination and
+source names, metadata and command lines. Only an explicit action writes to the
+clipboard on the Tk thread. Clipboard failures leave the report visible with
+inline guidance. Start over clears the report. Other jobs and running operations
+hide the copy action. Failure preserves editing intent until an explicit reset.
 
 After safely completed, cancelled or failed results, show **Start over** and **Close**.
 Start over invalidates generations and clears sources/external intent, selection,

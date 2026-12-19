@@ -35,6 +35,19 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 
 ## Near-term sequence
 
+**Block A under review.** [#28](https://github.com/ipeidro-source/media-track-forge/issues/28)
+adds private FFmpeg failure reports for remux and extraction in
+[Draft PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33).
+Hosted CI and owner acceptance remain pending. The published v0.1.0 pre-release does
+not include this work. AVI recovery and icon integration remain planned.
+
+Local Windows x64 verification on Python 3.12.2 passed 496 unit and CI policy
+tests, 126 real-media integration tests and 22 native GUI scenarios. See the
+[test strategy](07-QUALITY-AND-TESTING.md) for the invalid-input fixture and
+clipboard test boundary. Local review builds passed startup and two real media
+operations each in onedir, onefile and the extracted ZIP. Provenance records
+uncommitted sources. These local runs do not establish hosted matrix results.
+
 One Draft PR covers #28, #27 and #30 in order. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md). Keep #25, #26, #32 and network output separate. No release changes.
 
 ## Source-of-truth map

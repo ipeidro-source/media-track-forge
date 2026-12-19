@@ -1,6 +1,6 @@
 # 21 — Implementation brief for execution diagnostics, AVI recovery and Windows identity
 
-Owner review, 2026-12-19. Planned work only. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B and C independently reviewable in that order. Do not start implementation until authorized. Do not merge, tag, change v0.1.0, publish assets or select a release version.
+Owner review, 2026-12-19. Only Block A has local implementation approval. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B and C independently reviewable in that order. Do not start implementation until authorized. Do not merge, tag, change v0.1.0, publish assets or select a release version.
 
 ## A — [#28](https://github.com/ipeidro-source/media-track-forge/issues/28) Execution diagnostics
 
@@ -8,6 +8,13 @@ Owner review, 2026-12-19. Planned work only. Use one feature branch and one Draf
 2. Keep FFMPEG_FAILED as the stable primary process code. Pass immutable optional details through ProcessOutcome and ExecutionResult for remux and extraction. Include stage, category, actual exit code, known tool version, validated stream index when available, bounded sanitized excerpt and truncation flag. Do not infer a process error from independent validation, publication or cleanup failure. Preserve simultaneous cleanup diagnostics.
 3. Distinguish missing timestamps from non-monotonic timestamps, invalid data, unsupported codec/container, permission, storage, read and write errors. Default to unknown on ambiguous, empty or malformed output. Match positive signatures and reconstruct safe lines from approved templates and validated fields. Drop unrecognized text. Never retain raw stderr in result objects, exceptions, repr, clipboard or files. Omit paths including UNC, names, credentials, URLs, media metadata, subtitle text and raw arguments. Limit rendered excerpts to 12 lines and 4096 UTF-8 bytes.
 4. Execution shows an actionable summary, actual publication and cleanup states, expandable Technical details and explicit Copy diagnostics. Copy only the same safe report. Clear stale results at the next run. Handle clipboard and classification failures without changing job outcome or blocking cleanup. No telemetry or automatic persistence.
+
+**Local implementation.** The shared runner classifies only failed FFmpeg exits.
+Both execution services retain the stable code and optional immutable evidence.
+Execution uses a single report for technical display and explicit copy.
+See [execution](15-EXECUTION-AND-VALIDATION-CONTRACT.md), [desktop](17-WINDOWS-DESKTOP-UI.md)
+and [test coverage](07-QUALITY-AND-TESTING.md). Hosted CI and manual owner acceptance
+remain pending. Blocks B and C are specifications only.
 
 **A review gate.** Exercise real nonzero FFmpeg exit, known and unknown signatures, misleading warnings, empty, malformed and oversized output on both channels, private input, classifier exception, clipboard failure, timeout, cancellation, unsafe cleanup and successive jobs. Check native display and copied text. Owner acceptance requires understanding a controlled failure without a CLI run.
 
@@ -53,6 +60,6 @@ Preserve the [approved SVG master](../img/icon-concept.svg). Derive a high-quali
 
 ## Delivery and evidence
 
-Run repository quality checks, unit and regression suites, real FFmpeg integration on Windows 2025 and Ubuntu 24.04, native Windows GUI and complete distribution validation. Retain the Python 3.11–3.13 Windows and 3.12 Ubuntu matrix. Record exact versions, commands, results, skips and sanitized limitations in the PR. Review the final head and CI result. Distinguish owner checks from automation. No production implementation is present in this specification.
+Run repository quality checks, unit and regression suites, real FFmpeg integration on Windows 2025 and Ubuntu 24.04, native Windows GUI and complete distribution validation. Retain the Python 3.11–3.13 Windows and 3.12 Ubuntu matrix. Record exact versions, commands, results, skips and sanitized limitations in the PR. Review the final head and CI result. Distinguish owner checks from automation.
 
 Advanced command options [#32](https://github.com/ipeidro-source/media-track-forge/issues/32), NAS/SMB writes, transcoding and release automation changes are outside this PR.
