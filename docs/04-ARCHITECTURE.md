@@ -1,5 +1,7 @@
 # 04 — Architecture (Implemented Baseline and Historical Proposals)
 
+**2026-12-19 · Planning update.** Keep subprocess classification and packet sampling in infrastructure, trusted policy and confirmation in application/domain, and display and explicit copy in the UI. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 ## Principles
 
 PR-08 backend proposal: independent subtitle text/timing evidence replaces subtitle

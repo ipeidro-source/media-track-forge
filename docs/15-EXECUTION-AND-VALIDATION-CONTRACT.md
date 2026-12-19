@@ -1,5 +1,7 @@
 # Confirmed remux execution and validation - PR-04
 
+**2026-12-19 · Planning update.** Keep existing independent checks and fail closed on unverifiable timing. Extend managed failures with sanitized details and verify recovery separately from process success. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 **Current extension:** remux v3 binds external SRT encoding and original/normalized
 content hashes. Trusted regeneration decodes and hashes original sources; owned staging
 adds verified UTF-8 input companions through `OwnedStage.add_input`. Output subtitle

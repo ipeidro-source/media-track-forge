@@ -26,7 +26,7 @@ Original media is never modified. Existing destinations are never overwritten. O
 
 ## Quick start — Windows
 
-1. Open [GitHub Releases](https://github.com/ipeidro-source/media-track-forge/releases) and download the Windows x64 portable ZIP or standalone EXE when available.
+1. Open [GitHub Releases](https://github.com/ipeidro-source/media-track-forge/releases) and download the Windows x64 portable ZIP or standalone EXE from the [v0.1.0 pre-release](https://github.com/ipeidro-source/media-track-forge/releases/tag/v0.1.0).
 2. Extract the portable ZIP and keep its entire application folder together, or use the standalone EXE. Python is bundled; no installer is required.
 3. Ensure FFmpeg and ffprobe are on PATH. Startup checks run offline and provide guidance if tools are missing. One manual installation option is `winget install --id Gyan.FFmpeg --exact`. Review the package before installing; restart after PATH changes.
 4. Follow the five-step wizard: **Media → Metadata → Operation → Review → Execution**. Choose Remux or Extract, configure the destination, review warnings, then execute.

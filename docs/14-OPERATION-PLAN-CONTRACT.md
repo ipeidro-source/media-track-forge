@@ -1,5 +1,7 @@
 # OperationPlan contract - plan_version 3
 
+**2026-12-19 · Planning update.** v3 remains implemented. The planned v4 remux contract binds policy, input, reason and material warnings to a new revision. Regenerate older plans before confirmation. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 **Current transition:** ADR-048 introduces remux v3. ExternalTrack adds canonical
 `encoding`, original `source_sha256` and normalized UTF-8 `normalized_sha256`.
 All participate in canonical revisions. Rebuild and review old v1/v2 plans; old

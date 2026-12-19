@@ -1,10 +1,11 @@
 # Windows portable distribution and CI contract
 
+**2026-12-19 · Planning update.** v0.1.0 is published. #23 is resolved. Apply the approved icon only to future builds and verify both PE resources and the native UI. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 Status: packaging PR #22 is merged at `c4910f3`, after merged PR-08 and the
 backlog policy from PR #21. PR #24 extends packaged regression coverage below; its final-head CI and the
 integrated main build passed. Owner-controlled pre-release publication is described
-below; consumer Windows qualification remains separate. The intermittent local frozen TclError investigation is
-tracked in [Issue #23](https://github.com/ipeidro-source/media-track-forge/issues/23);
+below; consumer Windows qualification remains separate. The resolved frozen TclError is documented in [Issue #23](https://github.com/ipeidro-source/media-track-forge/issues/23);
 the cause is a shutdown timer racing CTk native titlebar initialization. Initialize
 the real window before arming shutdown; a delayed-mainloop native regression covers
 the correction. Consumer Windows qualification remains separate.

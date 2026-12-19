@@ -1,5 +1,7 @@
 # 05 — Domain Model
 
+**2026-12-19 · Planning update.** Add immutable sanitized failure details and a per-input remux v4 timestamp policy. Raw logs and transient samples never become domain state. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 ## Implemented PR-02 inspection entities
 
 `domain/media.py` uses frozen dataclasses. Nested stream/chapter collections,

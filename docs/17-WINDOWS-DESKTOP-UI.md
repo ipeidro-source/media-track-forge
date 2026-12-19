@@ -1,6 +1,8 @@
 # Windows desktop interface - PR-06 and PR-08
 
-**Current state (November 15, 2026):** PR-06 is merged on main at `9298fd46`; CI 43630367616 passed. D19–D24 are implemented with real SMB input verification and owner Windows 10/11 usability acceptance pending. PR-08 refines the GUI on a topic branch after passing backend CI 43740079375; packaging and safe remote outputs are future separately gated work. No G4/full MVP acceptance or Release is inferred from smoke tests.
+**2026-12-19 · Planning update.** Review samples eligible AVI inputs before Execute and displays mandatory recovery warnings. Execution offers sanitized copy and explicit return to Review on eligible late failure. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
+**Historical state (November 15, 2026):** PR-06 is merged on main at `9298fd46`; CI 43630367616 passed. D19–D24 are implemented with real SMB input verification and owner Windows 10/11 usability acceptance pending. PR-08 refines the GUI on a topic branch after passing backend CI 43740079375; packaging and safe remote outputs are future separately gated work. No G4/full MVP acceptance or Release is inferred from smoke tests.
 
 ## Setup and launch
 

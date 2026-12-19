@@ -1,5 +1,7 @@
 # 18 — Interactive UX Validation
 
+**2026-12-19 · Planning update.** Owner confirmed additional SRT encoding interpretation. Original AVI plus external subtitles, actionable failure display/copy and native Windows icon appearance remain manual checks. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 **State:** the owner performed an interactive Windows usability audit of the PR-06
 GUI, supplied as the PR-08 implementation request. Findings below are owner-reported;
 they do not establish complete UX-01–UX-10 acceptance or exact source-file diagnosis.

@@ -492,3 +492,23 @@ environment, reviewer or variable is required. Reject implicit tagging, ordinary
 main-merge publication, rebuilding during recovery, and overwriting release assets.
 Only the publish job has write permissions. Stable promotion and consumer Windows
 acceptance remain separate owner decisions. See document 19 for the full contract.
+
+## 2026-12-19 — Planned behavior for the next Draft PR
+
+### ADR-051 — Bounded execution diagnostics (accepted)
+
+Preserve stable failure codes and expose only structured, sanitized, bounded details for display and explicit copy. Raw vendor logs risk leaking private data. Classification failure must preserve cancellation, cleanup and safe publication semantics.
+
+### ADR-052 — Review-first AVI recovery and remux v4 (v4 accepted, detection criteria pending qualification)
+
+Sample eligible AVI video in Review to avoid routine full network reads. Require visible, revision-bound input recovery for a qualified early defect. A later matching failure requires explicit selection and renewed review. Blanket flags and silent retries bypass informed confirmation. Sampling cannot establish whole-file integrity.
+
+### ADR-053 — Independent timing evidence (accepted)
+
+Require independent payload, elapsed duration, relative synchronization and cue evidence before publication. Successful muxing alone cannot prove timing. Preserve existing tolerances and reject unverifiable output.
+
+### ADR-054 — Windows application icon (accepted)
+
+Use the approved anvil master for native UI and both packaged executables. Verify resources separately from visible shell behavior. Preserve v0.1.0.
+
+See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md) for acceptance cases and deferred decisions.

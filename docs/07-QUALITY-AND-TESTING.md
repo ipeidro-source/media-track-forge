@@ -1,6 +1,6 @@
 # 07 — Quality and Test Strategy
 
-**December 13, 2026 update:** Packaging adds separate frozen GUI, real-operation and actual extracted-ZIP verification; [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) owns commands and evidence requirements.
+**2026-12-19 · Planning update.** Require real failure and recovery controls, adversarial timing and privacy tests, native GUI and frozen icon checks. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 Current evidence, acceptance gaps and gate statuses: [document 00](00-CURRENT-STATUS.md). Simulated D24 UNC cases do **not** prove real SMB access; hosted Windows Server 2025 GUI tests do **not** certify Windows 10/11 usability or OS DPI. The human usability protocol is [document 18](18-UX-VALIDATION.md). Any future NAS output implementation requires separate real-SMB safety/failure tests.
 
