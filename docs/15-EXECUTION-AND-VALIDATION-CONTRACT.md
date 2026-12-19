@@ -161,8 +161,13 @@ Cleanup errors still append their own diagnostics.
 Discard explicitly labelled warnings, malformed lines and unrecognized text.
 Conflicting categories at the highest matching priority, no usable evidence or
 classifier failure yield `UNKNOWN_FFMPEG_ERROR` with a controlled explanation.
-Only fixed templates for the selected category form the excerpt. Keep whole
-lines up to 12 lines and 4096 UTF-8 bytes including separators. Mark omitted
+Only fixed templates for the selected category form the excerpt. Group identical
+templates in first-seen order and append a count such as `(×2)` for repetitions.
+Count before applying display limits. Grouping alone is not truncation. For
+Windows exit codes from 0x80000000 through 0xFFFFFFFF, the technical display
+and clipboard show both forms, e.g. `-22 (Windows: 4294967274)`. Preserve
+the original process value and never infer a cause from this conversion.
+Keep whole lines up to 12 lines and 4096 UTF-8 bytes including separators. Mark omitted
 matching lines as truncation. Never return stderr, commands, paths or metadata.
 Optional stream numbers must be unambiguous and bounded. The desktop reuses
 the matching operation preflight version, retaining only a recognized numeric

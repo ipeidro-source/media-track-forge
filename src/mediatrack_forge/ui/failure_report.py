@@ -1,6 +1,17 @@
 """Display and clipboard text built exclusively from controlled failure evidence."""
 
+import sys
+
 from mediatrack_forge.domain.execution import ExecutionResult, FFmpegCategory
+
+
+def _return_code(code: int | None) -> str:
+    """Show the signed interpretation alongside a high-bit Windows exit status."""
+    if code is None:
+        return "unknown"
+    if sys.platform == "win32" and 0x80000000 <= code <= 0xFFFFFFFF:
+        return f"{code - 2**32} (Windows: {code})"
+    return str(code)
 
 
 def _explanation(category: FFmpegCategory) -> str:
@@ -79,7 +90,7 @@ def failure_report(result: ExecutionResult, *, technical: bool) -> str:
                 "Technical details",
                 "Code: FFMPEG_FAILED",
                 f"Category: {detail.category}",
-                f"Return code: {code if code is not None else 'unknown'}",
+                f"Return code: {_return_code(code)}",
                 f"FFmpeg version: {detail.version or 'unknown'}",
                 f"Stream index: {index if index is not None else 'unknown'}",
                 "Excerpt truncated: " + ("yes" if detail.truncated else "no"),

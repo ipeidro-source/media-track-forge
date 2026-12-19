@@ -133,10 +133,9 @@ def test_private_values_discarded_from_repr_and_both_reports() -> None:
 
 def test_excerpt_limits_preserve_whole_utf8_lines() -> None:
     """Exact ceilings include separators and truncate without splitting characters."""
-    full = diagnose_failure((UNSET + b"\r\n") * 12, 1)
-    excess = diagnose_failure((UNSET + b"\n") * 13, 1)
-    assert len(full.excerpt.splitlines()) == 12 and not full.truncated
-    assert excess.excerpt == full.excerpt and excess.truncated
+    lines = tuple(str(i) for i in range(12))
+    assert _bounded_excerpt(lines) == ("\n".join(lines), False)
+    assert _bounded_excerpt((*lines, "extra")) == ("\n".join(lines), True)
     line = "é" * 2047
     assert _bounded_excerpt((line, "a")) == (line + "\na", False)
     assert _bounded_excerpt((line, "é")) == (line, True)
@@ -171,3 +170,38 @@ def test_classifier_fault_keeps_exit_and_discards_exception(
     assert outcome.safe_to_cleanup and outcome.error_code == "FFMPEG_FAILED"
     assert outcome.ffmpeg_diagnostic == FFmpegDiagnostic(12)
     assert "private" not in repr(outcome)
+
+
+def test_repeated_templates_keep_order_and_count_without_truncation() -> None:
+    """Group safe lines without losing other evidence or inventing a stream index."""
+    repeated = diagnose_failure((UNKNOWN_TIME + b"\n") * 2, 1)
+    assert repeated.stream_index is None
+    line = "Packet write failed because its timestamp was unknown."
+    assert repeated.excerpt == f"{line} (×2)"
+    mixed = diagnose_failure((UNSET + b"\r\n" + UNKNOWN_TIME + b"\n") * 13 + UNSET, 1)
+    assert mixed.excerpt.splitlines() == ["Packet timestamps were unset. (×14)", f"{line} (×13)"]
+    assert mixed.stream_index == 0 and not mixed.truncated
+
+
+@pytest.mark.parametrize(
+    "platform, code, expected",
+    [
+        ("win32", 4294967274, "-22 (Windows: 4294967274)"),
+        ("win32", 2147483648, "-2147483648 (Windows: 2147483648)"),
+        ("win32", 4294967295, "-1 (Windows: 4294967295)"),
+        ("win32", 2147483647, "2147483647"),
+        ("win32", -22, "-22"),
+        ("win32", None, "unknown"),
+        ("linux", 4294967274, "4294967274"),
+    ],
+)
+def test_return_code_display(
+    monkeypatch: pytest.MonkeyPatch, platform: str, code: int | None, expected: str
+) -> None:
+    """Format the technical report without changing the original process evidence."""
+    detail = diagnose_failure(UNKNOWN_TIME, code)
+    result = ExecutionResult("failed", (), (), ffmpeg_diagnostic=detail)
+    monkeypatch.setattr(sys, "platform", platform)
+    assert f"Return code: {expected}" in failure_report(result, technical=True).splitlines()
+    assert "Return code:" not in failure_report(result, technical=False)
+    assert detail.return_code == code

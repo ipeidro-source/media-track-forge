@@ -1,6 +1,7 @@
 """Translate a bounded failed process capture into allowlisted technical evidence."""
 
 import re
+from collections import Counter
 from collections.abc import Iterable
 
 from mediatrack_forge.domain.execution import FFmpegCategory as Category
@@ -141,7 +142,10 @@ def diagnose_failure(
         return FFmpegDiagnostic(return_code, version=safe_version)
     cause = causes.pop()
     indices = {i for _, c, _, i in evidence if c == cause and i is not None}
-    excerpt, truncated = _bounded_excerpt(template for _, c, template, _ in evidence if c == cause)
+    counts = Counter(template for _, c, template, _ in evidence if c == cause)
+    excerpt, truncated = _bounded_excerpt(
+        template if count == 1 else f"{template} (×{count})" for template, count in counts.items()
+    )
     return FFmpegDiagnostic(
         return_code,
         cause,
