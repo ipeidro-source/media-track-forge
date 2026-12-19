@@ -151,8 +151,8 @@ def test_ac10_grouping_preserves_requested_order_and_distinct_output_indices(
         ("mkv", "mpeg4", "video", True),
         ("mp4", "mpeg4", "video", False),
         ("mp4", "dts", "audio", False),
-        ("mkv", "dts", "audio", False),
-        ("mkv", "ac3", "audio", False),
+        ("mkv", "dts", "audio", True),
+        ("mkv", "ac3", "audio", True),
         ("mp4", "eac3", "audio", False),
         ("mkv", "ass", "subtitle", False),
         ("mkv", "hdmv_pgs_subtitle", "subtitle", False),
@@ -213,7 +213,17 @@ def test_external_srt_not_fabricated_from_filename(tmp_path: Path) -> None:
 def test_validated_external_reference_has_distinct_input_position(tmp_path: Path) -> None:
     primary = asset(tmp_path, [stream(3, "video", "h264")])
     subtitle = asset(tmp_path, [stream(7, "subtitle", "subrip")], name="inspected.srt")
-    external = ExternalTrack(subtitle.source, "subtitle", 7, "subrip", "synthetic", validated=True)
+    external = ExternalTrack(
+        subtitle.source,
+        "subtitle",
+        7,
+        "subrip",
+        "synthetic",
+        validated=True,
+        encoding="utf-8",
+        source_sha256="0" * 64,
+        normalized_sha256="0" * 64,
+    )
     plan = OperationPlanningService().plan(
         (primary, subtitle),
         (select(primary, 3), select(subtitle, 7)),
@@ -492,7 +502,7 @@ def test_public_contract_deterministic_and_command_policy(tmp_path: Path) -> Non
             "output_disposition": {"default": 0, "forced": 0},
         }
     ]
-    assert document["plan_version"] == 2 and document["confirmation_required"] is True
+    assert document["plan_version"] == 3 and document["confirmation_required"] is True
     assert json.loads(serialize_plan(plan)) == document
     assert serialize_plan(plan) == serialize_plan(
         OperationPlanningService().plan((source,), selections, output)
@@ -512,7 +522,7 @@ def test_public_contract_deterministic_and_command_policy(tmp_path: Path) -> Non
     invalid = OperationPlanningService().plan((source,), (), output)
     with pytest.raises(ValueError):
         build_arguments(invalid)
-    assert blocked.plan_version == 2
+    assert blocked.plan_version == 3
 
 
 def test_complete_documented_example_is_stable_contract(tmp_path: Path) -> None:

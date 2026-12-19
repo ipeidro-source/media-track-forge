@@ -7,6 +7,7 @@ from mediatrack_forge.domain.planning import OperationPlan
 
 @dataclass(frozen=True)
 class ExtractionPlan(OperationPlan):
+    plan_version: int = 2
     extraction_version: int = 1
     bitstream_filters: tuple[str, ...] = ()
 

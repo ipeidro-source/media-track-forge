@@ -16,6 +16,7 @@ from mediatrack_forge.application.inspection import (
     snapshot_source,
 )
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.ui.inspection_json import inspection_document
 
 from .conftest import AUDIO, VIDEO, generate
@@ -102,6 +103,7 @@ def test_multitrack_metadata_and_cli(
         text=True,
         check=True,
         timeout=15,
+        creationflags=quiet_creation_flags(),
     )
     assert result.stderr == ""
     assert json.loads(result.stdout) == inspection_document(asset)
@@ -144,6 +146,7 @@ def test_remote_reference_is_blocked(tmp_path: Path, media_tools: tuple[str, str
         capture_output=True,
         text=True,
         timeout=10,
+        creationflags=quiet_creation_flags(),
     )
     assert result.returncode != 0
     assert "not on whitelist" in result.stderr

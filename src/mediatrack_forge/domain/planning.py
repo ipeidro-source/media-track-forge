@@ -43,6 +43,9 @@ class ExternalTrack:
     format_name: str | None = None
     metadata: MetadataIntent = MetadataIntent()
     validated: bool = False
+    encoding: str | None = None
+    source_sha256: str | None = None
+    normalized_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -104,7 +107,7 @@ class OperationPlan:
     acknowledged_warnings: frozenset[str]
     acknowledged_revision: str | None = None
     arguments: tuple[str, ...] | None = None
-    plan_version: int = 2
+    plan_version: int = 3
     confirmation_required: bool = True
     output_format_tags: Tags = ()
 

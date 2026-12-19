@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
+
 
 @pytest.fixture(scope="session")
 def media_tools() -> tuple[str, str]:
@@ -19,7 +21,12 @@ def media_tools() -> tuple[str, str]:
     assert ffmpeg is not None and ffprobe is not None
     for tool in (ffmpeg, ffprobe):
         version = subprocess.run(
-            [tool, "-version"], capture_output=True, text=True, check=True, timeout=10
+            [tool, "-version"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+            creationflags=quiet_creation_flags(),
         )
         print(version.stdout.splitlines()[0])
     encoders = subprocess.run(
@@ -28,6 +35,7 @@ def media_tools() -> tuple[str, str]:
         text=True,
         check=True,
         timeout=10,
+        creationflags=quiet_creation_flags(),
     ).stdout
     for encoder in ("mpeg4", "aac", "pcm_s16le", "ffv1", "srt"):
         assert re.search(rf"\s{encoder}\s", encoders), (
@@ -51,6 +59,7 @@ def generate(ffmpeg: str, arguments: list[str], destination: Path) -> None:
         ],
         capture_output=True,
         timeout=30,
+        creationflags=quiet_creation_flags(),
     )
     assert result.returncode == 0, result.stderr[:2000].decode("utf-8", errors="replace")
 

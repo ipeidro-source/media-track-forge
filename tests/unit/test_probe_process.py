@@ -18,6 +18,7 @@ from mediatrack_forge.application.inspection import (
 )
 from mediatrack_forge.domain.execution import ExecutionFailure
 from mediatrack_forge.infrastructure import ffprobe
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 
 def test_runner_uses_no_shell_and_detached_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -27,6 +28,7 @@ def test_runner_uses_no_shell_and_detached_stdin(monkeypatch: pytest.MonkeyPatch
     assert ffprobe.run_bounded([sys.executable, "-c", "print('ok')"], 10).strip() == b"ok"
     assert popen.call_args.kwargs["shell"] is False
     assert popen.call_args.kwargs["stdin"] == subprocess.DEVNULL
+    assert popen.call_args.kwargs["creationflags"] == quiet_creation_flags()
 
 
 def test_unusable_executable() -> None:
@@ -42,6 +44,7 @@ def test_packet_probe_cancellation_kills_and_reaps_before_long_deadline(
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        creationflags=quiet_creation_flags(),
     )
     monkeypatch.setattr(
         "mediatrack_forge.infrastructure.ffprobe.subprocess.Popen", Mock(return_value=child)
@@ -91,6 +94,7 @@ def test_timeout_kills_and_reaps_process(monkeypatch: pytest.MonkeyPatch) -> Non
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        creationflags=quiet_creation_flags(),
     )
     popen = Mock(return_value=child)
     monkeypatch.setattr("mediatrack_forge.infrastructure.ffprobe.subprocess.Popen", popen)

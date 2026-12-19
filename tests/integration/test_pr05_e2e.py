@@ -36,6 +36,7 @@ from mediatrack_forge.domain.planning import (
 from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
 from mediatrack_forge.infrastructure.staging import PrivateStage
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 from .conftest import AUDIO, VIDEO, generate
 from .test_execution_e2e import media
@@ -67,6 +68,7 @@ def packets(tool: str, path: Path, index: int) -> list[str]:
         capture_output=True,
         check=True,
         timeout=20,
+        creationflags=quiet_creation_flags(),
     )
     return [p["data_hash"] for p in json.loads(response.stdout)["packets"]]
 
@@ -136,8 +138,14 @@ def test_external_srt_product_e2e(
     )
     assert result.published and result.state == "completed", (
         result.diagnostics,
-        result.validation.checks if result.validation else None,
+        tuple(c for c in result.validation.checks if c.status == "error")
+        if result.validation
+        else None,
     )
+    assert result.validation
+    clocks = [c for c in result.validation.checks if c.code == "EXTERNAL_SUBTITLE_CLOCK"]
+    assert len(clocks) == 1 and clocks[0].status == "passed"
+    print(clocks[0].detail)
     assert result.destination is not None
     actual = inspector.inspect(result.destination)
     assert [s.codec for s in actual.streams] == [s.target_codec for s in plan.included]
@@ -276,7 +284,7 @@ def test_malformed_and_changed_external_srt(
     inspector = InspectionService(FFprobeAdapter(tools[1]))
     path = tmp_path / "external.srt"
     path.write_text("1\n00:00:05,000 --> 00:00:01,000\nMalformed\n", encoding="utf-8")
-    with pytest.raises(ExecutionFailure, match="INVALID_EXTERNAL_SRT"):
+    with pytest.raises(ExecutionFailure, match="SRT_CUE_INVALID"):
         ExternalSubtitleService(inspector).import_srt(path)
     path.write_text(SRT, encoding="utf-8")
     subtitle, track = ExternalSubtitleService(inspector).import_srt(path)

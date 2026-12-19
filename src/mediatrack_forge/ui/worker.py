@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from mediatrack_forge.application.control import ExecutionControl
 from mediatrack_forge.application.inspection import InspectionError
 from mediatrack_forge.domain.execution import ExecutionFailure, ProgressEvent
+from mediatrack_forge.domain.subtitle_import import SubtitleImportError
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,8 @@ class WorkerReply:
     kind: str
     value: object = None
     error: str | None = None
+    error_code: str | None = None
+    error_index: int | None = None
 
 
 class Worker:
@@ -48,6 +51,14 @@ class Worker:
         def run() -> None:
             try:
                 reply = WorkerReply(generation, kind, task())
+            except SubtitleImportError as exc:
+                reply = WorkerReply(
+                    generation,
+                    kind,
+                    error=f"{exc.code}: {exc.message}",
+                    error_code=exc.code,
+                    error_index=exc.file_index,
+                )
             except ExecutionFailure as exc:
                 reply = WorkerReply(
                     generation,

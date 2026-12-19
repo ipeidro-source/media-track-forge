@@ -148,7 +148,7 @@ mandatory jobs. Fix avoidable warnings and rerun affected checks. Static validat
 alone cannot establish warning-free execution. Record run URLs and actual evidence
 in the PR; disclose unavailable logs or blocked execution.
 
-## Release foundation and deferred gates
+## Historical release foundation and deferred gates
 
 The YouTube Smart Downloader [CI](https://github.com/ipeidro-source/youtube-smart-downloader/blob/main/.github/workflows/ci.yml)
 and [release workflow](https://github.com/ipeidro-source/youtube-smart-downloader/blob/main/.github/workflows/release.yml)
@@ -158,11 +158,11 @@ matching and ancestry gates. Its floating Windows label and mature application
 build steps are unsuitable for this scaffold. No media dependencies or release
 publication Actions are copied.
 
-Operational today: `python scripts/check_release.py v0.1.0` verifies exact equality
+At the foundation checkpoint, `python scripts/check_release.py v0.1.0` verifies exact equality
 with the canonical application version and rejects mismatches with nonzero status.
-It neither checks Git ancestry nor authorizes a release. **No release workflow
-is enabled**, so a merge or a tag cannot publish a Release through this repository's
-workflows. Source/wheel builds in CI are installation checks, not published assets.
+It neither checks Git ancestry nor authorizes a release. No release workflow was enabled at that checkpoint. The current owner-controlled
+pre-release workflow, recovery dispatch and authorization requirements are specified in
+[document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md). Source/wheel builds in CI are installation checks, not published assets.
 
 Future owner-authorized release implementation must satisfy these gates in order:
 

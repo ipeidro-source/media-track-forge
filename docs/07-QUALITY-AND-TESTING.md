@@ -228,3 +228,7 @@ Controller/planner cases cover default re-selection, zero/missing defaults, excl
 tracks, forced transfers/zero state, original conflicts, exact resets, revision invalidation
 and fail-closed authorization. Existing real-media and worker/cancellation regressions
 remain required; widget/controller fakes are not FFmpeg evidence or owner acceptance.
+
+## Codec and external SRT contract extension
+
+Mandatory Windows/Ubuntu integration now covers the explicit document 20 codec matrix and all six SRT encodings into both MKV and MP4, with source hashes, output cue text/timing, publication and cleanup. Native GUI adds automatic/explicit per-file encoding, bounded preview, retry/cancel and review invalidation. Packaged smoke retains video-only remux and adds two AC3 tracks plus non-UTF-8 SRT to MKV for both formats and the actual extracted ZIP.

@@ -14,6 +14,7 @@ from mediatrack_forge.infrastructure.ffmpeg_process import (
     FFmpegProcessRunner,
     discover_ffmpeg,
 )
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 
 def test_process_success_and_no_shell(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -23,6 +24,7 @@ def test_process_success_and_no_shell(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.error_code is None and result.return_code == 0 and result.safe_to_cleanup
     assert popen.call_args.kwargs["shell"] is False
     assert popen.call_args.kwargs["stdin"] == subprocess.DEVNULL
+    assert popen.call_args.kwargs["creationflags"] == quiet_creation_flags()
 
 
 def test_launch_and_missing_executable(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -68,7 +70,8 @@ def test_timeout_stops_parent_and_ordinary_child_writers(tmp_path: Path) -> None
     parent = tmp_path / "parent.py"
     parent.write_text(
         "import subprocess,sys,time\n"
-        "time.sleep(0.2)\nsubprocess.Popen([sys.executable,sys.argv[1],sys.argv[2]])\n"
+        "time.sleep(0.2)\nsubprocess.Popen([sys.executable,sys.argv[1],sys.argv[2]],"
+        "creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))\n"
         "time.sleep(60)\n",
         encoding="utf-8",
     )

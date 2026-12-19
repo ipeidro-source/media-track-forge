@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from mediatrack_forge import __version__
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.ui.cli import main
 from scripts.check_release import validate_tag
 
@@ -55,6 +56,7 @@ def test_module_entry_point_outside_repository(tmp_path: Path) -> None:
         text=True,
         check=True,
         timeout=10,
+        creationflags=quiet_creation_flags(),
     )
     assert result.stdout.strip() == f"MediaTrack Forge {__version__}"
     assert not result.stderr

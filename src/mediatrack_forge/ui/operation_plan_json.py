@@ -52,6 +52,9 @@ def plan_document(plan: OperationPlan) -> dict[str, object]:
                 "format_name": item.format_name,
                 "metadata": asdict(item.metadata),
                 "validated": item.validated,
+                "encoding": item.encoding,
+                "source_sha256": item.source_sha256,
+                "normalized_sha256": item.normalized_sha256,
             }
             for item in plan.external_tracks
         ],

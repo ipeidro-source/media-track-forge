@@ -28,6 +28,7 @@ from mediatrack_forge.ui.display import (
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.languages import LANGUAGES, language_label
 from mediatrack_forge.ui.presentation_model import DesktopController, plan_text, result_text
+from mediatrack_forge.ui.subtitle_encoding_dialog import EncodingDialog
 from mediatrack_forge.ui.track_table import build_track_table, sort_grouped
 from mediatrack_forge.ui.wizard import Step, WizardState
 
@@ -48,6 +49,7 @@ class DesktopWindow:
         self._loading = True
         self._destroyed = False
         self._internal_smoke = False
+        self._encoding_dialog: EncodingDialog | None = None
         self._selected: StreamReference | None = None
         self._rows: dict[str, StreamReference] = {}
         self._metadata_dirty = False
@@ -279,6 +281,9 @@ class DesktopWindow:
         )
         self.external_remove_button = self._button(
             external_actions, "Remove imported SRT", self.remove_external, width=170
+        )
+        self.external_encoding_button = self._button(
+            external_actions, "Subtitle encoding", self.change_external_encoding, width=150
         )
         self.summary_label = ctk.CTkLabel(
             self.media, textvariable=self.summary, anchor="w", justify="left", wraplength=1000
@@ -537,6 +542,13 @@ class DesktopWindow:
             self._metadata_fields.clear()
             self.metadata_area.grid_remove()
             self._refresh_tracks()
+
+    def change_external_encoding(self) -> None:
+        if self._selected is not None and not self.controller.worker.busy:
+            self.controller.change_external_encoding(self._selected)
+            self._encoding_dialog = EncodingDialog(
+                self.root, self.controller, self._encoding_dialog_closed
+            )
 
     def _wrap_media(self, event: object = None) -> None:
         width = max(260, self.media.winfo_width() / self.summary_label._get_widget_scaling() - 40)
@@ -1122,7 +1134,11 @@ class DesktopWindow:
         external = self._selected is not None and any(
             t.source == self._selected.source for t in self.controller.intent.external_tracks
         )
-        for button in (self.external_edit_button, self.external_remove_button):
+        for button in (
+            self.external_edit_button,
+            self.external_remove_button,
+            self.external_encoding_button,
+        ):
             self._state(button, "normal" if external and not blocked else "disabled")
 
     def _focus_step(self, step: Step) -> None:
@@ -1472,6 +1488,10 @@ class DesktopWindow:
             return
         previous_sources = len(self.controller.intent.sources)
         if self.controller.poll():
+            if self.controller.encoding_request is not None and self._encoding_dialog is None:
+                self._encoding_dialog = EncodingDialog(
+                    self.root, self.controller, self._encoding_dialog_closed
+                )
             if self.controller.startup_error_pending:
                 self.controller.startup_error_pending = False
                 if not self._internal_smoke:
@@ -1528,6 +1548,9 @@ class DesktopWindow:
             self.destroy()
             return
         self._poll_id = self.root.after(60, self._poll)
+
+    def _encoding_dialog_closed(self) -> None:
+        self._encoding_dialog = None
 
     def close(self) -> None:
         if self.controller.worker.busy:

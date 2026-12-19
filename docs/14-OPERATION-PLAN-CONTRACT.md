@@ -1,4 +1,15 @@
-# OperationPlan contract - plan_version 2
+# OperationPlan contract - plan_version 3
+
+**Current transition:** ADR-048 introduces remux v3. ExternalTrack adds canonical
+`encoding`, original `source_sha256` and normalized UTF-8 `normalized_sha256`.
+All participate in canonical revisions. Rebuild and review old v1/v2 plans; old
+acknowledgements/confirmations never authorize v3. The application version remains
+0.1.0. Inspection schema v1 and extraction presentation v1 remain unchanged;
+ExtractionPlan retains its internal plan_version 2. See [document 20](20-CODEC-AND-SRT-COMPATIBILITY.md)
+for encoding, normalization, diagnostics and the current explicit copy matrix.
+Proposed remux arguments retain original paths; encoded external inputs require
+trusted execution-time staging, never direct execution of caller arguments.
+
 
 > **Evolution note:** PR-08 introduces plan version 2 for explicit compatible metadata preservation. The older PR-03 sections below are historical except where updated by the PR-08 section. References to *future* execution refer to the original PR-03 planning boundary; PR-04–PR-06 subsequently implemented execution, SRT, GUI and network inputs. Use [document 00](00-CURRENT-STATUS.md) for current state. Network outputs remain forbidden by ADR-039.
 
@@ -27,7 +38,7 @@ compatibility policy and pure argument generator are separate components.
 
 | Field | JSON type | Meaning |
 | --- | --- | --- |
-| plan_version | integer | Exactly 2 in PR-08; independent of inspection schema version |
+| plan_version | integer | Exactly 3 for remux; independent of inspection schema version |
 | revision | string | Lowercase SHA-256 fingerprint of the exact plan content described below |
 | acknowledged_revision | string or null | Caller-supplied reviewed revision; missing/stale values grant no acknowledgement |
 | sources | array | Complete, unmodified inspection schema v1 documents in FFmpeg input order |
@@ -240,7 +251,7 @@ snapshot numbers are illustrative, not filesystem or execution guarantees.
 
 ```json
 {
-  "plan_version": 2,
+  "plan_version": 3,
   "output_format_tags": {},
   "revision": "0000000000000000000000000000000000000000000000000000000000000000",
   "acknowledged_revision": null,
@@ -503,7 +514,7 @@ explicitly excludes metadata. Existing mappings and acknowledgement rules are un
 Additional tested candidates: VP9 video and Opus audio copied from MP4 to MKV;
 mov_text to MKV explicitly encodes SubRip and requires formatting acknowledgement.
 No audio/video encoder is generated. Hosted evidence is required before readiness.
-DTS, AC-3/E-AC-3, ASS/SSA, bitmap subtitles and arbitrary combinations stay blocked.
+The historical PR-08 audio exclusions are superseded by document 20. ASS/SSA, bitmap subtitles and untested combinations remain blocked.
 
 ## PR-08 wizard interaction adapter
 

@@ -1,15 +1,15 @@
 # 00 — Current Project Status
 
-Snapshot: December 13, 2026. PR-08 is merged at
-`e050b5df28587ebb7072550e730487ef7085e6de`; its functional design is owner accepted.
-The [PR #8](https://github.com/ipeidro-source/media-track-forge/pull/8) records final
-integration and CI evidence. Consumer Windows layout/DPI/keyboard acceptance remains
-outstanding; hosted Windows testing does not replace it. No Release is published.
+Snapshot: PR-08 and Windows portable packaging PR #22 are merged; current main
+baseline is `c4910f3`. Functional wizard design is owner accepted. Consumer Windows
+10/11 layout/DPI/keyboard/unsigned-artifact acceptance remains outstanding; no Release
+is published. Packaging provides both tested CI review formats with external media tools.
 
-The next authorized review branch implements two Windows x64 portable formats,
-offline external-tool compatibility checks, actual frozen GUI/media/ZIP verification,
-third-party notices and conservative CI aggregation. See [distribution contract](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
-Final-head hosted evidence belongs in that PR; branch implementation is not merged status.
+The codec/SRT review branch implements explicit Matroska additions and external UTF-8,
+UTF-16 BOM and explicitly selected Windows-1252/ISO-8859-1 input. Remux plan v3 binds
+encoding and original/normalized content hashes; owned staging handles normalization.
+See [document 20](20-CODEC-AND-SRT-COMPATIBILITY.md) and Issues #17-#20 for scope and
+acceptance. Final-head hosted evidence belongs in that PR; this branch is not merged.
 
 The original UNC subtitle investigation identified a source full-packet count timeout,
 not staged-output failure or JSON corruption. Owner read-only evidence: 30-second scan
@@ -34,15 +34,15 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 
 ## Delivery directions and remaining gates
 
-- MIT for application source; the packaging branch inventories and ships actual third-party notices. Re-review runtime updates before Release.
+- MIT for application source; the packaging implementation inventories and ships actual third-party notices. Re-review runtime updates before Release.
 - FFmpeg/ffprobe remain external. The packaging branch adds offline compatibility checks and manual winget guidance. Optional updates remain deferred; no silent installation.
-- The packaging branch implements onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer Windows acceptance and separate Release authorization remain gates.
+- The packaging implementation provides onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer Windows acceptance and separate Release authorization remain gates.
 - Owner-approved output writing to trusted SMB/UNC/mapped destinations, **not currently supported**. A separate ADR must determine private staging, independent validation, exclusive no-overwrite publication, disconnection/recovery and durability guarantees.
 - Selective transcoding, GPU and batch automation remain later phases, without implementation authorization.
 
 ## Near-term sequence
 
-PR-08 merged, then packaging/CI review, consumer Windows manual acceptance and separately approved NAS-output design, followed by G4/G5 and separately authorized Release.
+PR-08, packaging/CI and codec/SRT implementation merged. Address open compatibility and execution-diagnostic Issues and consumer Windows manual acceptance. Complete the existing v0.1.0 pre-release using the owner-approved publication workflow and verified main CI artifacts. Network-output design remains a separate approved requirement; see the roadmap and GitHub Issues.
 
 ## Source-of-truth map
 

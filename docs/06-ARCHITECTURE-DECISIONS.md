@@ -422,3 +422,73 @@ Do not change branch protection; owner migration is a separate decision. Reject
 workflow-wide path skipping, untested uploads and tag/main-triggered automatic Release.
 Document a future protected publication gate instead of enabling a release workflow.
 See document 19 for alternatives, reference comparison and remaining acceptance gates.
+
+### ADR-047 - evidence-bound Matroska codec expansion
+
+Extend only explicit MKV copy entries covered by mandatory synthetic product E2E:
+AC3/E-AC3/DTS/FLAC/ALAC/Vorbis/PCM s16le/s24le/f32le/TrueHD and AV1/VP8/MPEG2 Video.
+Keep MP4 and elementary extraction policies separate. Retain independent technical,
+metadata, ordering, source and publication checks; add payload-hash evidence in tests.
+VC-1 lacks a mandatory synthetic encoder/approved redistributable fixture and remains
+blocked. Reject unchecked passthrough and transcoding fallback. Document 20 owns the
+compact matrix and evidence boundaries; Issues #17/#18 own remaining acceptance.
+
+### ADR-048 - original-bound external SRT encoding and owned normalization
+
+Adopt remux plan v3: ExternalTrack binds the original resolved snapshot, explicit
+effective encoding, original SHA-256 and normalized UTF-8 SHA-256. BOMs are strict,
+long signatures are checked first; absent BOM accepts strict UTF-8, otherwise asks
+for Windows-1252 or ISO-8859-1 explicitly. ASCII/valid UTF-8 is a safe text resolution,
+not evidence of original legacy encoding. Reject unsupported BOMs and decoded controls.
+
+Inspect the original file's genuine SRT/SubRip stream. Keep original media snapshots
+in planning and review; never substitute a temporary source identity. Before execution
+and publication independently re-import, decode/hash and compare the complete record.
+Only execution allocates normalized UTF-8 companion inputs inside the existing private
+owned stage, verifies their identities and cleans them under the same safe-termination
+rules. Regenerate arguments, replacing only known original input slots with those
+internally generated paths. Do not accept caller paths or encoding command fragments.
+Independently compare output subtitle cues/text/timing to freshly decoded originals.
+
+Reject global normalized caches, unmanaged import-time temporary files and reliance
+on FFmpeg's automatic character decoding. Keep generated-SRT validation strict UTF-8
+and elementary extraction contract separate. Use bounded worker previews and per-file
+encoding decisions; cancellation preserves existing editing intent. New stable SRT
+diagnostic codes refine the former generic import error, without raw logs or text.
+
+Validate cue timing against an independently measured common copied-video clock:
+remove each input format origin, compare up to three source/output video packet PTS
+with matching payload hashes and require consistent translation. Stream start metadata
+alone is insufficient on older muxers. Apply it uniformly to all cues with unchanged 2 ms bounds.
+Reject missing/inconsistent evidence and subtitle-only skew; never infer translation
+from subtitle cues or add a fixed AAC-preroll allowance. This preserves relative sync
+when a muxer translates all timestamps without changing product FFmpeg arguments.
+
+
+### ADR-049 - non-interactive Windows subprocess visibility
+
+Compose CREATE_NO_WINDOW with existing creation flags through one shared helper.
+Apply it to FFmpeg/ffprobe and non-interactive build/test/synthetic-fixture launches;
+keep file-only arguments, shell=False, stdin/stdout/stderr, sessions, Job containment,
+cancellation and deadlines unchanged. Linux keeps zero/default creation flags.
+The pre-install CI classifier remains standard-library-only with the equivalent flag.
+
+Use a transparent observer in the explicit internal frozen harness: delegate every
+real Popen unchanged, retain only counts and flag validity, and fail qualification
+if a console launch is unsuppressed. Initialize the real GUI before withdrawing the
+internal harness window; process real events and keep all media/publication checks.
+Native focus/keyboard/layout scenarios remain visible. Normal user GUI stays visible.
+Reject disabling GUI tests, mocking real operations or hiding failures to reduce windows.
+
+### ADR-050 - tag-authorized pre-release publication, December 13, 2026
+
+Owner approved alignment with YouTube Smart Downloader: an explicit version tag
+on an integrated main commit authorizes automated pre-release publication after
+full CI and exact artifact verification. Manual dispatch on main with publish=true
+explicitly authorizes completion of an existing pre-release using the exact successful
+full main CI run for its tagged commit. A read-only dispatch is the default.
+Supersede ADR-046's deferred protected-environment publication direction; no separate
+environment, reviewer or variable is required. Reject implicit tagging, ordinary
+main-merge publication, rebuilding during recovery, and overwriting release assets.
+Only the publish job has write permissions. Stable promotion and consumer Windows
+acceptance remain separate owner decisions. See document 19 for the full contract.

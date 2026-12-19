@@ -1,120 +1,109 @@
 # MediaTrack Forge
 
-**Status (December 13, 2026):** PR-08 is merged into `main` (`e050b5df2858`), with owner-accepted functional design. Windows portable packaging and CI standardization are implemented on the next review branch. Consumer Windows layout/DPI/keyboard acceptance remains outstanding. No Release has been published. See [current status](docs/00-CURRENT-STATUS.md).
+<p align="center"><img src="img/project-banner.svg" alt="MediaTrack Forge — inspect, remux and manage video, audio and subtitle tracks with FFmpeg" width="100%"></p>
 
-A free, open-source, Windows-first desktop application for **inspecting, adding, removing, extracting, and rearranging video, audio, and subtitle tracks**, and changing media containers without video or audio re-encoding whenever possible. Selective transcoding, batch processing, and intelligent library optimization are planned for later phases.
+**Manage media tracks, add subtitles and remux video files without re-encoding audio or video.**
 
-## Getting started
+A free, open-source, Windows-first desktop media track manager built with Python, CustomTkinter, FFmpeg and ffprobe. Designed for local media workflows, explicit stream selection and safe, independently validated output.
 
-1. Read [Product vision and scope](docs/01-VISION-AND-SCOPE.md).
-2. Review the [Roadmap](docs/02-ROADMAP.md) and [MVP requirements](docs/03-MVP-REQUIREMENTS.md).
-3. Codex must follow [AGENTS.md](AGENTS.md) and the [Codex implementation plan](docs/08-CODEX-IMPLEMENTATION-PLAN.md).
-4. Record new decisions in the [Architecture Decision Record](docs/06-ARCHITECTURE-DECISIONS.md); do not silently override accepted decisions.
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
 
-For Python setup, validation commands, CI policy and deferred Windows release gates, see [Development and delivery](docs/12-DEVELOPMENT-AND-DELIVERY.md).
+**[Windows downloads](https://github.com/ipeidro-source/media-track-forge/releases)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Roadmap](docs/02-ROADMAP.md)
 
-With external ffprobe installed on PATH:
+> Early development preview. Consumer Windows 10/11 acceptance remains pending. Check the Releases page for available downloads and known limitations.
 
-```powershell
-mediatrack-forge inspect "C:\Media\example.mp4"
-python -m mediatrack_forge inspect "C:\Media\example.mkv" --ffprobe "C:\Tools\ffprobe.exe" --timeout-seconds 30
-```
+## What you can do
 
-Inspection preserves stream order/indices, metadata, chapters, and video-only inputs.
-Success prints one JSON document; errors go to stderr with documented exit codes.
-See the [version 1 inspection contract](docs/13-INSPECTION-CONTRACT.md) for fields,
-units and local-file security limitations. Global help and version remain available.
+- Inspect MKV, MP4, AVI and other readable media using ffprobe: codecs, resolution, duration, stream order, metadata and dispositions.
+- Remux selected streams to MKV or MP4 using a tested compatibility policy and audio/video stream copy.
+- Add external SRT subtitles, including UTF-8, BOM-declared UTF-16 and explicitly selected Windows-1252 or ISO-8859-1.
+- Edit track language, title, Default and Forced flags; reorder, include or exclude tracks.
+- Extract supported video, audio and subtitle streams into separate files.
+- Review planned changes and warnings before running an operation; follow progress and cancel safely.
 
-Planning is available through `OperationPlanningService`, with explicit stream
-references, deterministic ordering, a conservative tested codec allowlist, metadata
-diagnostics and warning acknowledgements. It creates no output and runs no FFmpeg.
-See the [plan contract](docs/14-OPERATION-PLAN-CONTRACT.md) for the Python API,
-supported combinations and limits. There is no public planning/editing CLI.
+Original media is never modified. Existing destinations are never overwritten. Output is written to private staging, independently validated, and published only after the operation succeeds.
 
-The Python `RemuxExecutionService` consumes an explicitly revision-confirmed plan,
-re-inspects/regenerates it, writes private staging, validates it and publishes by an
-exclusive hard link. Existing final files are never overwritten. There is no
-remux CLI. See [execution and validation](docs/15-EXECUTION-AND-VALIDATION-CONTRACT.md)
-for supported filesystem/process guarantees and timing limitations.
+## Quick start — Windows
 
-## Documentation index
+1. Open [GitHub Releases](https://github.com/ipeidro-source/media-track-forge/releases) and download the Windows x64 portable ZIP or standalone EXE when available.
+2. Extract the portable ZIP and keep its entire application folder together, or use the standalone EXE. Python is bundled; no installer is required.
+3. Ensure FFmpeg and ffprobe are on PATH. Startup checks run offline and provide guidance if tools are missing. One manual installation option is `winget install --id Gyan.FFmpeg --exact`. Review the package before installing; restart after PATH changes.
+4. Follow the five-step wizard: **Media → Metadata → Operation → Review → Execution**. Choose Remux or Extract, configure the destination, review warnings, then execute.
 
-- [01 — Vision and scope](docs/01-VISION-AND-SCOPE.md)
-- [02 — Roadmap and estimates](docs/02-ROADMAP.md)
-- [03 — MVP requirements and acceptance criteria](docs/03-MVP-REQUIREMENTS.md)
-- [04 — Architecture](docs/04-ARCHITECTURE.md)
-- [05 — Domain model](docs/05-DOMAIN-MODEL.md)
-- [06 — Architecture decisions](docs/06-ARCHITECTURE-DECISIONS.md)
-- [07 — Quality and testing](docs/07-QUALITY-AND-TESTING.md)
-- [08 — Codex implementation plan](docs/08-CODEX-IMPLEMENTATION-PLAN.md)
-- [09 — GitHub and development environment](docs/09-GITHUB-AND-DEVELOPMENT.md)
-- [10 — Risks and open questions](docs/10-RISKS-AND-OPEN-QUESTIONS.md)
-- [11 — ChatGPT project context](docs/11-CHATGPT-PROJECT-CONTEXT.md)
-- [12 - Development and delivery foundation](docs/12-DEVELOPMENT-AND-DELIVERY.md)
-- [13 - Inspection JSON contract](docs/13-INSPECTION-CONTRACT.md)
+Windows executables are unsigned; Microsoft Defender SmartScreen may display a warning. Verify the download origin and SHA-256 checksums before running. See [portable usage](docs/PORTABLE-USAGE.md) and [distribution and verification](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for details.
 
-- [14 - Operation plan contract](docs/14-OPERATION-PLAN-CONTRACT.md)
+## Formats and compatibility
 
-- [15 - Execution and validation contract](docs/15-EXECUTION-AND-VALIDATION-CONTRACT.md)
+| Output | Validated video copy | Validated audio copy | Subtitle handling |
+| --- | --- | --- | --- |
+| MKV | H.264, HEVC, MPEG4, VP9, AV1, VP8, MPEG2 | AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, ALAC, Vorbis, selected PCM variants, TrueHD | SubRip copy; supported mov_text conversion |
+| MP4 | H.264, HEVC | AAC, MP3 | mov_text copy; supported SubRip conversion |
 
-## Guiding principles
+Extraction has its own narrower matrix: selected H.264/HEVC, AAC, MP3 and SRT workflows. See the [compatibility contract](docs/20-CODEC-AND-SRT-COMPATIBILITY.md) and [extraction contract](docs/16-EXTERNAL-TRACKS-EXTRACTION-AND-CANCELLATION.md) for exact source/container combinations, encoding rules and limits.
 
-**No surprises:** never overwrite original files, never silently transcode audio/video, preview the exact track operations, detect incompatible codecs, validate output before publication, and provide a clear audit trail.
+### Current limitations
 
-The MVP reads local media and trusted Windows file-share media (D24); output publication remains local-only. It is independent of YouTube Smart Downloader and does not download media from the internet.
+- No audio/video transcoding, arbitrary codec passthrough, general external audio/video imports, batch processing or subtitle synchronization.
+- Trusted Windows mapped-drive and UNC inputs are supported read-only; outputs must use supported local volumes. Network output is not implemented.
+- Some legacy AVI timestamp layouts and complex duration/timing cases remain unsupported. See [#27](https://github.com/ipeidro-source/media-track-forge/issues/27), [#25](https://github.com/ipeidro-source/media-track-forge/issues/25) and [#26](https://github.com/ipeidro-source/media-track-forge/issues/26). Unsupported or unverified output fails safely.
 
-**Language policy:** all project artifacts must be written in **English**, including documentation, ADRs, source-code comments/docstrings, commit messages, PR descriptions, Issues, tests, UI copy, and instructions to Codex. ChatGPT may explain the project conversationally in Spanish if the user asks, but changes committed to the repository must remain in English.
+## Development
 
-The project uses the name `media-track-forge`. Application-owned code is under [MIT](LICENSE); third-party redistribution notices remain a packaging/release gate.
-
-## PR-05 backend APIs
-
-ExternalSubtitleService validates UTF-8 SRT and independently probes its actual stream.
-ExtractionPlanningService/ExtractionExecutionService support the explicit elementary
-matrix. Both execution services share cancellation, progress, private staging and
-exclusive publication. These are worker-callable Python APIs, with no new CLI/GUI.
-See [external tracks, extraction and cancellation](docs/16-EXTERNAL-TRACKS-EXTRACTION-AND-CANCELLATION.md)
-for usage, encoding/matrix limits, revision confirmation and atomic commitment.
-G3 remains subject to owner review; the complete MVP is not claimed.
-
-## Windows desktop (PR-06)
+Python 3.11+; Windows is the target desktop platform. The core is also tested on Ubuntu. Start with [AGENTS.md](AGENTS.md), the [architecture](docs/04-ARCHITECTURE.md) and the [development guide](docs/12-DEVELOPMENT-AND-DELIVERY.md).
 
 ```powershell
+git clone https://github.com/ipeidro-source/media-track-forge.git
+cd media-track-forge
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
 python -m pip install --no-build-isolation --no-deps -e .
+python -m pip check
 python -m mediatrack_forge.ui.desktop
 ```
 
-PR-08 uses CustomTkinter 6.0.0 for a guided Media → Metadata → Operation → Review →
-Execution wizard. Inspect media, edit metadata, manage tracks/add SRT and configure
-remux/extraction. Review is automatic; the final explicit execution decision performs
-revision-bound warning acknowledgement and confirmation internally without a second popup. Backend staging/validation/
-publication and cancellation remain authoritative. The installed alternative entry
-point is `mediatrack-forge-desktop`; the inspection CLI is unchanged.
-See [Windows desktop workflow and smoke procedure](docs/17-WINDOWS-DESKTOP-UI.md).
-PR-08 refines direct metadata editing, grouped tracks, operation review, extraction
-selection and progress on its review branch. Native Windows 10/11 owner acceptance
-and separate portable packaging remain pending.
+The public inspection CLI emits structured JSON:
 
-## Trusted Windows network inputs (D24)
+```powershell
+mediatrack-forge inspect "C:\Media\example.mkv"
+```
 
-Windows mapped-drive inputs such as `Z:\Media\movie.mkv` and direct UNC inputs
-such as `\\server\share\movie.mkv` can be inspected and used read-only, including
-external SRT. Mapped inputs retain their resolved canonical source identity through
-review/reinspection. HTTP/FTP/other media URLs remain blocked; FFmpeg/ffprobe use
-only the file protocol. Outputs must remain on supported local volumes: network
-publication is not enabled. See document 17 for access, timeout, identity and real
-SMB validation limitations. No real SMB execution is claimed from simulated tests.
+Planning and execution are available through Python services; there is no public remux/editing CLI.
 
-## Upcoming work
+### Architecture
 
-Packaging/CI review follows merged PR-08. Consumer Windows manual acceptance remains outstanding. Trusted network inputs remain read-only; network outputs require a separate approved safety design. See the [roadmap](docs/02-ROADMAP.md).
+The desktop UI is separated from application orchestration, immutable domain models and infrastructure adapters. Declarative operation plans bind review and authorization to a revision. The execution layer regenerates and checks the plan, uses explicit FFmpeg mappings, manages cancellation and staging, and independently validates output before exclusive publication.
 
-## Portable Windows review builds
+### Tests
 
-The packaging PR produces a windowed x64 standalone EXE and versioned onedir ZIP.
-Python is bundled; FFmpeg/ffprobe remain external, with offline startup checks and
-manual installation guidance. See [portable usage](docs/PORTABLE-USAGE.md) and
-[build, CI and future Release contract](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md)
-for verified artifact access, notices, checksums and limitations. These are unsigned
-review builds; no installer, tag or Release is authorized.
+```powershell
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy
+python -m pytest tests/unit tests/ci
+python -m pytest tests/integration -m integration -v
+python -m pytest tests/gui -v
+```
+
+Real-media integration requires FFmpeg/ffprobe on PATH and uses synthetic fixtures. Native GUI tests require Windows. The core is tested on Windows and Ubuntu, with additional native desktop and packaged-operation tests on Windows.
+
+See [quality and testing](docs/07-QUALITY-AND-TESTING.md) and [Windows packaging](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for the isolated build environment, PyInstaller recipes, license inventory, checksums and verification.
+
+## Contributing
+
+Open or search [GitHub Issues](https://github.com/ipeidro-source/media-track-forge/issues) before starting work. Discuss changes against the approved scope and architecture, use a topic branch and pull request, and include relevant tests and documentation. Use English for repository artifacts and synthetic, privacy-safe evidence.
+
+## Documentation
+
+| Area | Reference |
+| --- | --- |
+| Product | [Vision](docs/01-VISION-AND-SCOPE.md) · [Roadmap](docs/02-ROADMAP.md) · [Requirements](docs/03-MVP-REQUIREMENTS.md) |
+| Engineering | [Architecture](docs/04-ARCHITECTURE.md) · [Domain model](docs/05-DOMAIN-MODEL.md) · [Decisions](docs/06-ARCHITECTURE-DECISIONS.md) |
+| Contracts | [Inspection](docs/13-INSPECTION-CONTRACT.md) · [Planning](docs/14-OPERATION-PLAN-CONTRACT.md) · [Execution](docs/15-EXECUTION-AND-VALIDATION-CONTRACT.md) |
+| Desktop and distribution | [Wizard](docs/17-WINDOWS-DESKTOP-UI.md) · [Portable usage](docs/PORTABLE-USAGE.md) · [Packaging](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) |
+| Project maintenance | [Current status](docs/00-CURRENT-STATUS.md) · [Risks](docs/10-RISKS-AND-OPEN-QUESTIONS.md) · [Agent instructions](AGENTS.md) |
+
+## License
+
+Application-owned code is licensed under [MIT](LICENSE). FFmpeg and ffprobe are external tools with their own licenses. Portable builds include applicable third-party notices. MediaTrack Forge operates on existing files and does not download media from the internet.

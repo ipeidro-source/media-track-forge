@@ -18,6 +18,7 @@ from mediatrack_forge.domain.execution import ExecutionRequest, ProcessConfigura
 from mediatrack_forge.domain.planning import StreamReference
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter, run_bounded
 from mediatrack_forge.infrastructure.srt import validate_srt
+from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
 from .conftest import AUDIO, VIDEO, generate
 from .test_planning_mux import planning_tools as planning_tools
@@ -199,7 +200,13 @@ def test_two_hour_subrip_validation_and_failure_publication_boundary(
             "--ffprobe",
             planning_tools[1],
         ]
-        diagnosed = subprocess.run(command, capture_output=True, check=True, timeout=75)
+        diagnosed = subprocess.run(
+            command,
+            capture_output=True,
+            check=True,
+            timeout=75,
+            creationflags=quiet_creation_flags(),
+        )
         assert not diagnosed.stderr
         data = json.loads(diagnosed.stdout)
         assert [r["packet_count"] for r in data["results"]] == [cues, cues]

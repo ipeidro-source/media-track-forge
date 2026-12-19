@@ -304,7 +304,7 @@ def test_cancel_real_python_process_and_ordinary_child(tmp_path: Path) -> None:
     parent = (
         "import subprocess,sys,time; subprocess.Popen([sys.executable,'-c',"
         + repr(child)
-        + "]); time.sleep(30)"
+        + "],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)); time.sleep(30)"
     )
     control = ExecutionControl()
     outcome: list[ProcessOutcome] = []

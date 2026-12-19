@@ -18,6 +18,7 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
     from mediatrack_forge.application.inspection import InspectionService
     from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner
     from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
+    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
     executable = executable.resolve(strict=True)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -33,6 +34,8 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
             shutil.copyfile(executable, folder / "application" / executable.name)
         relocated = folder / "application" / executable.name
         source, destination = folder / "synthetic.mp4", folder / "validated.mp4"
+        compatible_source, compatible_output = folder / "two-ac3.avi", folder / "validated.mkv"
+        subtitle = folder / "synthetic.srt"
         if operation:
             assert ffmpeg is not None
             subprocess.run(
@@ -66,8 +69,49 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=30,
+                creationflags=quiet_creation_flags(),
             )
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            subprocess.run(
+                [
+                    ffmpeg,
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-n",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "color=s=64x48:r=10:d=0.4",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=duration=0.4:sample_rate=48000",
+                    "-map",
+                    "0:v:0",
+                    "-map",
+                    "1:a:0",
+                    "-map",
+                    "1:a:0",
+                    "-c:v",
+                    "mpeg4",
+                    "-c:a",
+                    "ac3",
+                    "-ac",
+                    "2",
+                    str(compatible_source),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+                creationflags=quiet_creation_flags(),
+            )
+            subtitle.write_bytes(
+                "1\n00:00:00,000 --> 00:00:00,200\nSynthetic caf\u00e9\n".encode("utf-16")
+            )
+            compatible_hash = hashlib.sha256(compatible_source.read_bytes()).hexdigest()
+            subtitle_hash = hashlib.sha256(subtitle.read_bytes()).hexdigest()
         original_env = os.environ.copy()
         cwd = Path.cwd()
         empty_cwd = folder / "empty working folder"
@@ -81,15 +125,19 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
             )
             os.environ["MTF_PACKAGED_SMOKE"] = "1"
             os.chdir(empty_cwd)
-            for kind in ["startup", "operation"] if operation else ["startup"]:
+            console_counts = {}
+            for kind in ["startup", "operation", "compatibility"] if operation else ["startup"]:
                 report = folder / (kind + "-report.json")
                 request = folder / (kind + "-request.json")
                 request.write_text(
                     json.dumps(
                         {
                             "mode": kind,
-                            "source": str(source),
-                            "destination": str(destination),
+                            "source": str(compatible_source if kind == "compatibility" else source),
+                            "destination": str(
+                                compatible_output if kind == "compatibility" else destination
+                            ),
+                            "subtitle": str(subtitle),
                             "report": str(report),
                         }
                     ),
@@ -100,11 +148,18 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
                 )
                 if result.return_code != 0 or result.error_code or not result.safe_to_cleanup:
                     if report.is_file():
-                        print(report.read_text(encoding="utf-8"))
+                        evidence = json.loads(report.read_text(encoding="utf-8"))
+                        print(json.dumps({"mode": kind, "report": evidence}))
                     raise ValueError(
                         "The packaged process did not exit safely within its smoke deadline."
                     )
                 evidence = json.loads(report.read_text(encoding="utf-8"))
+                if evidence.pop("console_policy_verified", False) is not True:
+                    raise ValueError("A real packaged child lacked console suppression.")
+                count = evidence.pop("console_subprocesses", -1)
+                if not isinstance(count, int) or count < (0 if kind == "startup" else 1):
+                    raise ValueError("Packaged console-policy evidence is missing.")
+                console_counts[kind] = count
                 if evidence != {
                     "status": "ok",
                     "gui_event": True,
@@ -129,11 +184,21 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
                 raise ValueError(
                     "Packaged operation publication, source preservation or cleanup failed."
                 )
+            compatible = InspectionService(FFprobeAdapter(ffprobe)).inspect(compatible_output)
+            if (
+                [s.codec for s in compatible.streams] != ["mpeg4", "ac3", "ac3", "subrip"]
+                or hashlib.sha256(compatible_source.read_bytes()).hexdigest() != compatible_hash
+                or hashlib.sha256(subtitle.read_bytes()).hexdigest() != subtitle_hash
+            ):
+                raise ValueError("Packaged AC3/non-UTF-8 subtitle validation failed.")
         return {
             "startup": "passed",
             "operation": "passed" if operation else "not_requested",
+            "compatibility_operation": "passed" if operation else "not_requested",
             "relocated_unicode_path": True,
             "python_on_path": False,
+            "console_policy_verified": True,
+            "console_subprocesses": console_counts,
         }
 
 

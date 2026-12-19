@@ -33,8 +33,10 @@ from mediatrack_forge.domain.planning import (
     StreamReference,
     TrackSelection,
 )
+from mediatrack_forge.domain.subtitle_import import SubtitleImportError
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
 from mediatrack_forge.infrastructure.planning_paths import destination_path
+from mediatrack_forge.infrastructure.srt import read_srt
 from mediatrack_forge.infrastructure.tool_checks import ToolReport, check_operation, check_tools
 from mediatrack_forge.ui.worker import Worker, WorkerReply
 
@@ -106,14 +108,27 @@ class DesktopBackend:
         return ""
 
     def import_subtitles(
-        self, paths: tuple[str, ...]
+        self,
+        paths: tuple[str, ...],
+        encodings: tuple[str | None, ...] = (),
+        hashes: tuple[str | None, ...] = (),
     ) -> tuple[tuple[MediaAsset, ExternalTrack], ...]:
-        return tuple(
-            ExternalSubtitleService(self.inspector).import_srt(
-                path, timeout_seconds=self.configuration.probe_timeout_seconds
-            )
-            for path in paths
-        )
+        imported = []
+        for index, path in enumerate(paths):
+            try:
+                if hashes and hashes[index] is not None:
+                    read_srt(Path(path), encodings[index], expected_sha256=hashes[index])
+                imported.append(
+                    ExternalSubtitleService(self.inspector).import_srt(
+                        path,
+                        timeout_seconds=self.configuration.probe_timeout_seconds,
+                        encoding=encodings[index] if encodings else None,
+                    )
+                )
+            except SubtitleImportError as error:
+                error.file_index = index
+                raise
+        return tuple(imported)
 
     def plan(
         self,
@@ -194,6 +209,14 @@ class DesktopController:
         self.tools_required = False
         self.tools_ready = False
         self.startup_error_pending = False
+        self.encoding_request: int | None = None
+        self._subtitle_paths: tuple[str, ...] = ()
+        self._subtitle_encodings: tuple[str | None, ...] = ()
+        self.subtitle_preview = ""
+        self._encoding_replacement: StreamReference | None = None
+        self._subtitle_hashes: tuple[str | None, ...] = ()
+        self._preview_encoding: str | None = None
+        self._preview_hash: str | None = None
         self._authorization: tuple[int, EditingIntent, OperationPlan, frozenset[str]] | None = None
 
     def invalidate(self) -> None:
@@ -245,7 +268,73 @@ class DesktopController:
         if not self.intent.sources:
             raise ValueError("Open primary media before adding SRT files.")
         self.invalidate()
+        self._subtitle_paths = paths
+        self._subtitle_encodings = (None,) * len(paths)
+        self._subtitle_hashes = (None,) * len(paths)
+        self.encoding_request = None
+        self._encoding_replacement = None
         self._start("subtitles", lambda: self.backend.import_subtitles(paths))
+
+    def change_external_encoding(self, reference: StreamReference) -> None:
+        self._editable()
+        if not any(t.source == reference.source for t in self.intent.external_tracks):
+            raise ValueError("Select an imported SRT track.")
+        self.invalidate()
+        self._encoding_replacement = reference
+        self._subtitle_paths = (str(reference.source.path),)
+        self._subtitle_encodings = (None,)
+        self._subtitle_hashes = (None,)
+        self.encoding_request = 0
+
+    def preview_encoding(self, encoding: str) -> None:
+        self._editable()
+        index = self.encoding_request
+        if index is None:
+            raise ValueError("No subtitle encoding decision is pending.")
+        self.subtitle_preview = ""
+        path = self._subtitle_paths[index]
+        self._preview_encoding = encoding
+        self._preview_hash = None
+
+        def preview() -> tuple[str, str]:
+            document = read_srt(Path(path), encoding)
+            return (
+                "\n\n".join(cue.text for cue in document.cues[:8])[:1200],
+                document.source_sha256,
+            )
+
+        self._start("subtitle_preview", preview)
+
+    def retry_encoding(self, encoding: str) -> None:
+        self._editable()
+        index = self.encoding_request
+        if index is None:
+            raise ValueError("No subtitle encoding decision is pending.")
+        if self._preview_hash is None or self._preview_encoding != encoding:
+            raise ValueError("Preview the selected encoding before importing.")
+        choices = list(self._subtitle_encodings)
+        choices[index] = encoding
+        self._subtitle_encodings = tuple(choices)
+        hashes = list(self._subtitle_hashes)
+        hashes[index] = self._preview_hash
+        self._subtitle_hashes = tuple(hashes)
+        self.encoding_request = None
+        self.invalidate()
+        self._start(
+            "subtitles",
+            lambda: self.backend.import_subtitles(
+                self._subtitle_paths, self._subtitle_encodings, self._subtitle_hashes
+            ),
+        )
+
+    def cancel_encoding(self) -> None:
+        self._editable()
+        self.encoding_request = None
+        self._subtitle_paths = ()
+        self._subtitle_encodings = ()
+        self._encoding_replacement = None
+        self.error = None
+        self.status = "Subtitle import cancelled; existing tracks and edits were preserved."
 
     def check_destination(self, extension: str) -> None:
         self._editable()
@@ -513,6 +602,8 @@ class DesktopController:
         if self.closed or reply.generation != self.generation:
             return
         if reply.error is not None:
+            if reply.kind == "subtitles" and reply.error_code == "SRT_ENCODING_REQUIRED":
+                self.encoding_request = reply.error_index
             if reply.kind == "tools":
                 self.startup_error_pending = True
             self._authorization = None
@@ -533,6 +624,8 @@ class DesktopController:
             self.backend.inspector = InspectionService(FFprobeAdapter(report.ffprobe))
             self.tools_ready = True
             self.status = "Media tools verified locally. Open media to begin."
+        elif reply.kind == "subtitle_preview":
+            self.subtitle_preview, self._preview_hash = cast(tuple[str, str], reply.value)
         elif reply.kind == "inspect":
             self.inspection_revision += 1
             asset = cast(MediaAsset, reply.value)
@@ -562,6 +655,26 @@ class DesktopController:
                 )
         elif reply.kind == "subtitles":
             imported = cast(tuple[tuple[MediaAsset, ExternalTrack], ...], reply.value)
+            if self._encoding_replacement is not None:
+                reference, self._encoding_replacement = self._encoding_replacement, None
+                if len(imported) != 1 or imported[0][0].source != reference.source:
+                    self.error = "SRT_SOURCE_CHANGED: Import the changed source again."
+                    self.status = self.error
+                    return
+                metadata = next(
+                    t.metadata for t in self.intent.external_tracks if t.source == reference.source
+                )
+                self.intent = replace(
+                    self.intent,
+                    external_tracks=tuple(
+                        replace(imported[0][1], metadata=metadata)
+                        if t.source == reference.source
+                        else t
+                        for t in self.intent.external_tracks
+                    ),
+                )
+                self.status = "Subtitle encoding updated. Review the operation again."
+                return
             known = {a.source for a in self.intent.sources}
             unique = []
             for asset, track in imported:
