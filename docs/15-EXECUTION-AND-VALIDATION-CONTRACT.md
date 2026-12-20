@@ -1,8 +1,72 @@
 # Confirmed remux execution and validation - PR-04
 
-**Local Block A.** Managed failures carry bounded diagnostics. Independent checks and timing limits remain unchanged. Recovery remains planned in the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**Local Blocks A and B.** Managed failures carry bounded diagnostics. See the
+[qualification matrix](21-EXECUTION-RECOVERY-AND-ICON.md) and [remux v4](14-OPERATION-PLAN-CONTRACT.md).
+Reinspect and rebuild before staging and before the exclusive link. Reject stale
+or forged policy, evidence, recovery arguments or confirmation. No automatic retry.
 
-**Current extension:** remux v3 binds external SRT encoding and original/normalized
+For recovery only, probe both original AVI and private MKV without generation.
+Consume compact packet and decoded frame records with the existing scan timeout
+(default 300 seconds per file), 1 GiB cumulative stdout per file, 4096 bytes per
+record, 64 KiB stderr and at most eight pending video packets. Reject probe errors,
+overflow, bad flags, incomplete coverage or cancellation. Compare ordered SHA-256
+packet-digest sequences per explicit mapping. Join decoded pictures to packets by
+position within each file, then compare display-order packet ordinals and picture
+types across files. Require one picture per nonempty packet. The decoded count
+plus independently verified empty slots must equal the integer slot count.
+
+For rate R and tick T, convert absolute slot k to the nearest integer to
+k / (R × T), rounding positive ties upward. Require integral source steps and
+a destination tick no coarser than a frame. Check declared packet duration
+separately. Never sum rounded durations. For example, 30 fps in millisecond
+ticks gives 33 ms durations with 33 and 34 ms steps. Decode starts at slot
+zero and presentation at slot one. Require every available source PTS,
+including at least two reordered B anchors, to corroborate that origin.
+Require all output PTS, all DTS, the final slot and elapsed coverage on their
+respective grids. This establishes zero common clock translation. Historical
+missing PTS cannot be observed directly. Keep the existing duration, metadata,
+chapter, cue and staging checks.
+
+**Empty slots.** An isolated two-step source DTS advance is provisional.
+Require a preceding and a subsequent original B anchor for each gap. Advance
+the decode and presentation counters independently past the same empty slot.
+Reject consecutive holes, unanchored boundaries and ambiguous ordering.
+Only a discontinuity triggers the read-only AVI adapter. Require one classic
+RIFF AVI with one flat movi list, a bounded idx1 table using movi-relative
+offsets, selected compressed video chunks and indexed audio chunks. Verify
+the ordered index positions and sizes of every nonempty video packet against
+the full probe. Require every gap to match a zero-length video entry with no
+flags and a physical zero-length chunk. Check both neighboring video headers,
+walk intervening physical chunks and allow only verified JUNK padding between
+indexed regions. Reject conflicting offsets, unsupported structures, truncation,
+unexplained discontinuities and missing or extra payload. Require the same
+time gaps in MKV. No new picture or compressed packet may fill an empty slot.
+
+Index inspection shares the source scan deadline. Bound the table to 16 MiB,
+read at most 64 KiB per block, permit at most 64 isolated holes and 1024
+header reads. These limits bound memory, disjoint reads and work on malformed
+or remote inputs. Poll cancellation and the deadline between reads. An OS read
+already in progress can delay cancellation. The normal case still uses one
+complete scan of each file, with no second full pass over the source.
+
+**AC3.** Derive each mapped track's absolute presentation time from its origin
+plus cumulative decoded samples divided by its sample rate. Convert the sum
+once to that track's tick. Verify coincident PTS and DTS, packet duration,
+1536 samples per decoded frame, unchanged channel count and consistent
+positive layout evidence on every frame, including agreement with any header
+layout. Require one decoded frame per ordinary packet. At 48 kHz this is 32 ms,
+one tick at 4/125, 1792 ticks at 1/56000 or 512 ticks at 1/16000.
+Require a zero audio origin except for the following measured layout.
+
+Only a first byte-clock packet at zero matching the size and SHA-256 of exactly
+190399 zero bytes may lack a decoded frame. Require the same packet at zero in
+MKV. The next packet and first frame must start at source tick 190399.
+Every following AC3 packet size must match its duration in byte ticks. On the
+verified 1/56000 source the origin rounds to 3400 ms. Compare decoded elapsed time
+separately from this origin. Never count the prefix as a decoded frame, trim it,
+shift other tracks or use cues to estimate an offset.
+
+**Retained extension.** Remux v3 binds external SRT encoding and original/normalized
 content hashes. Trusted regeneration decodes and hashes original sources; owned staging
 adds verified UTF-8 input companions through `OwnedStage.add_input`. Output subtitle
 cue text/count/timing is independently compared with originals. Complete subtitle scans

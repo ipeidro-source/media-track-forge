@@ -1,6 +1,6 @@
 # Codec and external SRT compatibility
 
-**2026-12-19 · Acceptance.** The owner confirmed additional SRT encoding interpretation. #18–#20 are complete. This does not qualify AVI recovery with external SRT. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-20 · Acceptance.** The owner confirmed additional SRT encoding interpretation. #18–#20 are complete. The owner also confirmed external SRT playback and synchronization during generalized AVI recovery. See [the acceptance cases](18-UX-VALIDATION.md).
 
 This contract implements the approved scope of [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17),
 [COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18),
@@ -56,6 +56,16 @@ existing cue parsing preserves multiline content, punctuation, ordering and timi
 Reject decoded NUL, C0 controls except tab/newline, and C1/DEL controls. UTF-16's
 encoded zero bytes are not decoded NUL. Output/extraction SRT validation remains
 strict UTF-8; external encoding support never relaxes generated-output checks.
+
+**Recovery clock in remux v4.** Missing initial video PTS can defeat the ordinary
+three-packet comparison. For qualified recovery only, [full matched A/V evidence](15-EXECUTION-AND-VALIDATION-CONTRACT.md)
+establishes zero translation independently of cue content. Reject missing proof.
+Apply the same text, order, count and ±2 ms cue checks, original and normalized
+hash checks and private UTF-8 staging. The ordinary clock algorithm stays unchanged.
+The qualified cases include 25 fps XviD with two 48 kHz multichannel AC3
+streams and 30 fps XviD with one 48 kHz stereo AC3 stream. The latter includes
+a verified empty video slot. A cue crossing that slot stays on the original
+clock. Profile limits and evidence requirements are in [document 21](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 ExternalTrack v3 adds effective `encoding`, original `source_sha256` and
 `normalized_sha256`. Original resolved path, size/mtime, actual probed SubRip/SRT

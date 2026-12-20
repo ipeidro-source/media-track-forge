@@ -2,7 +2,7 @@
 
 Reviewed 2026-12-19 at [b1a976b](https://github.com/ipeidro-source/media-track-forge/commit/b1a976b9bebd4c2b9e5fdcbd83e79bbaffcdbd5c). PRs #22, #24, #31 and #16 are merged. [Main CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50473334261) passed. [v0.1.0](https://github.com/ipeidro-source/media-track-forge/releases/tag/v0.1.0) is published as a Windows pre-release at eb7632e. Consumer Windows 10/11 acceptance remains pending.
 
-Remux v3 is implemented. #18, #19, #20 and #23 are closed. The owner confirmed additional SRT encoding interpretation and a direct FFmpeg AVI recovery without SRT. In-app recovery with external subtitles remains pending.
+The merged remux baseline uses v3. #18, #19, #20 and #23 are closed. The owner confirmed additional SRT encoding interpretation and accepted the first AVI on the earlier local Block B implementation. See the [UX record](18-UX-VALIDATION.md) for the remaining acceptance boundary.
 
 The original UNC subtitle investigation identified a source full-packet count timeout,
 not staged-output failure or JSON corruption. Owner read-only evidence: 30-second scan
@@ -38,10 +38,25 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 **Block A under review.** [#28](https://github.com/ipeidro-source/media-track-forge/issues/28)
 adds private FFmpeg failure reports for remux and extraction in
 [Draft PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33).
-Hosted CI and owner acceptance remain pending. The published v0.1.0 pre-release does
-not include this work. AVI recovery and icon integration remain planned.
+[Hosted Block A CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50477662059)
+passed at 1ce0b759. The owner reproduced the original missing-timestamp failure in the desktop app.
 
-Local Windows x64 verification on Python 3.12.2 passed 496 unit and CI policy
+**Block B functionally accepted by the owner.** [#27](https://github.com/ipeidro-source/media-track-forge/issues/27)
+adds Review sampling, remux v4 and independent packet and timing checks for a narrow
+XviD AVI profile. The generalized implementation uses rational clocks and checks
+indexed empty video slots. The second owner AVI passed both local desktop backend
+runs with stereo AC3, with and without a synthetic UTF-16 SRT. The source hash
+matched after independent validation and exclusive temporary local publication.
+The owner confirmed subtitle integration, playback and synchronization,
+including playback around the empty slot. Review detected the risk on a
+third independent AVI and recovery succeeded. The first AVI passed before
+generalization and is unavailable for another run. Dual-AC3 synthetic
+regressions passed on the generalized code. See [owner evidence](18-UX-VALIDATION.md).
+Keep #27 open and PR #33 in draft for technical review and verification of
+the hosted matrix on the new head.
+Block C remains planned. The published v0.1.0 pre-release includes neither A nor B.
+
+Initial Block A Windows x64 verification on Python 3.12.2 passed 496 unit and CI policy
 tests, 126 real-media integration tests and 22 native GUI scenarios. See the
 [test strategy](07-QUALITY-AND-TESTING.md) for the invalid-input fixture and
 clipboard test boundary. Local review builds passed startup and two real media

@@ -46,6 +46,7 @@ Extraction has its own narrower matrix: selected H.264/HEVC, AAC, MP3 and SRT wo
 
 - No audio/video transcoding, arbitrary codec passthrough, general external audio/video imports, batch processing or subtitle synchronization.
 - Trusted Windows mapped-drive and UNC inputs are supported read-only; outputs must use supported local volumes. Network output is not implemented.
+- In local development, [Review](docs/21-EXECUTION-RECOVERY-AND-ICON.md) samples XviD AVI video before MKV remux. Tests cover 25 fps with dual multichannel AC3 and 30 fps with stereo AC3. Review reports missing timestamps separately from recovery eligibility. Generation requires confirmation and independent validation. This is absent from the published v0.1.0 pre-release.
 - Some legacy AVI timestamp layouts and complex duration/timing cases remain unsupported. See [#27](https://github.com/ipeidro-source/media-track-forge/issues/27), [#25](https://github.com/ipeidro-source/media-track-forge/issues/25) and [#26](https://github.com/ipeidro-source/media-track-forge/issues/26). Unsupported or unverified output fails safely.
 
 ## Development

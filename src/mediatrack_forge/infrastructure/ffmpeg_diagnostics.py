@@ -153,4 +153,12 @@ def diagnose_failure(
         indices.pop() if len(indices) == 1 else None,
         excerpt,
         truncated,
+        unknown_timestamp_write=(
+            cause == Category.MISSING_TIMESTAMPS
+            and strongest == 3
+            and all(
+                category in (Category.MISSING_TIMESTAMPS, Category.OUTPUT_WRITE_ERROR)
+                for _, category, _, _ in evidence
+            )
+        ),
     )

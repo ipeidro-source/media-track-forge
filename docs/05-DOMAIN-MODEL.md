@@ -1,6 +1,6 @@
 # 05 — Domain Model
 
-**Local Block A.** Execution failures can carry immutable technical details. The per-input remux v4 timestamp policy remains planned. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**Local Blocks A and B.** Execution failures can carry immutable technical details. Remux v4 carries one immutable TimestampPolicy per primary input. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 ## Implemented PR-02 inspection entities
 
@@ -112,7 +112,7 @@ version and stream index, reconstructed excerpt and truncation flag. An index is
 the number FFmpeg reported. It does not identify a source track or media kind.
 The primary `ExecutionDiagnostic` remains `FFMPEG_FAILED`. Cleanup evidence is
 independent. Raw captures, arguments and execution diagnostics never enter a plan
-revision. Inspection, remux v3 and extraction schemas are unchanged.
+revision. Block A left inspection, remux v3 and extraction schemas unchanged.
 
 ## Implemented PR-05 values
 
@@ -140,5 +140,14 @@ not replace backend execution states or publication authority. Document 17 defin
 the GUI behavior and bounded worker ownership.
 
 ## Codec and external SRT contract extension
+
+The v4 policy binds the original MediaSource, selected video index, preserve or
+generate_missing_pts, decision reason, sampling outcome, observed missing PTS,
+declared video slots and canonical evidence digest. VideoClock stores a rational
+rate and source tick. A slot can elapse without a picture only when independent
+AVI evidence accounts for it. Private timing evidence leaves inspection v1 intact.
+A late selection is an immutable StreamReference in editing intent. Only the matching
+session failure and renewed source evidence can activate it. The [v4 contract](14-OPERATION-PLAN-CONTRACT.md)
+defines the serialized fields. Extraction has no policy and retains its prior fingerprint.
 
 Remux plan v3 adds ExternalTrack encoding, original SHA-256 and normalized SHA-256. Original MediaSource and genuine stream index remain authoritative. Inspection and extraction schemas are unchanged. ADR-048 and document 20 define canonical revision and normalization semantics.

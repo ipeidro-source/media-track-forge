@@ -1,5 +1,32 @@
 # 10 — Risks, Technical Debt, and Open Questions
 
+**Local #27 assumptions.** ADR-052 specifies values and scope, leaving field names
+and qualification thresholds open. [Document 14](14-OPERATION-PLAN-CONTRACT.md)
+defines the local names. Use [measured clock relationships](21-EXECUTION-RECOVERY-AND-ICON.md)
+and verify each selected stream independently.
+The initial window and a later seek can miss defects. A whole-input Review scan
+would impose unbounded latency on remote inputs. Full validation instead runs
+before publication, so long or slow inputs can exceed scan limits and fail safely.
+Original missing PTS cannot be recovered as historical facts. The proof checks
+the unique constant-cadence timeline supported by decoded display order and
+available anchors. Packed pictures, variable clocks, other frame rates and
+unproven offsets need their own evidence. Keep #25 and #26 independent.
+
+An AVI header count can include empty time slots. Trusting that difference
+alone could hide loss. Counting decoded frames alone could collapse a real
+pause. Require corroboration from a classic AVI index, the physical gap and
+surrounding media, original anchors and the output clock. Unsupported index
+forms fail closed if a gap needs proof. Remote reads can outlast cancellation
+until the OS returns control. The original owner file is unavailable for another
+run after the generalization. Keep its earlier acceptance separate.
+
+The measured byte-clock prefix contains only zeros and yields no decoded frame.
+Its authoring intent and player treatment are unknown. Retain the packet and
+its measured timing exactly within MKV clock resolution. Dropping it, generating
+silence or moving the first decoded frame would change the observed timeline.
+Other prefix lengths, content or decode behavior remain unqualified. A successful
+structural review cannot guarantee the complete scan or playback will succeed.
+
 **2026-12-19 · Planning update.** Publication policy is resolved by ADR-050. Outstanding risks include benign missing PTS, late defects outside the sample, privacy leakage, mux clock ambiguity (#26) and late subtitles (#25). Keep NAS writing separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 ## Interpreting process errors (ADR-051)

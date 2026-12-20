@@ -128,6 +128,19 @@ class DesktopWindow:
         self.execute_button = self._button(
             navigation, "Execute operation", self.execute, editable=False, width=230
         )
+        self.return_button = self._button(
+            navigation, "Return to Review", self.return_to_review, editable=False
+        )
+        self.generate_button = self._button(
+            navigation,
+            "Generate missing timestamps",
+            self.select_recovery,
+            editable=False,
+            width=230,
+        )
+        self.cancel_review_button = self._button(
+            navigation, "Cancel inspection", self.cancel, editable=False
+        )
         self.restart_button = self._button(
             navigation, "Start over", self.start_over, editable=False
         )
@@ -1008,6 +1021,17 @@ class DesktopWindow:
         self.controller.accept_and_execute()
         self._refresh()
 
+    def return_to_review(self) -> None:
+        """Start a fresh worker review without replaying the failed operation."""
+        self.controller.return_to_review()
+        self.wizard.revisit()
+        self._refresh()
+
+    def select_recovery(self) -> None:
+        """Regenerate the plan and leave confirmation to the user."""
+        self.controller.select_recovery()
+        self._refresh()
+
     def start_over(self) -> None:
         self.controller.start_over()
         self.wizard.reset(safe=True)
@@ -1106,6 +1130,9 @@ class DesktopWindow:
             self.remux_button,
             self.extract_button,
             self.execute_button,
+            self.return_button,
+            self.generate_button,
+            self.cancel_review_button,
             self.restart_button,
             self.close_button,
         ):
@@ -1131,8 +1158,15 @@ class DesktopWindow:
                 "normal" if self._supported_selected() and not blocked else "disabled",
             )
         elif step == Step.REVIEW:
-            self.execute_button.pack(side="right", padx=4, pady=5)
+            if self.controller.review_cancellation is not None:
+                self.cancel_review_button.pack(side="right", padx=4, pady=5)
+            elif self.controller.recovery_offer is not None:
+                self.generate_button.pack(side="right", padx=4, pady=5)
+            else:
+                self.execute_button.pack(side="right", padx=4, pady=5)
         elif self.controller.result is not None or self.controller.recovery_required:
+            if self.controller.can_return and not blocked:
+                self.return_button.pack(side="left", padx=4, pady=5)
             for button in (self.restart_button, self.close_button):
                 button.pack(side="right", padx=4, pady=5)
                 self._state(

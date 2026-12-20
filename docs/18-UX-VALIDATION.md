@@ -1,6 +1,17 @@
 # 18 — Interactive UX Validation
 
-**2026-12-19 · Planning update.** Owner confirmed additional SRT encoding interpretation. Original AVI plus external subtitles, actionable failure display/copy and native Windows icon appearance remain manual checks. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-20 · Owner acceptance for #27.** The owner accepted Block B after
+three independent real-world AVI cases. The evidence applies to the checks
+and implementation stages below.
+
+| Case | Owner observation | Verification boundary |
+| --- | --- | --- |
+| First AVI, earlier implementation | Review and recovery passed with and without subtitles. Playback, seeking, both AC3 tracks and synchronization passed. | The owner replaced the AVI with the recovered MKV. The original was unavailable for a generalized rerun. Synthetic dual-AC3 regressions passed on the generalized code. |
+| Second AVI, generalized implementation | All manual checks passed, including subtitle integration, playback, synchronization and playback around the verified empty video slot. | Separate desktop backend runs passed with and without synthetic UTF-16 SRT, including a cue spanning the gap. |
+| Third AVI, generalized implementation | Review detected the missing-timestamp risk and recovery completed successfully. | Evidence is limited to the reported detection and recovery. No additional codec or timing profile is inferred. |
+
+This acceptance covers the AVI recovery workflow in [the implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+Technical review, hosted CI and unrelated UX scenarios have separate gates.
 
 **State:** the owner performed an interactive Windows usability audit of the PR-06
 GUI, supplied as the PR-08 implementation request. Findings below are owner-reported;
@@ -13,7 +24,7 @@ they do not establish complete UX-01–UX-10 acceptance or exact source-file dia
 | UX-03 | Audio track inclusion and removal | Acceptance pending |
 | UX-04 | Language, metadata and track order | Acceptance pending |
 | UX-05 | External SRT integration | Acceptance pending |
-| UX-06 | AVI → MKV stream copy | Original scenario unverified |
+| UX-06 | AVI → MKV stream copy | Owner accepted Block B. See the three cases above. |
 | UX-07 | Exact stream extraction | Acceptance pending |
 | UX-08 | Error handling and recovery | Acceptance pending |
 | UX-09 | Progress and safe cancellation | Acceptance pending |
@@ -32,12 +43,10 @@ they do not establish complete UX-01–UX-10 acceptance or exact source-file dia
 | Progress | UX-09 | Stale/duplicated results, terminal indeterminate label, raw seconds, animation and cancel reflow | P2 | Stable phase/progress/terminal presentation | Implemented on PR-08 branch; repeat-run/cancellation tests |
 | Cancellation | UX-09 | Owner reports successful cancellation during the audit | — | Preserve safe termination and cleanup behavior | Owner observation; full scenario acceptance not asserted |
 
-The scenario table records formal acceptance separately: the supplied audit does
-not provide individually completed acceptance records. Automated PR-08 regressions
-do not turn these findings into owner acceptance. In particular UX-06
-is the original **AVI → MKV stream-copy** scenario, not the subtitle extraction
-investigations; no UX-06 pass is claimed. Keep exact owner-file rechecks separate
-from local synthetic regressions and real SMB transport verification.
+The earlier PR-08 audit covered subtitle extraction findings. The subsequent
+Block B owner checks above establish UX-06 acceptance for AVI recovery.
+Keep exact owner-file rechecks separate from local synthetic regressions and
+real SMB transport verification.
 
 **D24 verification:** real synthetic media and SRT on mapped and UNC trusted SMB shares, identity, account/session, read-only inputs, local-only output, failures and disconnections. Simulated CI coverage does not prove SMB operation.
 

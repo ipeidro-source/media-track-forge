@@ -30,6 +30,12 @@ class WizardState:
             raise ValueError("Configure the operation before reviewing it.")
         self.step = Step.REVIEW
 
+    def revisit(self) -> None:
+        """Reopen Review after the controller verifies terminal failure and cleanup."""
+        if self.step != Step.EXECUTION:
+            raise ValueError("Return from Execution only.")
+        self.step = Step.REVIEW
+
     def executing(self) -> None:
         self.step = Step.EXECUTION
 

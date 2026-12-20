@@ -14,11 +14,13 @@ from typing import Any
 
 import pytest
 
-from mediatrack_forge.application.control import ExecutionControl
+from mediatrack_forge.application.control import CancellationToken, ExecutionControl
 from mediatrack_forge.application.inspection import InvalidInputError, snapshot_source
 from mediatrack_forge.domain.execution import ExecutionRequest, ExecutionResult
 from mediatrack_forge.domain.media import MediaAsset
-from mediatrack_forge.domain.planning import MetadataIntent, StreamReference
+from mediatrack_forge.domain.planning import MetadataIntent, StreamReference, TimestampPolicy
+from mediatrack_forge.domain.timing import VideoClock
+from mediatrack_forge.infrastructure.ffmpeg_diagnostics import diagnose_failure
 from mediatrack_forge.infrastructure.ffprobe_json import parse_response
 from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.infrastructure.tool_checks import ToolCheckError
@@ -296,6 +298,150 @@ def enter_review(window: DesktopWindow) -> None:
     pump(window)
     assert int(window.wizard.step) == Step.REVIEW
     assert window.controller.plan is not None
+
+
+@pytest.mark.parametrize("scenario", ["early", "late", "cancel", "unassessed", "inconclusive"])
+def test_native_timestamp_review(
+    window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario: str
+) -> None:
+    """Drive the native controls with controlled late evidence and a delayed worker."""
+    controller = window.controller
+    backend = controller.backend
+    assert isinstance(backend, FakeBackend)
+    video, audio = backend.source.streams
+    video = replace(
+        video,
+        codec="mpeg4",
+        duration_seconds=16.0,
+        properties=replace(video.properties, time_base="1/25", average_frame_rate="25/1"),
+    )
+    audio = replace(
+        audio,
+        codec="ac3",
+        properties=replace(
+            audio.properties,
+            time_base="1/56000" if scenario in ("unassessed", "inconclusive") else "4/125",
+            sample_rate_hz=48000,
+            channels=6,
+        ),
+    )
+    backend.source = replace(
+        backend.source, format=replace(backend.source.format, name="avi"), streams=(video, audio)
+    )
+    started = threading.Event()
+    release = threading.Event()
+    calls: list[ExecutionRequest] = []
+
+    def sample(
+        ref: StreamReference,
+        clock: VideoClock,
+        executable: str | None,
+        timeout: float,
+        cancellation: CancellationToken | None,
+        *,
+        late: bool = False,
+        slots: int | None = None,
+    ) -> TimestampPolicy:
+        """Simulate a bounded probe including a stale reply after cancellation."""
+        assert threading.current_thread() != threading.main_thread()
+        started.set()
+        if scenario == "cancel":
+            release.wait(5)
+        if not calls and scenario == "unassessed":
+            return TimestampPolicy(ref.source)
+        if not calls and scenario == "inconclusive":
+            return TimestampPolicy(ref.source, video_index=ref.index, sample="inconclusive")
+        if scenario == "late" and not late:
+            return TimestampPolicy(
+                ref.source,
+                video_index=ref.index,
+                sample="clean",
+                evidence_sha256="b" * 64,
+                video_slots=400,
+            )
+        return TimestampPolicy(
+            ref.source,
+            "generate_missing_pts",
+            "late_selection" if late else "early_detection",
+            ref.index,
+            "qualified",
+            "a" * 64,
+        )
+
+    def fail(request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        """Simulate a verified terminal failure without automatic retry."""
+        calls.append(request)
+        detail = diagnose_failure(b"Can't write packet with unknown timestamp", -22)
+        backend.timestamps.finish(request.plan, detail)
+        return ExecutionResult(
+            "failed", ("planned", "running", "failed"), (), ffmpeg_diagnostic=detail
+        )
+
+    monkeypatch.setattr("mediatrack_forge.application.timestamp_review.sample_video", sample)
+    monkeypatch.setattr(backend, "execute", fail)
+    open_fake(window, monkeypatch)
+    advance_to_operation(window)
+    sub = tmp_path / "captions.srt"
+    sub.write_text("1\n00:00:00,150 --> 00:00:00,600\nExample\n", encoding="utf-8")
+    controller.add_subtitles((str(sub),))
+    pump(window)
+    window.destination.set(str(tmp_path / "out.mkv"))
+    window.review()
+    assert started.wait(3)
+    if scenario == "cancel":
+        assert window.execute_button.cget("state") == "disabled"
+        window.cancel()
+        release.set()
+        pump(window)
+        assert not controller.plan and not controller.confirmed_revision and not calls
+        window.back()
+        release.clear()
+        started.clear()
+        window.review()
+        assert started.wait(3)
+        assert not controller.request_close(True)
+        release.set()
+        pump(window)
+        assert not calls and not controller.plan
+        return
+    pump(window)
+    initial = controller.plan
+    assert initial and not calls and not controller.confirmed_revision
+    intent = controller.intent
+    assert intent.external_tracks
+    if scenario in ("late", "unassessed", "inconclusive"):
+        if scenario == "late":
+            assert "Preserve timestamps" in window.review_text.get("1.0", "end")
+            assert "Later errors remain possible" in window.technical_text.get("1.0", "end")
+        elif scenario == "unassessed":
+            assert "Not applicable" in window.technical_text.get("1.0", "end")
+        else:
+            assert "Inconclusive inspection" in window.technical_text.get("1.0", "end")
+        assert not initial.recovering
+        window.execute()
+        pump(window)
+        assert len(calls) == 1 and controller.can_return and window.return_button.winfo_ismapped()
+        window.return_button.invoke()
+        pump(window)
+        assert controller.intent == intent and window.generate_button.winfo_ismapped()
+        assert not controller.can_authorize and not controller.confirmed_revision
+        window.generate_button.invoke()
+        pump(window)
+        assert controller.plan and controller.plan.revision != initial.revision
+        assert replace(controller.intent, timestamp_selection=None) == intent
+        assert len(calls) == 1
+    assert controller.plan and "TIMESTAMP_RECOVERY_REQUESTED" in controller.plan.pending_warnings
+    assert "-fflags +genpts" in window.review_text.get("1.0", "end")
+    assert not controller.confirmed_revision and "Accept warnings" in window.execute_button.cget(
+        "text"
+    )
+    window.execute()
+    pump(window)
+    assert len(calls) == (2 if scenario in ("late", "unassessed", "inconclusive") else 1)
+    assert calls[-1].plan.recovering and calls[-1].confirmed_revision == calls[-1].plan.revision
+    assert not controller.can_return
+    window.start_over()
+    assert not controller.plan and not controller.intent.timestamp_selection
 
 
 def test_native_window_track_identity_metadata_review_and_cancel(

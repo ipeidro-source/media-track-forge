@@ -13,6 +13,7 @@ import pytest
 from mediatrack_forge.application.execution import RemuxExecutionService
 from mediatrack_forge.application.inspection import InspectionService
 from mediatrack_forge.application.planning import OperationPlanningService
+from mediatrack_forge.application.timestamp_review import TimestampReview
 from mediatrack_forge.domain.execution import ExecutionRequest, ProcessConfiguration, ProcessOutcome
 from mediatrack_forge.domain.media import MediaAsset
 from mediatrack_forge.domain.planning import OutputProfile, StreamReference, TrackSelection
@@ -151,7 +152,9 @@ def confirmed(
     )
     output = OutputProfile(destination.suffix[1:], str(destination))
     planner = OperationPlanningService()
-    reviewed = planner.plan((source,), selections, output)
+    config = ProcessConfiguration(tools[0], tools[1], 20, 10)
+    timing = TimestampReview()
+    reviewed = timing.review(planner.plan((source,), selections, output), config)
     accepted = planner.plan(
         (source,),
         selections,
@@ -159,11 +162,13 @@ def confirmed(
         acknowledged_warnings=frozenset(reviewed.pending_warnings),
         acknowledged_revision=reviewed.revision,
     )
+    accepted = timing.review(accepted, config)
+    assert not accepted.recovering and "-fflags" not in (accepted.arguments or ())
     return ExecutionRequest(
         accepted,
         reviewed.revision,
         reviewed.revision,
-        ProcessConfiguration(tools[0], tools[1], 20, 10),
+        config,
     )
 
 

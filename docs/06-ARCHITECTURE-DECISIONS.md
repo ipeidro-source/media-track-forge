@@ -499,13 +499,29 @@ acceptance remain separate owner decisions. See document 19 for the full contrac
 
 Preserve stable failure codes and expose only structured, sanitized, bounded details for display and explicit copy. Raw vendor logs risk leaking private data. Classification failure must preserve cancellation, cleanup and safe publication semantics.
 
-### ADR-052 — Review-first AVI recovery and remux v4 (v4 accepted, detection criteria pending qualification)
+### ADR-052 — Review-first AVI recovery and remux v4 (accepted)
 
 Sample eligible AVI video in Review to avoid routine full network reads. Require visible, revision-bound input recovery for a qualified early defect. A later matching failure requires explicit selection and renewed review. Blanket flags and silent retries bypass informed confirmation. Sampling cannot establish whole-file integrity.
+
+The approved correction separates observed timestamp risk from eligibility.
+Bind integer slot count, packet identities, decoded picture relationships and
+original anchors to the decision. A fixed sequence of missing timestamps would
+exclude variable runs of reference pictures. Keep inspection bounded and use
+the [qualification rules](21-EXECUTION-RECOVERY-AND-ICON.md). A safely failed
+preserve job can return to Review even if its first sample was inconclusive.
+The failure itself grants no authority to generate timestamps.
 
 ### ADR-053 — Independent timing evidence (accepted)
 
 Require independent payload, elapsed duration, relative synchronization and cue evidence before publication. Successful muxing alone cannot prove timing. Preserve existing tolerances and reject unverifiable output.
+
+Use absolute rational instants derived from the source grid and decoded audio
+sample counts. Repeated rounding of individual frame intervals accumulates drift.
+Keep AVI parsing outside the timing model. A provisional hole needs agreement
+between the original index, physical chunks, independently measured packet
+positions and anchored display order. Preserve the time of each proven empty
+slot without adding a picture. Reject ambiguous gaps. The [validation contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md)
+sets bounds and the evidence required before exclusive publication.
 
 ### ADR-054 — Windows application icon (accepted)
 

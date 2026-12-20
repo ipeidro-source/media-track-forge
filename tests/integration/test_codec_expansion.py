@@ -10,6 +10,7 @@ from mediatrack_forge.application.execution import RemuxExecutionService
 from mediatrack_forge.application.external_subtitles import ExternalSubtitleService
 from mediatrack_forge.application.inspection import InspectionService
 from mediatrack_forge.application.planning import OperationPlanningService
+from mediatrack_forge.application.timestamp_review import TimestampReview
 from mediatrack_forge.domain.execution import ExecutionRequest, ProcessConfiguration, ProgressEvent
 from mediatrack_forge.domain.planning import (
     MetadataIntent,
@@ -83,8 +84,11 @@ def copy_case(
         selections.append(TrackSelection(StreamReference(asset.source, track.stream_index or 0)))
     originals = {a.source.path: hashlib.sha256(a.source.path.read_bytes()).digest() for a in assets}
     planner = OperationPlanningService()
+    timing = TimestampReview()
+    config = ProcessConfiguration(ffmpeg=tools[0], ffprobe=tools[1])
     output = OutputProfile("mkv", str(destination))
     plan = planner.plan(tuple(assets), tuple(selections), output, external_tracks=tuple(tracks))
+    plan = timing.review(plan, config)
     assert plan.intrinsically_valid, plan.issues
     plan = planner.plan(
         tuple(assets),
@@ -94,7 +98,8 @@ def copy_case(
         acknowledged_warnings=frozenset(plan.pending_warnings),
         acknowledged_revision=plan.revision,
     )
-    assert plan.arguments
+    plan = timing.review(plan, config)
+    assert plan.arguments and "-fflags" not in plan.arguments
     assert [plan.arguments[i + 1] for i, a in enumerate(plan.arguments) if a == "-map"] == [
         f"{s.input_index}:{s.reference.index}" for s in plan.included
     ]
@@ -103,7 +108,7 @@ def copy_case(
             plan,
             plan.revision,
             plan.revision,
-            ProcessConfiguration(ffmpeg=tools[0], ffprobe=tools[1]),
+            config,
         )
     )
     assert result.published and result.cleanup_complete, (result.diagnostics, result.validation)
@@ -132,6 +137,7 @@ def copy_case(
         OutputProfile("mkv", str(cancelled_path)),
         external_tracks=tuple(tracks),
     )
+    cancelled_plan = timing.review(cancelled_plan, config)
     cancelled_plan = planner.plan(
         tuple(assets),
         tuple(selections),
@@ -140,6 +146,7 @@ def copy_case(
         acknowledged_warnings=frozenset(cancelled_plan.pending_warnings),
         acknowledged_revision=cancelled_plan.revision,
     )
+    cancelled_plan = timing.review(cancelled_plan, config)
     control = ExecutionControl()
 
     def cancel(event: ProgressEvent) -> None:
@@ -152,7 +159,7 @@ def copy_case(
             cancelled_plan,
             cancelled_plan.revision,
             cancelled_plan.revision,
-            ProcessConfiguration(ffmpeg=tools[0], ffprobe=tools[1]),
+            config,
         ),
         control=control,
     )

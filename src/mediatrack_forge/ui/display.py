@@ -4,7 +4,7 @@ import math
 
 from mediatrack_forge.domain.extraction import ExtractionPlan
 from mediatrack_forge.domain.metadata import metadata_value
-from mediatrack_forge.domain.planning import OperationPlan
+from mediatrack_forge.domain.planning import OperationPlan, TimestampPolicy
 
 
 def clock_text(seconds: float | None) -> str:
@@ -51,6 +51,33 @@ def codec_text(codec: str | None) -> str:
     return f"{names[codec]} ({codec})" if codec in names else codec or "Unknown"
 
 
+def timing_text(policy: TimestampPolicy) -> str:
+    """Describe the assessment without exposing probe output or suggesting a full scan."""
+    if policy.reason == "early_detection":
+        return "Qualified recovery required. The initial sample shows missing presentation times."
+    if policy.reason == "late_selection":
+        return "Qualified recovery explicitly selected after fresh inspection."
+    if policy.sample == "qualified":
+        return "Qualified recovery required. Select generation to review the timing risk."
+    if policy.missing_pts:
+        if policy.sample == "unsupported":
+            return (
+                "Unsupported profile. Missing video timestamps detected. "
+                "Recovery cannot verify the selected tracks or clocks."
+            )
+        return (
+            "Inconclusive inspection. Missing video timestamps detected. "
+            "The sample cannot establish safe reconstruction."
+        )
+    if policy.sample == "unsupported":
+        return "Unsupported profile. The selected tracks or clocks are outside the AVI profile."
+    if policy.sample == "inconclusive":
+        return "Inconclusive inspection. The sample could not establish a reliable video clock."
+    if policy.sample == "clean":
+        return "No qualifying defect detected in the bounded sample. Later errors remain possible."
+    return "Not applicable. This operation does not use AVI timestamp recovery."
+
+
 def review_summary(plan: OperationPlan) -> str:
     state = (
         "Cannot execute"
@@ -66,6 +93,21 @@ def review_summary(plan: OperationPlan) -> str:
         "Changes",
         "Extract one track" if isinstance(plan, ExtractionPlan) else "Create a new media container",
     ]
+    for policy in plan.timestamp_policies:
+        if policy.reason:
+            label = (
+                "Required after inspection"
+                if policy.reason == "early_detection"
+                else "Selected after failure"
+            )
+            lines.append(
+                f"{label} for {policy.source.path.name}, video {policy.video_index}. "
+                "Generate missing timestamps with -fflags +genpts before this input."
+            )
+        elif policy.sample in ("unsupported", "qualified") or policy.missing_pts:
+            lines.append(timing_text(policy))
+        elif policy.sample == "clean" and plan.intrinsically_valid:
+            lines.append("Preserve timestamps. The initial sample cannot rule out later errors.")
     for stream in plan.included:
         source = stream.source_stream
         language = (

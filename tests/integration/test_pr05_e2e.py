@@ -18,6 +18,7 @@ from mediatrack_forge.application.extraction import (
 )
 from mediatrack_forge.application.inspection import InspectionService
 from mediatrack_forge.application.planning import OperationPlanningService
+from mediatrack_forge.application.timestamp_review import TimestampReview
 from mediatrack_forge.domain.execution import (
     ExecutionFailure,
     ExecutionRequest,
@@ -112,6 +113,9 @@ def test_external_srt_product_e2e(
     output = OutputProfile(container, str(tmp_path / f"output 日本語.{container}"))
     planner = OperationPlanningService()
     plan = planner.plan(tuple(assets), tuple(selections), output, external_tracks=tuple(tracks))
+    timing = TimestampReview()
+    config = ProcessConfiguration(ffmpeg=tools[0], ffprobe=tools[1])
+    plan = timing.review(plan, config)
     assert plan.intrinsically_valid, plan.issues
     if container == "mp4":
         assert "SUBTITLE_FORMATTING_MAY_CHANGE" in plan.pending_warnings
@@ -123,6 +127,8 @@ def test_external_srt_product_e2e(
         acknowledged_warnings=frozenset(plan.pending_warnings),
         acknowledged_revision=plan.revision,
     )
+    plan = timing.review(plan, config)
+    assert plan.arguments and "-fflags" not in plan.arguments
     assert [(s.input_index, s.reference.index) for s in plan.included][-count:] == [
         (n + 1, assets[n + 1].streams[0].index) for n in range(count)
     ]
@@ -133,7 +139,7 @@ def test_external_srt_product_e2e(
             plan,
             plan.revision,
             plan.revision,
-            ProcessConfiguration(ffmpeg=tools[0], ffprobe=tools[1]),
+            config,
         ),
         control=ExecutionControl(listener=events.append),
     )

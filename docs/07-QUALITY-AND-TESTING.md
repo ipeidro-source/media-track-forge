@@ -1,5 +1,30 @@
 # 07 — Quality and Test Strategy
 
+**Local Block B.** `tests/integration/test_avi_recovery.py` generates synthetic XviD
+with zero, one and two B-frames and two different AC3 tracks. Compare the direct
+ordinary failure with the reviewed product path, ordered hashes, elapsed time,
+real cue boundaries, longer subtitles, edited metadata, reversed audio, excluded
+audio, cancellation, corruption, source change, cleanup and concurrent creation.
+The 3 ms skew test must fail the existing ±2 ms bound. Unit tests cover independent
+audio movement, drift, malformed samples and stale or forged decisions.
+The AVI tests reuse immutable bytes per recipe within one process and give
+each case a separate writable copy. The byte-clock recipe rebuilds synthetic
+RIFF stream headers, audio chunks and index with and without a zero prefix.
+An inconclusive first sample is simulated for one real failed mux, followed
+by fresh qualification, selection, confirmation and verified publication.
+Native scenarios use controlled probe and failure evidence, including stale
+worker completion and explicit selection. Keep the existing hosted matrix mandatory.
+See [qualification evidence](21-EXECUTION-RECOVERY-AND-ICON.md).
+
+`tests/integration/test_avi_slots.py` generates one adaptive 30 fps XviD and
+stereo AC3 source per module. It converts the audio clock to byte ticks and
+derives an indexed empty slot after the initial window. For local reuse only,
+`MTF_AVI_REGRESSION_DIR` can point to the investigation pair `clock.avi` and
+`slot.avi`. Both SHA-256 values must match. CI uses the live generator by default.
+Tests cover clean packet coverage, preserved gaps, malformed or inconsistent
+headers and indexes, cancellation, deadline, lost payload and SRT. Arithmetic
+tests on additional rates and clocks establish calculation behavior only.
+
 **2026-12-19 · Planning update.** Require real failure and recovery controls, adversarial timing and privacy tests, native GUI and frozen icon checks. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 Current evidence, acceptance gaps and gate statuses: [document 00](00-CURRENT-STATUS.md). Simulated D24 UNC cases do **not** prove real SMB access; hosted Windows Server 2025 GUI tests do **not** certify Windows 10/11 usability or OS DPI. The human usability protocol is [document 18](18-UX-VALIDATION.md). Any future NAS output implementation requires separate real-SMB safety/failure tests.

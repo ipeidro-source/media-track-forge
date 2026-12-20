@@ -80,6 +80,7 @@ class FFmpegDiagnostic:
     excerpt: str = "No specific cause could be identified safely."
     truncated: bool = False
     stage: Literal["running"] = "running"
+    unknown_timestamp_write: bool = False
 
 
 @dataclass(frozen=True)

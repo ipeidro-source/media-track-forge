@@ -92,6 +92,22 @@ class ExcludedStream:
 
 
 @dataclass(frozen=True)
+class TimestampPolicy:
+    """Material result of reviewing one primary input, without raw packet data."""
+
+    source: MediaSource
+    policy: Literal["preserve", "generate_missing_pts"] = "preserve"
+    reason: Literal["early_detection", "late_selection"] | None = None
+    video_index: int | None = None
+    sample: Literal["not_applicable", "unsupported", "clean", "inconclusive", "qualified"] = (
+        "not_applicable"
+    )
+    evidence_sha256: str | None = None
+    video_slots: int | None = None
+    missing_pts: bool = False
+
+
+@dataclass(frozen=True)
 class OperationPlan:
     sources: tuple[MediaAsset, ...]
     output: OutputProfile
@@ -107,9 +123,16 @@ class OperationPlan:
     acknowledged_warnings: frozenset[str]
     acknowledged_revision: str | None = None
     arguments: tuple[str, ...] | None = None
-    plan_version: int = 3
+    plan_version: int = 4
     confirmation_required: bool = True
     output_format_tags: Tags = ()
+
+    timestamp_policies: tuple[TimestampPolicy, ...] = ()
+
+    @property
+    def recovering(self) -> bool:
+        """Return whether the reviewed remux requires input timestamp generation."""
+        return any(item.policy == "generate_missing_pts" for item in self.timestamp_policies)
 
     def __post_init__(self) -> None:
         # Also keep dataclasses.replace() from retaining a stale proposed command.
@@ -120,6 +143,8 @@ class OperationPlan:
     def revision(self) -> str:
         """Fingerprint all intent, snapshots and diagnostics, excluding review state."""
         content = asdict(self)
+        if self.plan_version == 2 and not self.timestamp_policies:
+            del content["timestamp_policies"]  # Independent extraction schema.
         for key in ("acknowledged_warnings", "acknowledged_revision", "arguments"):
             del content[key]
         encoded = json.dumps(

@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import Literal, cast
 
 from mediatrack_forge.application.inspection import InvalidInputError, snapshot_source
+from mediatrack_forge.application.timestamp_review import candidate, relevant
 from mediatrack_forge.domain.compatibility import codec_action
 from mediatrack_forge.domain.media import MediaAsset, Stream
 from mediatrack_forge.domain.metadata import FORMAT_TAGS, STREAM_TAGS, compatible_tags
@@ -19,6 +20,7 @@ from mediatrack_forge.domain.planning import (
     PlannedStream,
     PreservationDecision,
     StreamReference,
+    TimestampPolicy,
     TrackSelection,
 )
 from mediatrack_forge.domain.subtitle_import import ENCODINGS
@@ -475,10 +477,28 @@ class OperationPlanningService:
             tuple(issues),
             acknowledged_warnings,
             acknowledged_revision,
+            timestamp_policies=tuple(
+                TimestampPolicy(asset.source)
+                for asset in sources
+                if all(track.source != asset.source for track in external_tracks)
+            ),
             output_format_tags=compatible_tags(sources[0].format.tags, FORMAT_TAGS)
             if sources
             else (),
         )
+        if (
+            plan.intrinsically_valid
+            and relevant(plan)
+            and len(plan.timestamp_policies) == 1
+            and candidate(plan) is None
+        ):
+            plan = replace(
+                plan,
+                timestamp_policies=tuple(
+                    replace(p, sample="unsupported") if p.source == sources[0].source else p
+                    for p in plan.timestamp_policies
+                ),
+            )
         if plan.intrinsically_valid and not plan.pending_warnings:
             plan = replace(plan, arguments=build_arguments(plan))
         return plan

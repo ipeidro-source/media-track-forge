@@ -26,6 +26,9 @@ def _reference(reference: StreamReference) -> dict[str, object]:
 def plan_document(plan: OperationPlan) -> dict[str, object]:
     return {
         "plan_version": plan.plan_version,
+        "timestamp_policies": [
+            {**asdict(item), "source": _source(item.source)} for item in plan.timestamp_policies
+        ],
         "output_format_tags": dict(plan.output_format_tags),
         "revision": plan.revision,
         "acknowledged_revision": plan.acknowledged_revision,

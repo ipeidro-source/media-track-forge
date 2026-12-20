@@ -1,6 +1,6 @@
 # 21 — Implementation brief for execution diagnostics, AVI recovery and Windows identity
 
-Owner review, 2026-12-19. Only Block A has local implementation approval. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B and C independently reviewable in that order. Do not start implementation until authorized. Do not merge, tag, change v0.1.0, publish assets or select a release version.
+Owner review, 2026-12-20. The owner accepted Block B functionally. Block C awaits a separate task. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B and C independently reviewable in that order. Do not start implementation until authorized. Do not merge, tag, change v0.1.0, publish assets or select a release version.
 
 ## A — [#28](https://github.com/ipeidro-source/media-track-forge/issues/28) Execution diagnostics
 
@@ -13,8 +13,8 @@ Owner review, 2026-12-19. Only Block A has local implementation approval. Use on
 Both execution services retain the stable code and optional immutable evidence.
 Execution uses a single report for technical display and explicit copy.
 See [execution](15-EXECUTION-AND-VALIDATION-CONTRACT.md), [desktop](17-WINDOWS-DESKTOP-UI.md)
-and [test coverage](07-QUALITY-AND-TESTING.md). Hosted CI and manual owner acceptance
-remain pending. Blocks B and C are specifications only.
+and [test coverage](07-QUALITY-AND-TESTING.md). [Block A CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50477662059)
+passed. The owner reproduced the original failure in the desktop app.
 
 **A review gate.** Exercise real nonzero FFmpeg exit, known and unknown signatures, misleading warnings, empty, malformed and oversized output on both channels, private input, classifier exception, clipboard failure, timeout, cancellation, unsafe cleanup and successive jobs. Check native display and copied text. Owner acceptance requires understanding a controlled failure without a CLI run.
 
@@ -30,9 +30,118 @@ ffmpeg -fflags +genpts -n -i "input.avi" -map 0:v -map 0:a -c copy "prueba-genpt
 
 First reproduce a genuine failure without recovery and success with it on a synthetic MPEG4/XviD AVI with two distinct AC3 5.1 tracks. Record FFmpeg and ffprobe versions on Windows and Ubuntu, stream indices, PTS/DTS availability and independently measured timing. Include a healthy AVI and reordered frames as negative controls. Missing PTS alone may be benign. A mock, argument assertion or successful process exit cannot qualify a layout.
 
+### Local Block B qualification and limits
+
+Windows x64, Python 3.12.2, matched FFmpeg/ffprobe N-127043-g5a54fcf75e-20260930
+and 6.1.1 essentials. The synthetic source uses 128×96 testsrc2, XVID-tagged MPEG4
+at 25 fps, a 12-frame GOP and two distinct 48 kHz AC3 5.1 tracks. With one or
+two B-frames the ordinary MKV mux failed with an unknown packet timestamp
+(Windows 4294967274, signed -22). With zero B-frames the ordinary mux succeeded.
+The 48-picture case has video index 0 with DTS 0 through 47 in 1/25 seconds.
+With two B-frames the initial PTS are missing, missing, 2, 3, missing, 5, 6.
+Both AC3 streams (1 and 2) start at zero with 32 ms packets. Each build preserved
+its own audio packet count (61 or 60). Recovery preserved every selected packet
+hash and yielded display PTS 40 through 1920 ms, ending at 1960 ms for 1920 ms
+elapsed video. The 40 ms start is measured from original reordered anchors.
+The 6.4-second case also exercises the sample boundary, reversed AC3 mapping
+and three external subtitles. Ubuntu qualification awaits hosted execution.
+
+The generalized Windows evidence also includes adaptive XVID at 30 fps with
+stereo 48 kHz AC3, a 1/16000 audio clock and 512 ticks per decoded frame.
+The synthetic indexed variant has 193 video slots and 192 pictures. The second
+owner AVI has 111245 slots and 111244 pictures. Both retain an independently
+verified empty video slot beyond the initial window. Different rounding phases
+produce a 67 or 66 ms DTS interval. The second owner case passed local desktop
+backend checks with and without synthetic UTF-16 SRT, including a cue crossing
+the gap. The first owner case passed manual checks before generalization and
+is unavailable for another run. Arithmetic cases alone do not qualify additional
+real-media profiles.
+
+**Eligibility and supporting evidence**
+
+* One AVI primary and its single selected MPEG4/XVID video going to MKV keep
+  the input flag and timing reference unambiguous. Other tags, codecs and
+  muxers lack equivalent reordered-picture and clock evidence. External SRT
+  retains independent cue validation. Chapters keep their ordinary policy.
+* Require positive rational source clocks, integral source ticks per frame,
+  zero format and video start and agreement between nb_frames and duration_ts
+  on the source grid. These establish slot identity and a common origin without
+  inferring frame count from a rounded decimal. A variable grid or a nonzero
+  common translation requires different evidence. Missing integer evidence
+  leaves inspection inconclusive.
+* Sample video independently of the audio choice. Generation admits zero to
+  two selected AC3 tracks, the tested bound on concurrent decoded tracks in
+  this profile. Each needs a known rate, channel count and integral source
+  ticks per AC3 frame. Other codecs or internal track types lack a matching
+  payload and presentation validator. There is no channel-count or time-base
+  allowlist. Full validation must prove the layout, payload and timing of
+  each track. Unknown layout at inspection requires decoded layout evidence.
+* Full recovery requires the one-slot reorder delay supported by the measured
+  anchors. The eight-packet join bound rejects unbounded reorder queues and
+  packed or missing pictures cannot satisfy the one-to-one mapping. The
+  [index and timing contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md) limits
+  gap handling to provable isolated empty slots and the audio prefix exception
+  to the one measured non-decoding representation. Other cases fail safely.
+
+The synthetic byte-clock control uses 448 kb/s AC3. An indexed zero-filled
+190399-byte initial audio packet at zero has a declared duration of 32 ms
+but produces no frame. The first decoded packet starts at byte tick 190399,
+then each advances by 1792 ticks. MKV retains the prefix and presents decoded
+frames at 3400 ms, 3432 ms and so on. The difference at the origin is one
+byte tick, exactly the result of rounding to milliseconds. The independent
+checks in [document 15](15-EXECUTION-AND-VALIDATION-CONTRACT.md) reject any
+other prefix content, lost packet, invented frame or unexplained timing change.
+
+Review probes only the selected original video. Limit each window to the smaller
+of 125 packets and five seconds of slots rounded down, with the smaller of five
+seconds and the configured process timeout, 128 KiB stdout and 64 KiB stderr.
+At 30 fps this covers about 4.17 seconds. Require the full window or all remaining
+slots for a shorter file. Six packets is the minimum tested sample for repeated
+evidence. Require a key start, contiguous DTS from zero for a prefix, whole
+frame durations and no corrupt/discard flags. Complete PTS preserve timestamps
+even when reordered. A clean window never establishes whole-file integrity.
+
+For missing PTS require a reorder indicator and join the sampled packet
+positions to decoded pictures. Bind ordered compressed hashes to the revision.
+Require an initial I picture, at least two missing I/P presentation times and
+at least two reordered B anchors at their expected source ticks. Varying runs
+of reference pictures are valid. A partial join, a gap inside the window,
+malformed timing or exhausted budget is inconclusive. An unsupported profile
+or inconclusive result cannot authorize generation. Show observed missing
+timestamps even when the remaining evidence blocks recovery. Read-ahead and
+seeks can touch additional bytes. No raw sample is stored.
+
+After a nonzero missing-timestamp failure of an AVI to MKV preserve job with
+selected primary video, require safe cleanup, no publication and the exact
+failed revision to return. This includes inconclusive and inapplicable samples.
+Refresh qualification against unchanged intent. A newly qualified prefix can
+support explicit selection directly. If the fresh prefix is clean, also require
+a trusted fatal unknown-timestamp write, matching prior clean evidence when
+available and enough material for two windows. Seek one rate-derived window
+before the end and check another bounded key-aligned window beyond the prefix.
+At a seek only, the decoder may discard leading B pictures belonging to the
+previous group. Permit at most seven such packets after the key, within the
+eight-packet reorder bound, with PTS equal to DTS. Require all remaining
+packet-to-picture joins and the same anchor proof. Require independent
+video qualification even if the diagnostic index is unknown. A seek may land
+too early or miss the defect.
+Only explicit selection, reinspection and renewed confirmation enable generation.
+Failure after recovery cannot offer a further attempt. A synthetic join with missing
+PTS beginning at packet 160 muxed normally on both builds. Late failure tests
+therefore use controlled evidence. No genuine late mux failure is claimed.
+
+Use the [v4 fields](14-OPERATION-PLAN-CONTRACT.md) and
+[streaming integrity contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md).
+The [owner accepted Block B](18-UX-VALIDATION.md) after confirming playback
+and synchronization around the verified gap with subtitle integration on the
+second AVI. Review detected the risk on a third independent AVI and recovery
+completed. These observations do not establish support for arbitrary AVI layouts.
+Keep #27 open for technical review and hosted verification. No part of Block B
+has been released.
+
 ### Review state transitions
 
-- Start with inspected AVI to MKV, selected MPEG4 video and a demonstrated recoverable signature. This is a candidate qualification matrix. Finalize the predicate and sample limits against fixtures before enabling it. Suggested initial window is five seconds with independent packet, byte and wall-time caps. Never scan the entire file just to enter Review.
+- Start with inspected AVI to MKV and selected MPEG4 video. Apply the qualification predicates and independent packet, byte and wall-time limits above. Never scan the entire file just to enter Review.
 - Run a cancellable bounded ffprobe packet sample in the worker. Inspect original selected video indices and usable DTS evidence. Bind results to the source snapshot and selected streams. Drop stale results after edits. Disable Execute while sampling. Treat unavailable, truncated or inconclusive evidence separately from clean evidence. Keep existing inspection failures blocking. An inconclusive optional sample cannot authorize recovery.
 - With no qualified defect, retain preserve. Explain that sampling cannot exclude later errors. For a qualified early defect, require generate_missing_pts on that input before Execute. Show the risk and exact change in Review. Declining leaves execution blocked for that plan. Never silently change policy after confirmation.
 - For a late matching failure, terminate normally with diagnostics and safe cleanup. Preserve edits, ordering, external tracks and metadata. Offer Return to Review and an explicit Generate missing timestamps control only for the affected eligible source. Bind eligibility to the failed operation and unchanged source. Selection creates a fresh revision requiring acknowledgement and confirmation. No background retry, loop or escalation after recovery fails. Never infer eligibility from generic I/O, corruption, non-monotonic DTS or unrelated warnings.
@@ -50,7 +159,7 @@ Generate exactly one `-fflags +genpts` before the affected input's `-i`. Preserv
 
 - Preserve all current checks and timing budgets. Verify source identity and original hashes in tests, track count, explicit selection/order, dispositions, metadata, codec, resolution, channels, sample rate and compressed payload continuity. Compare ordered packet hashes for qualified fixtures. Require bounded independent production evidence for each copied stream. Fail closed if completeness cannot be proven.
 - Check elapsed duration separately from common mux translation. Correlate source and output packets by identity. Use trustworthy original timing anchors, usable decode order and audio evidence. Account for reordering. Never assume DTS equals PTS. Check start, interior, end, continuity and drift. Neither a second run of the same generator nor the first three packets alone proves correctness.
-- Preserve subtitle text, order, cue boundaries and relative timing against independently established media time. Never derive the clock correction from subtitle cues. Exercise no SRT, multiple SRTs, UTF-8, BOM UTF-16 and explicitly selected Windows-1252, including non-ASCII text. Owner will test the original AVI with SRT in the application.
+- Preserve subtitle text, order, cue boundaries and relative timing against independently established media time. Never derive the clock correction from subtitle cues. Exercise no SRT, multiple SRTs, UTF-8, BOM UTF-16 and explicitly selected Windows-1252, including non-ASCII text.
 - Cover clean, early, late, inconclusive, unsupported and unrecoverable cases, stale workers, policy tampering, changed sources, stale acknowledgements, excluded/reordered tracks, truncation, shifted audio, progressive drift, subtitle skew, cancellation, concurrent destination creation and staging cleanup. A validation failure publishes nothing.
 - Keep [#25](https://github.com/ipeidro-source/media-track-forge/issues/25) and [#26](https://github.com/ipeidro-source/media-track-forge/issues/26) independent. If mux offsets prevent proof, record the blocker and stop recovery for that layout. Never widen tolerances.
 

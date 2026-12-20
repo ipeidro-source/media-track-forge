@@ -9,10 +9,11 @@ from typing import Literal
 from mediatrack_forge.application.control import CancellationToken
 from mediatrack_forge.application.execution_ports import Inspector
 from mediatrack_forge.application.inspection import InspectionError
-from mediatrack_forge.domain.execution import ValidationCheck, ValidationReport
+from mediatrack_forge.domain.execution import ExecutionFailure, ValidationCheck, ValidationReport
 from mediatrack_forge.domain.media import Stream
 from mediatrack_forge.domain.metadata import metadata_value
 from mediatrack_forge.domain.planning import OperationPlan
+from mediatrack_forge.infrastructure.recovery_validation import recovery_clock
 from mediatrack_forge.infrastructure.srt import read_srt
 from mediatrack_forge.infrastructure.subtitle_clock import subtitle_clock_shift
 from mediatrack_forge.infrastructure.subtitle_packets import plain_text, subtitle_cues
@@ -183,13 +184,28 @@ class FFprobeOutputValidator:
                 )
         uncertain_codes = {issue.code for issue in plan.issues if issue.severity == "warning"}
         clock_shift: float | None = None
-        if any(s.reference.source == t.source for t in plan.external_tracks for s in plan.included):
+        if plan.recovering:
             try:
-                clock_shift = subtitle_clock_shift(
-                    plan, path, self._ffprobe, timeout_seconds, self._cancellation
+                clock_shift = recovery_clock(
+                    plan, observed, path, self._ffprobe, self._scan_timeout, self._cancellation
                 )
-            except Exception:
+            except ExecutionFailure:
+                raise
+            except (InspectionError, ValueError, KeyError, IndexError, OSError, OverflowError):
                 pass
+            check(
+                "RECOVERY_INTEGRITY",
+                clock_shift is not None,
+                "Ordered payloads, decoded display order, elapsed time and A/V clocks must agree.",
+            )
+        if any(s.reference.source == t.source for t in plan.external_tracks for s in plan.included):
+            if not plan.recovering:
+                try:
+                    clock_shift = subtitle_clock_shift(
+                        plan, path, self._ffprobe, timeout_seconds, self._cancellation
+                    )
+                except Exception:
+                    pass
             check(
                 "EXTERNAL_SUBTITLE_CLOCK",
                 clock_shift is not None,

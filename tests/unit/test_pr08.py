@@ -76,7 +76,7 @@ def test_metadata_preserves_unrelated_and_blocks_changed_output(tmp_path: Path) 
         (select(source, 0, metadata=MetadataIntent(title="")),),
         OutputProfile("mkv", str(tmp_path / "out.mkv")),
     )
-    assert plan.plan_version == 3
+    assert plan.plan_version == 4
     assert dict(plan.output_format_tags) == {"title": "Container"}
     assert dict(plan.included[0].output_tags) == {"title": "", "comment": "Keep"}
     assert any("PrivateUnknown" in i.message for i in plan.issues)
