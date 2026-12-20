@@ -45,7 +45,7 @@ they do not establish complete UX-01–UX-10 acceptance or exact source-file dia
 | UX-09 | Progress and safe cancellation | Acceptance pending |
 | UX-10 | Navigation, resizing and ergonomics | Acceptance pending |
 
-**Procedure:** owner attempts each task while ChatGPT records prerequisites/media sample, intended action, observed steps, expectation vs result, exact error where available, reproducibility, suggestions and acceptance criteria. Findings: P0 safety/data-loss or blocked critical workflow, P1 major confusion/failure, P2 moderate friction, P3 polish. Reassess severity after triage.
+**Procedure:** owner attempts each task while the project assistant records prerequisites/media sample, intended action, observed steps, expectation vs result, exact error where available, reproducibility, suggestions and acceptance criteria. Findings: P0 safety/data-loss or blocked critical workflow, P1 major confusion/failure, P2 moderate friction, P3 polish. Reassess severity after triage.
 
 | Finding | Scenario | Reproduction/expected/actual | Severity | Proposal | Status |
 | --- | --- | --- | --- | --- | --- |

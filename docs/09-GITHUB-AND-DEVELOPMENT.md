@@ -19,15 +19,15 @@
 
 ## Development environment
 
-**Recommended:** native Windows + PowerShell + VS Code + Python 3.11+ x64 + Git + the Codex extension. Python/Pylance recommended; GitLens optional.
+**Recommended:** native Windows + PowerShell + VS Code + Python 3.11+ x64 + Git + Claude Code (or another implementation agent following `CLAUDE.md`). Python/Pylance recommended; GitLens optional.
 
 WSL is not necessary for the MVP because native Windows better reflects the target GUI, path semantics and packaging. Linux CI can independently exercise the headless core.
 
 If starting from an empty repository:
 
 ```powershell
-mkdir C:\Users\nacho\code\media-track-forge
-cd C:\Users\nacho\code\media-track-forge
+mkdir <workspace>\media-track-forge
+cd <workspace>\media-track-forge
 # Copy the extracted documentation kit into this folder.
 git init -b main
 git remote add origin https://github.com/ipeidro-source/media-track-forge.git
@@ -54,8 +54,8 @@ Use synthetic files (typically under 10 seconds) for automated tests. Do not com
 
 Use `feat/...`, `fix/...`, and `docs/...` branches; submit PRs to `main`; require green CI before merging. Never force-push `main`.
 
-When working in parallel with Codex, fetch remote changes before editing or rebasing, and use separate worktrees for separate agent sessions.
+When working in parallel with an implementation agent, fetch remote changes before editing or rebasing, and use separate worktrees for separate agent sessions.
 
 ## PR-01 implemented foundation
 
-See [development and delivery](12-DEVELOPMENT-AND-DELIVERY.md) for exact setup and check commands, the Windows 3.11/3.12/3.13 and Linux 3.12 matrix, verified Node 24 Actions, explicit runner images, weekly dependency reviews, actionlint and CI log requirements. Media, GUI and executable validation described above remains future work. No release workflow is enabled.
+See [development and delivery](12-DEVELOPMENT-AND-DELIVERY.md) for exact setup and check commands, the Windows 3.11/3.12/3.13 and Linux 3.12 matrix, verified Node 24 Actions, explicit runner images, weekly dependency reviews, actionlint and CI log requirements. Media, GUI and executable validation described above remains future work. Pre-release publication is tag-authorized (ADR-050); see document 19.
