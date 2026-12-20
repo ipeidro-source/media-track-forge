@@ -493,7 +493,7 @@ main-merge publication, rebuilding during recovery, and overwriting release asse
 Only the publish job has write permissions. Stable promotion and consumer Windows
 acceptance remain separate owner decisions. See document 19 for the full contract.
 
-## 2026-12-19 — Planned behavior for the next Draft PR
+## Desktop and recovery decisions implemented in PR #33
 
 ### ADR-051 — Bounded execution diagnostics (accepted)
 
@@ -535,7 +535,7 @@ Distribution checks require both. See [document 19](19-WINDOWS-PORTABLE-DISTRIBU
 
 See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md) for acceptance cases and deferred decisions.
 
-### ADR-055 — Desktop build identity (local implementation for review)
+### ADR-055 — Desktop build identity (implemented)
 
 For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34), show
 the actual checkout revision, including a synthetic merge when applicable. Retain

@@ -1,6 +1,10 @@
 # 21 — Implementation brief for execution diagnostics, AVI recovery and Windows identity
 
-Owner review, 2026-12-20. The owner functionally accepted A through D. See the [UX record](18-UX-VALIDATION.md) for the standalone checks and limits. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B, C and D independently reviewable in that order. Do not merge, tag, change v0.1.0, publish assets or select a release version.
+**2026-12-20 · Merged in [PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33).**
+The owner functionally accepted A through D. Issues #28, #27, #30 and #34 are
+closed. This brief records the implementation and acceptance criteria. See the
+[UX record](18-UX-VALIDATION.md) for evidence and limits and the
+[v0.1.1 pre-release notes](releases/v0.1.1.md) for user-facing changes.
 
 ## A — [#28](https://github.com/ipeidro-source/media-track-forge/issues/28) Execution diagnostics
 
@@ -44,7 +48,8 @@ its own audio packet count (61 or 60). Recovery preserved every selected packet
 hash and yielded display PTS 40 through 1920 ms, ending at 1960 ms for 1920 ms
 elapsed video. The 40 ms start is measured from original reordered anchors.
 The 6.4-second case also exercises the sample boundary, reversed AC3 mapping
-and three external subtitles. Ubuntu qualification awaits hosted execution.
+and three external subtitles. The [hosted Ubuntu job](https://github.com/ipeidro-source/media-track-forge/actions/runs/50646424340/job/156278000527)
+passed the integration suite with FFmpeg and ffprobe 6.1.1.
 
 The generalized Windows evidence also includes adaptive XVID at 30 fps with
 stereo 48 kHz AC3, a 1/16000 audio clock and 512 ticks per decoded frame.
@@ -136,8 +141,7 @@ The [owner accepted Block B](18-UX-VALIDATION.md) after confirming playback
 and synchronization around the verified gap with subtitle integration on the
 second AVI. Review detected the risk on a third independent AVI and recovery
 completed. These observations do not establish support for arbitrary AVI layouts.
-Keep #27 open for technical review and hosted verification. No part of Block B
-has been released.
+This recovery path was absent from the v0.1.0 pre-release.
 
 ### Review state transitions
 
