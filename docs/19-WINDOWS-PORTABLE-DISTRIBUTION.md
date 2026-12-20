@@ -1,6 +1,16 @@
 # Windows portable distribution and CI contract
 
-**2026-12-19 · Planning update.** v0.1.0 is published. #23 is resolved. Apply the approved icon only to future builds and verify both PE resources and the native UI. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-20 · [v0.1.1 pre-release preparation](releases/v0.1.1.md).**
+[PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33) merged
+the anvil icon and offline build identification for the desktop, onefile and
+onedir. The published v0.1.0 assets stay unchanged.
+
+The v0.1.1 Windows x64 outputs are `MediaTrackForge.exe` with its companions
+and `MediaTrackForge-0.1.1-Windows-x64-portable.zip`. Both executables are
+unsigned and require external FFmpeg and ffprobe on PATH. The PR workflow
+produces review artifacts. Publication requires separate owner authorization
+under ADR-050. The Release workflow retains its built-in summary and provenance
+links. The detailed notes above are maintained in the repository.
 
 Status: packaging PR #22 is merged at `c4910f3`, after merged PR-08 and the
 backlog policy from PR #21. PR #24 extends packaged regression coverage below; its final-head CI and the
@@ -178,20 +188,18 @@ New releases are created as drafts, assets are verified and
 only then is the pre-release published. No automatic stable promotion is authorized
 while consumer Windows acceptance remains outstanding.
 
-### Complete the existing v0.1.0 pre-release without rebuilding
+### Historical v0.1.0 recovery example
 
 The owner created `v0.1.0` at `eb7632e1fa936917ba330a8528bc06e31709d336`.
-It initially has no binary attachments. The full successful main CI run
+It initially had no binary attachments. The full successful main CI run
 [49152062999](https://github.com/ipeidro-source/media-track-forge/actions/runs/49152062999)
 produced artifact IDs `16692925163` (onefile) and `16692776264` (portable).
 Both expire after their original retention period.
 
-After the Release workflow is merged into main, open Actions > Release > Run workflow.
-Select main, enter `v0.1.0` and `49152062999`, and leave `publish` unchecked to
-verify without any release mutation. Inspect the verified-release artifact and
-workflow results. Repeat with `publish` checked
-to attach the verified assets to the existing pre-release. No tag change or rebuild
-is performed. The source run must be a successful full CI run on main for the exact
+For existing-tag recovery, a manual dispatch on main with `publish` unchecked
+verifies without mutation. Attaching verified assets requires explicit owner
+authorization with `publish` checked. No tag change or rebuild occurs.
+The source run must be a successful full CI run on main for the exact
 tagged commit; PR synthetic merge builds, expired/missing artifacts, mismatched
 provenance and partial validation are rejected. If original artifacts expire,
 stop and establish separately authorized exact-commit build evidence.
@@ -250,12 +258,9 @@ onefile extraction. Verification compares the runtime ICO, PE icon group,
 dimensions and every referenced image byte against the checked-in ICO. The
 relocated harness checks the AppUserModelID and both live Windows icon handles.
 
-Existing follow-up work remains in GitHub Issues: [#17](https://github.com/ipeidro-source/media-track-forge/issues/17),
-[#18](https://github.com/ipeidro-source/media-track-forge/issues/18),
-[#19](https://github.com/ipeidro-source/media-track-forge/issues/19),
-[#20](https://github.com/ipeidro-source/media-track-forge/issues/20),
-[#27](https://github.com/ipeidro-source/media-track-forge/issues/27) and
-[#28](https://github.com/ipeidro-source/media-track-forge/issues/28).
+See [current status](00-CURRENT-STATUS.md) for merged work and
+[GitHub Issues](https://github.com/ipeidro-source/media-track-forge/issues)
+for remaining follow-ups.
 
 ## Outstanding owner Windows acceptance
 
@@ -296,8 +301,8 @@ The pipeline now retains the original video-only MP4 operation and also executes
 synthetic MPEG4 AVI with two AC3 tracks and BOM-declared UTF-16 SRT into MKV. Each
 format and the actual extracted ZIP perform both operations (six final packaged
 operations), with independent output checks, original hashes and staging cleanup.
-No fixture encoder is used by product operations. Application version remains 0.1.0;
-external encoding changes are remux contract v3, separately documented in document 20.
+No fixture encoder is used by product operations. The [SRT encoding rules](20-CODEC-AND-SRT-COMPATIBILITY.md)
+introduced in remux v3 remain in [remux v4](14-OPERATION-PLAN-CONTRACT.md).
 
 
 Non-interactive Windows children use shared CREATE_NO_WINDOW configuration, including

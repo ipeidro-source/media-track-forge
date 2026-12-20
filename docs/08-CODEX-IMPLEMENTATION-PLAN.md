@@ -1,6 +1,9 @@
 # 08 — Incremental Implementation Plan
 
-**2026-12-20 · Planning update.** Work in one Draft PR, in order, on #28 diagnostics, #27 Review recovery, #30 Windows icon and #34 desktop build provenance. Earlier authorizations below are historical. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-20 · Delivery update.** [PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33)
+merged the [four implementation blocks](21-EXECUTION-RECOVERY-AND-ICON.md).
+The [v0.1.1 pre-release](releases/v0.1.1.md) is in preparation. Earlier
+authorizations below are historical.
 
 ## Governance
 
