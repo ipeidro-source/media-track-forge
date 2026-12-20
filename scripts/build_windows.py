@@ -26,6 +26,8 @@ def main() -> None:
     version.write_text(version_resource(), encoding="utf-8")
     spec = resources / "application.spec"
     notices = resources / "notices"
+    icon = ROOT / "src/mediatrack_forge/app.ico"
+    assets = [(str(icon), "mediatrack_forge")]
     # This generated spec is private build input; absolute analysis paths never ship.
     prefix = f"import sys\nsys.path[:0] = {[str(ROOT), str(ROOT / 'src')]!r}\n"
     prefix += (
@@ -34,13 +36,14 @@ def main() -> None:
     )
     prefix += (
         f"a = Analysis([{str(ROOT / 'scripts/desktop_entry.py')!r}], "
-        f"pathex={[str(ROOT / 'src')]!r}, datas=collect_data_files('customtkinter'), "
+        f"pathex={[str(ROOT / 'src')]!r}, datas=collect_data_files('customtkinter') + {assets!r}, "
         "excludes=['pytest','mypy','pip','pefile','PyInstaller','setuptools','build','wheel'])\n"
     )
     prefix += f"prepare(Path({str(ROOT)!r}), Path({str(notices)!r}), a.pure, a.binaries, a.datas)\n"
     prefix += f"a.datas += Tree({str(notices)!r}, prefix='notices')\npyz = PYZ(a.pure)\n"
     options = (
-        f"name='MediaTrackForge', console=False, icon='NONE', version={str(version)!r}, upx=False"
+        f"name='MediaTrackForge', console=False, icon={str(icon)!r}, "
+        f"version={str(version)!r}, upx=False"
     )
     if args.mode == "onedir":
         spec.write_text(

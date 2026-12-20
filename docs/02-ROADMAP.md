@@ -1,6 +1,6 @@
 # 02 — Roadmap, Estimates, and Approval Gates
 
-**2026-12-20 · Planning update.** Packaging #22, codec/SRT #24, publication #31 and maintenance #16 are merged. v0.1.0 is a published pre-release. Draft PR #33 includes #28 and #27. The owner accepted #27 functionally. Technical review and hosted checks on the final head remain required. #30 remains planned. Consumer acceptance, NAS writes and stable promotion remain separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-20 · Planning update.** Packaging #22, codec/SRT #24, publication #31 and maintenance #16 are merged. v0.1.0 is a published pre-release. Draft PR #33 includes #28 and #27. The owner accepted #27 functionally. Technical review and hosted checks on the final head remain required. The owner accepted the standalone icon for #30. Consumer acceptance, NAS writes and stable promotion remain separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 This document owns **planning, sequencing and approval gates**. Current implementation and test evidence are recorded in [document 00](00-CURRENT-STATUS.md); detailed Codex backlog belongs to [document 08](08-CODEX-IMPLEMENTATION-PLAN.md). Historical PR narratives and rough effort estimates are preserved in merged PRs/commits and are not live delivery promises.
 

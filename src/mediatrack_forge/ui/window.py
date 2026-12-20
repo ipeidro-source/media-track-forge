@@ -31,13 +31,16 @@ from mediatrack_forge.ui.languages import LANGUAGES, language_label
 from mediatrack_forge.ui.presentation_model import DesktopController, plan_text, result_text
 from mediatrack_forge.ui.subtitle_encoding_dialog import EncodingDialog
 from mediatrack_forge.ui.track_table import build_track_table, sort_grouped
+from mediatrack_forge.ui.windows_icon import set_application_id, set_window_icon
 from mediatrack_forge.ui.wizard import Step, WizardState
 
 
 class DesktopWindow:
     def __init__(self, controller: DesktopController | None = None) -> None:
+        set_application_id()
         ctk.set_appearance_mode("system")
         self.root = cast(tk.Tk, ctk.CTk())
+        set_window_icon(self.root)
         self.root.title("MediaTrack Forge")
         if getattr(sys, "frozen", False):
             menu = tk.Menu(self.root)

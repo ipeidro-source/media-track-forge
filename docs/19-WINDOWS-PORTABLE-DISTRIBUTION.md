@@ -15,8 +15,8 @@ the correction. Consumer Windows qualification remains separate.
 Use native Windows x64 Python 3.12. Install `requirements-build.txt` in a separate
 virtual environment; do not build from the development environment. The version
 comes only from `src/mediatrack_forge/__init__.py`. PE identity uses a neutral
-contributor publisher, GUI subsystem, x64, ordinary-user manifest and no icon.
-An approved SVG concept is retained in img; integration is deferred to Issue #30. FFmpeg and ffprobe are external, never bundled.
+contributor publisher, GUI subsystem, x64, ordinary-user manifest and the approved
+anvil icon. FFmpeg and ffprobe are external, never bundled.
 
 ```powershell
 python -m venv .tools/packaging-venv
@@ -194,9 +194,31 @@ stop and establish separately authorized exact-commit build evidence.
 Signing is not implemented. Automated hosted Server 2025 testing is not consumer
 Windows certification. Manual layout/DPI/keyboard and Windows 10/11 acceptance remain
 outstanding. Real SMB fault/recovery testing remains separate; synthetic tests do not
-verify SMB. Network destinations remain blocked. The approved anvil icon is retained
-in [img/icon-concept.svg](../img/icon-concept.svg); native integration is deferred to
-[Issue #30](https://github.com/ipeidro-source/media-track-forge/issues/30).
+verify SMB. Network destinations remain blocked.
+
+## Windows icon generation and verification
+
+For [#30](https://github.com/ipeidro-source/media-track-forge/issues/30), keep
+[the approved SVG](../img/icon-concept.svg) as the sole master. From the repository
+root on Windows x64 with Python 3.12, use a separate rendering environment.
+
+```powershell
+python -m venv .tools/icon-venv
+.tools/icon-venv/Scripts/python.exe -m pip install resvg-py==0.2.6 Pillow==11.3.0
+.tools/icon-venv/Scripts/python.exe scripts/generate_icon.py --check
+```
+
+Omit `--check` to intentionally regenerate both derivatives. Rasterize at 2048 px
+without system fonts and downsample each size independently with Lanczos. Keep
+the 512 px RGBA PNG and the 32-bit ICO with transparency masks at 16, 20, 24,
+32, 40, 48, 64, 96, 128 and 256 px. The artwork comes from the project. Neither
+renderer ships with the application or adds a bundled third-party notice.
+
+Wheel and sdist include `mediatrack_forge/app.ico`. PyInstaller embeds it in
+each PE and also bundles it relative to the Python package for Tk, including
+onefile extraction. Verification compares the runtime ICO, PE icon group,
+dimensions and every referenced image byte against the checked-in ICO. The
+relocated harness checks the AppUserModelID and both live Windows icon handles.
 
 Existing follow-up work remains in GitHub Issues: [#17](https://github.com/ipeidro-source/media-track-forge/issues/17),
 [#18](https://github.com/ipeidro-source/media-track-forge/issues/18),
@@ -225,8 +247,14 @@ sanitized results; do not attach private paths or personal media.
    during work. Automated CustomTkinter scaling is separate from these OS checks.
 5. Record unsigned-binary/antivirus/SmartScreen behavior without bypassing security
    policy. Report failures through the existing GitHub Issues backlog policy.
+6. Compare the anvil in Explorer at small and large sizes, the title bar,
+   Alt+Tab and taskbar for both formats and the extracted ZIP. Check grouping,
+   sharpness, transparency and contrast in both themes at each scale. Compare
+   the source window too. Use fresh paths to distinguish stale shell cache entries.
 
-None of these consumer Windows manual checks is claimed as performed by this PR.
+The owner accepted the icon and visual integration during normal use of the
+local standalone executable. This does not establish coverage of the full
+checklist, other distribution formats, specific Windows versions or DPI settings.
 
 ## Codec/encoding packaged regression extension
 

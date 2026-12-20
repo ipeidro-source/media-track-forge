@@ -30,6 +30,20 @@ from mediatrack_forge.ui.window import DesktopWindow
 from mediatrack_forge.ui.wizard import Step
 
 
+def test_native_application_icon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mediatrack_forge.ui.windows_icon import verify_native_identity
+
+    monkeypatch.chdir(tmp_path)
+    window = DesktopWindow()
+    try:
+        window.root.update()
+        window.root.after(350, window.root.quit)
+        window.root.mainloop()
+        verify_native_identity(window.root)
+    finally:
+        window.destroy()
+
+
 def test_native_frozen_smoke_initializes_before_arming_shutdown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

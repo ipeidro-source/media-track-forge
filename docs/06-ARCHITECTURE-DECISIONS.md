@@ -527,4 +527,10 @@ sets bounds and the evidence required before exclusive publication.
 
 Use the approved anvil master for native UI and both packaged executables. Verify resources separately from visible shell behavior. Preserve v0.1.0.
 
+This supersedes the earlier icon omission. Set the stable process AppUserModelID
+`MediaTrackForge.Desktop` before Tk creates the window. Set the Tk default and
+the main window icon explicitly. Resolve the ICO relative to the package and
+keep the desktop usable if Windows shell integration or the file is unavailable.
+Distribution checks require both. See [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
+
 See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md) for acceptance cases and deferred decisions.

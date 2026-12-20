@@ -54,7 +54,12 @@ generalization and is unavailable for another run. Dual-AC3 synthetic
 regressions passed on the generalized code. See [owner evidence](18-UX-VALIDATION.md).
 Keep #27 open and PR #33 in draft for technical review and verification of
 the hosted matrix on the new head.
-Block C remains planned. The published v0.1.0 pre-release includes neither A nor B.
+
+**Block C functionally accepted.** [#30](https://github.com/ipeidro-source/media-track-forge/issues/30)
+adds the approved anvil to the desktop and both Windows distributions.
+The owner accepted the icon and visual integration in the local standalone
+executable. Broader Windows and DPI qualification remains open. The published
+v0.1.0 is unchanged.
 
 Initial Block A Windows x64 verification on Python 3.12.2 passed 496 unit and CI policy
 tests, 126 real-media integration tests and 22 native GUI scenarios. See the

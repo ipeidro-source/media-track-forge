@@ -25,7 +25,7 @@ version = {attr = "mediatrack_forge.__version__"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-mediatrack_forge = ["py.typed"]
+mediatrack_forge = ["py.typed", "app.ico"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration", "tests/ci"]

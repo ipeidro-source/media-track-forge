@@ -1,6 +1,6 @@
 # 21 — Implementation brief for execution diagnostics, AVI recovery and Windows identity
 
-Owner review, 2026-12-20. The owner accepted Block B functionally. Block C awaits a separate task. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B and C independently reviewable in that order. Do not start implementation until authorized. Do not merge, tag, change v0.1.0, publish assets or select a release version.
+Owner review, 2026-12-20. The owner accepted Block B functionally. The owner accepted the standalone icon for Block C. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B and C independently reviewable in that order. Do not merge, tag, change v0.1.0, publish assets or select a release version.
 
 ## A — [#28](https://github.com/ipeidro-source/media-track-forge/issues/28) Execution diagnostics
 
