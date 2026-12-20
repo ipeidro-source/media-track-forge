@@ -1,12 +1,39 @@
 # 00 — Current Project Status
 
-**2026-12-20 · Preparing [v0.1.1](releases/v0.1.1.md) as a Windows x64 pre-release.**
-[PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33) merged at
+**2026-12-20 · [v0.1.1](https://github.com/ipeidro-source/media-track-forge/releases/tag/v0.1.1) is published as a Windows x64 pre-release.**
+Tag `v0.1.1` points to [c03fe81](https://github.com/ipeidro-source/media-track-forge/commit/c03fe81a3ead4b4f4854794c75ee8586a77d29c8)
+(PR #38, version bump and [release notes](releases/v0.1.1.md)), which follows the PR #33 merge at
 [05a3972](https://github.com/ipeidro-source/media-track-forge/commit/05a397260f6dec7cefc64693621e1c305933c342).
-[Main CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50647717095)
-passed for that commit before the version bump.
-[v0.1.0](https://github.com/ipeidro-source/media-track-forge/releases/tag/v0.1.0)
-remains the published pre-release. The v0.1.1 preparation creates no tag or Release.
+The Release contains ten verified assets: the unsigned standalone EXE, the portable ZIP,
+SHA-256 checksums, provenance, license notices and usage instructions. v0.1.0 remains
+available as an earlier pre-release. No stable Release exists.
+
+This document is the **single live status**. Other documents describe intent,
+contracts and history; where they disagree about current state, this document prevails.
+
+## v0.1.1 publication and owner checks
+
+- The [publication workflow](https://github.com/ipeidro-source/media-track-forge/actions/runs/50650863006)
+  passed all tests, builds and artifact verification, but its final job reported
+  `Release creation could not be verified` after creating the draft. Re-running only
+  the failed job completed publication without rebuilding (11/11 jobs). The probable
+  cause, delayed API visibility, is unconfirmed; [#39](https://github.com/ipeidro-source/media-track-forge/issues/39) tracks the fix.
+- The owner downloaded and ran v0.1.1: build identity was correct, local operation
+  succeeded and FFmpeg was detected when launched from Windows Explorer, including
+  from a network location. FFmpeg was **not** detected when the executable was launched
+  directly from a web browser; the cause (likely the inherited browser environment) is
+  unconfirmed and relates to [#40](https://github.com/ipeidro-source/media-track-forge/issues/40).
+- Full manual qualification across Windows versions, DPI settings and user environments remains pending.
+
+## Open backlog
+
+Open Issues: [#25](https://github.com/ipeidro-source/media-track-forge/issues/25),
+[#26](https://github.com/ipeidro-source/media-track-forge/issues/26),
+[#32](https://github.com/ipeidro-source/media-track-forge/issues/32),
+[#37](https://github.com/ipeidro-source/media-track-forge/issues/37),
+[#39](https://github.com/ipeidro-source/media-track-forge/issues/39) and
+[#40](https://github.com/ipeidro-source/media-track-forge/issues/40).
+GitHub Issues are authoritative; the proposed order is in [document 08](08-IMPLEMENTATION-PLAN.md).
 
 The merged [remux contract](14-OPERATION-PLAN-CONTRACT.md) uses v4.
 Rebuild and review older plans before confirmation. Issues #18, #19, #20 and
@@ -30,6 +57,10 @@ of an SMB fault or comprehensive real-share fault/recovery acceptance.
 | Windows CustomTkinter GUI | [PR-06](https://github.com/ipeidro-source/media-track-forge/pull/6) merged | UX-01–UX-10 and real Windows 10/11 manual verification |
 | Trusted mapped/UNC file **input** | D24/ADR-039 implemented in PR-06 | Real SMB share testing (simulation is not transport evidence) |
 | UNC/mapped **output** | **Not implemented; deliberately blocked** | New approved design and safe real-SMB verification |
+| Windows portable packaging and tag-authorized pre-release publication | #22 and #31 merged; v0.1.0 and v0.1.1 published | Consumer Windows qualification; #39 publication robustness |
+| Matroska codec expansion and external SRT encodings | #24 merged | End-user acceptance |
+| FFmpeg failure diagnostics, AVI timestamp recovery, icon and build identity | #33 merged; owner accepted | Broader Windows/DPI checks |
+| FFmpeg installation and update management | Not implemented; startup checks and manual winget guidance only | #40 design approval |
 
 PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Hosted Windows Server 2025 testing is not consumer Windows 10/11 certification.
 
@@ -37,7 +68,7 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 
 - MIT for application source; the packaging implementation inventories and ships actual third-party notices. Re-review runtime updates before Release.
 - FFmpeg/ffprobe remain external. Packaging includes offline compatibility checks and manual winget guidance. Optional updates remain deferred; no silent installation.
-- The packaging implementation provides onefile EXE and versioned onedir ZIP as verified CI review artifacts. Consumer acceptance and future release authorization remain separate.
+- The packaging implementation provides onefile EXE and versioned onedir ZIP as verified CI review artifacts. Published pre-releases use the tag-authorized workflow (ADR-050); stable promotion and consumer acceptance remain separate owner decisions.
 - Owner-approved output writing to trusted SMB/UNC/mapped destinations, **not currently supported**. A separate ADR must determine private staging, independent validation, exclusive no-overwrite publication, disconnection/recovery and durability guarantees.
 - Selective transcoding, GPU and batch automation remain later phases, without implementation authorization.
 
@@ -63,36 +94,4 @@ for the separate publication gates.
 
 ## Source-of-truth map
 
-Vision: [01](01-VISION-AND-SCOPE.md); roadmap/gates: [02](02-ROADMAP.md); requirements: [03](03-MVP-REQUIREMENTS.md); architecture/model/decisions: [04](04-ARCHITECTURE.md), [05](05-DOMAIN-MODEL.md), [06](06-ARCHITECTURE-DECISIONS.md); tests: [07](07-QUALITY-AND-TESTING.md); next work: [08](08-CODEX-IMPLEMENTATION-PLAN.md); risks: [10](10-RISKS-AND-OPEN-QUESTIONS.md); public contracts: [13](13-INSPECTION-CONTRACT.md)–[16](16-EXTERNAL-TRACKS-EXTRACTION-AND-CANCELLATION.md); GUI: [17](17-WINDOWS-DESKTOP-UI.md); UX evidence: [18](18-UX-VALIDATION.md). Historical PR notes remain traceability, not a live current-state statement.
-
-## Historical PR-08 review-branch follow-ups
-
-These entries describe checkpoints before PR-08 merged. Draft/readiness wording
-below is historical; the current snapshot above prevails.
-
-### Final desktop wizard follow-up
-
-The owner approved replacing three tabs with five sequential steps and one explicit
-final execution decision. The PR-08 review branch implements Media, Metadata,
-Operation, automatic Review and Execution using the existing controller/backend.
-ADRs 036/044 and document 17 define the revised interaction; no validation policy,
-compatibility matrix, process/staging/publication or network-output rule is changed.
-Local/native/hosted evidence for the final head belongs in Draft PR #8. This new UX
-still requires owner review; selected backend manual acceptance is recorded in document 18.
-
-## December 13 PR-08 review follow-up
-
-Owner review broadly accepts Media, Review and Execution. The local follow-up refines
-Metadata immediacy/default/reset semantics and splits Operation into visible Remux and
-Extract modes, preserving backend and revision-bound execution behavior. Documents 17/18
-and ADR-044 describe the scope. Local validation evidence belongs in the work report;
-no new hosted CI evidence is claimed until publication is authorized. PR #8 remains Draft.
-
-## Track table and disposition continuation
-
-The next local PR-08 follow-up preserves ab131bb and shares grouped table presentation
-across Metadata/Remux/Extract with stable Operation geometry. Default uses Set as default
-under the existing optional/at-most-one contract. Forced transfers are exclusive per kind,
-with a planner conflict error for included streams; zero remains valid. ADR-045 and
-contracts 14/17 describe the behavior. Existing revisions, worker/cancellation and validated
-extraction protections remain. No new hosted CI evidence is claimed for unpublished work.
+Vision: [01](01-VISION-AND-SCOPE.md); roadmap/gates: [02](02-ROADMAP.md); requirements: [03](03-MVP-REQUIREMENTS.md); architecture/model/decisions: [04](04-ARCHITECTURE.md), [05](05-DOMAIN-MODEL.md), [06](06-ARCHITECTURE-DECISIONS.md); tests: [07](07-QUALITY-AND-TESTING.md); next work: [08](08-IMPLEMENTATION-PLAN.md); risks: [10](10-RISKS-AND-OPEN-QUESTIONS.md); public contracts: [13](13-INSPECTION-CONTRACT.md)–[16](16-EXTERNAL-TRACKS-EXTRACTION-AND-CANCELLATION.md); GUI: [17](17-WINDOWS-DESKTOP-UI.md); UX evidence: [18](18-UX-VALIDATION.md). Collaboration workflow: [11](11-AI-COLLABORATION.md). Historical per-PR notes live in merged PRs and Git history.

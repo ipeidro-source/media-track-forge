@@ -1,3 +1,5 @@
+> **Archived on 2026-12-20.** These instructions governed the former ChatGPT + Codex workflow and are no longer maintained. The current workflow is in [document 11](../11-AI-COLLABORATION.md) and [CLAUDE.md](../../CLAUDE.md); see ADR-056.
+
 # MediaTrack Forge — ChatGPT Project Instructions
 
 ## Project Identity

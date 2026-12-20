@@ -310,7 +310,14 @@ despite the Git deadlines. Use a stable checkout for verification and the
 artifact checksums for byte identity. A wheel without frozen metadata or a
 checkout cannot establish its revision.
 
-GitHub Issues are authoritative: [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17), [COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18), [SUB-01 #19](https://github.com/ipeidro-source/media-track-forge/issues/19) and [SUB-02 #20](https://github.com/ipeidro-source/media-track-forge/issues/20). They remain outside packaging scope; this document does not maintain their actionable backlog.
+GitHub Issues are authoritative for deferred work; the current open list is in [document 00](00-CURRENT-STATUS.md#open-backlog). Issues #17–#20 are closed and remain historical acceptance records. This document does not maintain an actionable backlog.
+
+## December 20, 2026 open risks
+
+- **Release verification race (#39):** the v0.1.1 publication created its draft but could not confirm it immediately; recovery required a manual re-run of the failed job.
+- **Launch-environment tool discovery:** FFmpeg was not found when v0.1.1 was launched directly from a browser, while Explorer launches succeeded. The inherited `PATH` is the likely but unconfirmed cause; relevant to #40.
+- **Unpinned FFmpeg:** CI installs the current Chocolatey/distribution FFmpeg and users install the current winget package, while no minimum supported version is defined. Version-dependent behavior (for example the FFmpeg 6.1.1 timing offset) can drift without detection.
+- **Documentation drift:** status was previously duplicated across several documents; ADR-056 makes document 00 the single live status.
 
 ## Codec and external SRT contract extension
 

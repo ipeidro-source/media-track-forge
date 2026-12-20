@@ -15,7 +15,7 @@ Statuses: **Accepted baseline**, **Proposed / pending**, or **Deferred**. These 
 | ADR-009 | Accepted target; implementation deferred | PyInstaller Windows `.exe`, versioned portable ZIP and SHA256SUMS.txt | Explicit PR-01 delivery direction; no executable or release yet |
 | ADR-010 | Deferred | GPU acceleration and specialized codecs | Phase 2; requires capability/licensing assessment |
 | ADR-011 | Accepted baseline | **English-only project artifacts and English-first UI** | International consistency; avoid mixed-language documentation |
-| ADR-012 | Accepted baseline | Versioned docs and code, reviewable PRs, no automatic merges | Traceability across ChatGPT and Codex work |
+| ADR-012 | Accepted baseline | Versioned docs and code, reviewable PRs, no automatic merges | Traceability across assistant and implementation-agent work (tooling updated by ADR-056) |
 | ADR-013 | Accepted baseline | Explicit source-to-output stream mapping, with video-only output permitted | Predictable track-level operation |
 
 ## Decision-change policy
@@ -550,3 +550,17 @@ The [source fingerprint](19-WINDOWS-PORTABLE-DISTRIBUTION.md) distinguishes
 working bytes when the revision and dirty flag alone are identical. Technical
 reports carry the fingerprint so the persistent header stays short. Keep this
 diagnostic identifier separate from operation authorization and artifact checksums.
+
+### ADR-056 — Claude-based collaboration and single live status, December 20, 2026
+
+Owner approved migrating project management from a ChatGPT project with Codex to a
+Claude project with Claude Code. `CLAUDE.md` becomes the single maintained repository
+instruction file; `AGENTS.md` only points to it so other agents remain supported.
+Document 11 describes the collaboration workflow and the previous ChatGPT instructions
+are archived under `docs/archive/`. Document 08 is renamed to a tool-neutral
+implementation plan. Document 00 is the single live implementation, release and
+acceptance status; other documents must not restate current status, and agents update
+document 00 instead of appending per-PR sections. Alternatives: keep `AGENTS.md` as the
+source (Claude Code does not load it automatically) or duplicate both files (drift).
+Roles, approval rules, language and privacy policies are unchanged. Accepted ADR texts
+that name the former tools remain historical.

@@ -1,11 +1,10 @@
 # 02 — Roadmap, Estimates, and Approval Gates
 
-**2026-12-20 · Pre-release preparation.** PR #33 merged after owner acceptance.
-Issues #27, #28, #30 and #34 are closed. The [v0.1.1 notes](releases/v0.1.1.md)
-cover the changes since the published v0.1.0 pre-release. Consumer Windows
-acceptance, NAS writes and stable promotion remain separate.
+**2026-12-20 · v0.1.1 pre-release published.** PR #33 merged after owner acceptance;
+Issues #27, #28, #30 and #34 are closed. See the [v0.1.1 notes](releases/v0.1.1.md).
+Consumer Windows acceptance, NAS writes and stable promotion remain separate.
 
-This document owns **planning, sequencing and approval gates**. Current implementation and test evidence are recorded in [document 00](00-CURRENT-STATUS.md); detailed Codex backlog belongs to [document 08](08-CODEX-IMPLEMENTATION-PLAN.md). Historical PR narratives and rough effort estimates are preserved in merged PRs/commits and are not live delivery promises.
+This document owns **planning, sequencing and approval gates**. Current implementation and test evidence are recorded in [document 00](00-CURRENT-STATUS.md); the near-term queue belongs to [document 08](08-IMPLEMENTATION-PLAN.md). Historical PR narratives and rough effort estimates are preserved in merged PRs/commits and are not live delivery promises.
 
 ## Present MVP and upcoming work
 
@@ -17,7 +16,7 @@ This document owns **planning, sequencing and approval gates**. Current implemen
 | Usability validation | UX-01–UX-10 and real SMB **read** test | Owner audit findings recorded in document 18; full protocol and SMB acceptance pending |
 | PR-08 reliability and UX | Backend B1–B4, then U1–U10 behind passing backend CI | Merged PR-08 at e050b5df; functional design owner accepted, manual Windows acceptance separate |
 | Network destination support | Write to trusted UNC/mapped NAS while preserving safe publication | Owner-approved **requirement**, design and implementation pending |
-| Windows packaging | Two downloadable artifacts: PyInstaller `onefile` `.exe` and `onedir` portable ZIP; no installer, FFmpeg external and mandatory | Merged and published in v0.1.0 pre-release |
+| Windows packaging | Two downloadable artifacts: PyInstaller `onefile` `.exe` and `onedir` portable ZIP; no installer, FFmpeg external and mandatory | Merged; published in the v0.1.0 and v0.1.1 pre-releases |
 | MVP acceptance/release | Owner-reviewed AC, consumer Windows and real-share evidence where applicable | Pending; explicit Release authorization required |
 | Phase 1 | Selective H.264/H.265 video and AAC audio transcoding, quality presets | Deferred |
 | Phase 2 | Batch automation, subtitle matching, GPU if justified, resource/size planning | Deferred |
@@ -39,7 +38,7 @@ Original early estimates (MVP 25–40 h, selective transcoding +30–50 h, batch
 
 1. Documentation PR reviewed independently; no automatic merge.
 2. Execute UX scenarios individually and record P0–P3 human findings in [18](18-UX-VALIDATION.md).
-3. Define GUI refinements from evidence, independently approve Codex specification, preserve immutable inputs, warning/confirmation revision binding, safe staging, validation and cancellation.
+3. Define GUI refinements from evidence, independently approve the implementation specification, preserve immutable inputs, warning/confirmation revision binding, safe staging, validation and cancellation.
 4. Evaluate NAS output safety separately (provisional ADR-040): local validated staging and safe remote publication versus controlled private remote staging; demand evidence for atomic visibility, no overwrite, cleanup, ACL, disconnect and durability. **Do not simply allow UNC destinations under D24.**
 5. After GUI maturity prepare both standalone Windows `.exe` and portable `onedir` ZIP, startup FFmpeg/ffprobe compatibility checks, winget guidance and optional updates; no silent installs. Validate license notices, checksums and Windows 10/11.
 6. Owner decides whether all G4/G5 evidence suffices; tagging/publication requires separate explicit authorization.
