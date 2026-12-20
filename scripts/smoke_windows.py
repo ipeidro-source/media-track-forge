@@ -16,11 +16,13 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, object]:
     from mediatrack_forge.application.inspection import InspectionService
+    from mediatrack_forge.build_identity import checkout_identity
     from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner
     from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
     from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
     executable = executable.resolve(strict=True)
+    build = checkout_identity(ROOT, packaged=True)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if operation and (ffmpeg is None or ffprobe is None):
         raise ValueError("Packaged operation smoke requires real external media tools.")
@@ -123,6 +125,8 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
             os.environ["PATH"] = os.pathsep.join(
                 [*tool_dirs, str(Path(os.environ["SystemRoot"]) / "System32")]
             )
+            if shutil.which("git"):
+                raise ValueError("Packaged smoke must run without Git on PATH.")
             os.environ["MTF_PACKAGED_SMOKE"] = "1"
             os.chdir(empty_cwd)
             console_counts = {}
@@ -157,7 +161,7 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
                 if evidence.pop("console_policy_verified", False) is not True:
                     raise ValueError("A real packaged child lacked console suppression.")
                 count = evidence.pop("console_subprocesses", -1)
-                if not isinstance(count, int) or count < (0 if kind == "startup" else 1):
+                if not isinstance(count, int) or (count != 0 if kind == "startup" else count < 1):
                     raise ValueError("Packaged console-policy evidence is missing.")
                 console_counts[kind] = count
                 if evidence != {
@@ -165,6 +169,7 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
                     "gui_event": True,
                     "normal_shutdown": True,
                     "mode": kind,
+                    "build": build.details,
                 }:
                     raise ValueError(
                         "The packaged GUI did not confirm event processing and normal shutdown."

@@ -11,6 +11,10 @@ from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_fl
 @pytest.mark.parametrize(
     "case",
     [
+        "test_native_application_icon",
+        "test_native_build_identity[clean]",
+        "test_native_build_identity[dirty]",
+        "test_native_build_identity[unknown]",
         "test_native_window_track_identity_metadata_review_and_cancel",
         "test_native_review_invalidated_by_unapplied_metadata_and_destination",
         "test_native_close_waits_for_safe_cancellation",
@@ -19,6 +23,12 @@ from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_fl
         "test_native_theme_scaling_and_resize[Dark-1.25]",
         "test_native_theme_scaling_and_resize[Light-1.5]",
         "test_native_failure_preserves_published_cleanup_evidence",
+        "test_native_ffmpeg_report_copy_and_reset",
+        "test_native_timestamp_review[early]",
+        "test_native_timestamp_review[late]",
+        "test_native_timestamp_review[unassessed]",
+        "test_native_timestamp_review[inconclusive]",
+        "test_native_timestamp_review[cancel]",
         "test_refined_metadata_extraction_destination_and_recovery",
         "test_refined_progress_repeated_execution_and_variable_teardown",
         "test_refined_external_subtitle_group_and_duplicate_feedback",

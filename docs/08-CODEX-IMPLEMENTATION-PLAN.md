@@ -1,6 +1,6 @@
 # 08 — Incremental Implementation Plan
 
-**December 13, 2026 update:** PR-08 is merged and functionally accepted. The authorized packaging/CI review scope and remaining manual acceptance gates are in [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md). GitHub Issues own actionable follow-ups.
+**2026-12-20 · Planning update.** Work in one Draft PR, in order, on #28 diagnostics, #27 Review recovery, #30 Windows icon and #34 desktop build provenance. Earlier authorizations below are historical. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 ## Governance
 

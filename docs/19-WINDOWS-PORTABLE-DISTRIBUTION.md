@@ -1,10 +1,11 @@
 # Windows portable distribution and CI contract
 
+**2026-12-19 · Planning update.** v0.1.0 is published. #23 is resolved. Apply the approved icon only to future builds and verify both PE resources and the native UI. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
 Status: packaging PR #22 is merged at `c4910f3`, after merged PR-08 and the
 backlog policy from PR #21. PR #24 extends packaged regression coverage below; its final-head CI and the
 integrated main build passed. Owner-controlled pre-release publication is described
-below; consumer Windows qualification remains separate. The intermittent local frozen TclError investigation is
-tracked in [Issue #23](https://github.com/ipeidro-source/media-track-forge/issues/23);
+below; consumer Windows qualification remains separate. The resolved frozen TclError is documented in [Issue #23](https://github.com/ipeidro-source/media-track-forge/issues/23);
 the cause is a shutdown timer racing CTk native titlebar initialization. Initialize
 the real window before arming shutdown; a delayed-mainloop native regression covers
 the correction. Consumer Windows qualification remains separate.
@@ -14,8 +15,8 @@ the correction. Consumer Windows qualification remains separate.
 Use native Windows x64 Python 3.12. Install `requirements-build.txt` in a separate
 virtual environment; do not build from the development environment. The version
 comes only from `src/mediatrack_forge/__init__.py`. PE identity uses a neutral
-contributor publisher, GUI subsystem, x64, ordinary-user manifest and no icon.
-An approved SVG concept is retained in img; integration is deferred to Issue #30. FFmpeg and ffprobe are external, never bundled.
+contributor publisher, GUI subsystem, x64, ordinary-user manifest and the approved
+anvil icon. FFmpeg and ffprobe are external, never bundled.
 
 ```powershell
 python -m venv .tools/packaging-venv
@@ -36,7 +37,37 @@ only for local development; provenance then explicitly records dirty sources.
 CI requires a clean checkout, records both tested checkout and original PR-head
 commits, Python version, artifact hashes and validation results. A PR checkout may
 be GitHub's synthetic merge commit. Pinned dependencies and a shared recipe make
-construction repeatable; bit-for-bit reproducible PE binaries are not claimed.
+construction repeatable. Bit-for-bit reproducible PE binaries are not claimed.
+
+### Build identity and fingerprint
+
+For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34), the
+desktop source checkout and packaging tools share the same resolver. Each Git
+call has a two-second timeout. The revision is HEAD and the dirty flag includes
+staged, unstaged and non-ignored untracked changes across the repository.
+The development header shows the first eight hex digits. In a frozen build
+the same value identifies the checkout used to build the executable.
+
+The source fingerprint is the first 12 lowercase hex digits of SHA-256 over
+sorted, unique Git path bytes. For each existing file append its repository
+path, a NUL and the binary SHA-256 of its working bytes. Include tracked and
+non-ignored untracked Python files under `src/mediatrack_forge`, the runtime
+ICO, `pyproject.toml`, `requirements-build.txt` and the build, desktop entry
+and license scripts (`build_windows.py`, `desktop_entry.py`, `windows_licenses.py`).
+Skip deleted files. Limit the inventory to 256 KiB and source data to 16 MiB.
+Line endings matter. Staging alone, tests, docs, timestamps, installed tools,
+ignored output and the checkout location do not enter the digest. A documentation
+edit alone can make a checkout dirty without changing this fingerprint.
+
+Each recipe generates `mediatrack_forge/build-identity.json` in build output
+with version, full source_commit, source_dirty and source_fingerprint. The
+final PROVENANCE.json records these values and separately retains source_head_commit.
+Verification compares the embedded bytes to the current source, then compares
+the relocated desktop's identification with the expected packaged value for
+startup and both operations. The isolated startup must spawn zero children.
+Frozen startup reads only package data for identity. Missing, stale-version
+or malformed metadata falls back to unknown in the UI and fails verification.
+There is no Git or network lookup in the frozen resolver.
 
 The frozen-only, environment-gated internal harness initializes the real window,
 processes GUI events and shuts down normally within a bounded subprocess deadline.
@@ -193,9 +224,31 @@ stop and establish separately authorized exact-commit build evidence.
 Signing is not implemented. Automated hosted Server 2025 testing is not consumer
 Windows certification. Manual layout/DPI/keyboard and Windows 10/11 acceptance remain
 outstanding. Real SMB fault/recovery testing remains separate; synthetic tests do not
-verify SMB. Network destinations remain blocked. The approved anvil icon is retained
-in [img/icon-concept.svg](../img/icon-concept.svg); native integration is deferred to
-[Issue #30](https://github.com/ipeidro-source/media-track-forge/issues/30).
+verify SMB. Network destinations remain blocked.
+
+## Windows icon generation and verification
+
+For [#30](https://github.com/ipeidro-source/media-track-forge/issues/30), keep
+[the approved SVG](../img/icon-concept.svg) as the sole master. From the repository
+root on Windows x64 with Python 3.12, use a separate rendering environment.
+
+```powershell
+python -m venv .tools/icon-venv
+.tools/icon-venv/Scripts/python.exe -m pip install resvg-py==0.2.6 Pillow==11.3.0
+.tools/icon-venv/Scripts/python.exe scripts/generate_icon.py --check
+```
+
+Omit `--check` to intentionally regenerate both derivatives. Rasterize at 2048 px
+without system fonts and downsample each size independently with Lanczos. Keep
+the 512 px RGBA PNG and the 32-bit ICO with transparency masks at 16, 20, 24,
+32, 40, 48, 64, 96, 128 and 256 px. The artwork comes from the project. Neither
+renderer ships with the application or adds a bundled third-party notice.
+
+Wheel and sdist include `mediatrack_forge/app.ico`. PyInstaller embeds it in
+each PE and also bundles it relative to the Python package for Tk, including
+onefile extraction. Verification compares the runtime ICO, PE icon group,
+dimensions and every referenced image byte against the checked-in ICO. The
+relocated harness checks the AppUserModelID and both live Windows icon handles.
 
 Existing follow-up work remains in GitHub Issues: [#17](https://github.com/ipeidro-source/media-track-forge/issues/17),
 [#18](https://github.com/ipeidro-source/media-track-forge/issues/18),
@@ -224,8 +277,18 @@ sanitized results; do not attach private paths or personal media.
    during work. Automated CustomTkinter scaling is separate from these OS checks.
 5. Record unsigned-binary/antivirus/SmartScreen behavior without bypassing security
    policy. Report failures through the existing GitHub Issues backlog policy.
+6. Compare the anvil in Explorer at small and large sizes, the title bar,
+   Alt+Tab and taskbar for both formats and the extracted ZIP. Check grouping,
+   sharpness, transparency and contrast in both themes at each scale. Compare
+   the source window too. Use fresh paths to distinguish stale shell cache entries.
+7. Check the header on all five pages at each scale. Compare version, checkout
+   prefix, state and technical fingerprint with PROVENANCE.json. For a controlled
+   FFmpeg failure, compare the expanded result and pasted report. Keep paths and
+   personal content out of shared evidence.
 
-None of these consumer Windows manual checks is claimed as performed by this PR.
+The owner accepted the icon, visual integration, header and normal operation
+of the [local standalone executable](18-UX-VALIDATION.md). This does not establish coverage of the full
+checklist, other distribution formats, specific Windows versions or DPI settings.
 
 ## Codec/encoding packaged regression extension
 

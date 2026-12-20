@@ -228,7 +228,9 @@ class ExtractionExecutionService(RemuxExecutionService):
         return extraction_arguments(plan)
 
     @staticmethod
-    def _regenerate(request: ExecutionRequest, inspector: Inspector) -> OperationPlan:
+    def _regenerate(
+        request: ExecutionRequest, inspector: Inspector, control: ExecutionControl | None = None
+    ) -> OperationPlan:
         supplied = request.plan
         if (
             request.confirmed_revision is None
@@ -237,6 +239,8 @@ class ExtractionExecutionService(RemuxExecutionService):
             raise ExecutionFailure("UNCONFIRMED_PLAN")
         if (
             not isinstance(supplied, ExtractionPlan)
+            or supplied.timestamp_policies
+            or any(arg.startswith("-fflags") for arg in supplied.arguments or ())
             or supplied.revision != request.reviewed_revision
         ):
             raise ExecutionFailure("INVALID_PLAN")

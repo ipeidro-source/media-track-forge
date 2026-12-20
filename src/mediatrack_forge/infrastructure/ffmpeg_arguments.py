@@ -1,6 +1,6 @@
 """Pure command specification generation. This module never invokes FFmpeg."""
 
-from mediatrack_forge.domain.planning import OperationPlan
+from mediatrack_forge.domain.planning import OperationPlan, StreamReference
 
 
 def build_arguments(plan: OperationPlan) -> tuple[str, ...]:
@@ -9,9 +9,47 @@ def build_arguments(plan: OperationPlan) -> tuple[str, ...]:
         raise ValueError("Blocked or unacknowledged plans have no executable command.")
     if not plan.included:
         raise ValueError("Explicit output mappings are required.")
+    primary = tuple(
+        a.source for a in plan.sources if all(a.source != t.source for t in plan.external_tracks)
+    )
+    if plan.plan_version != 4 or tuple(p.source for p in plan.timestamp_policies) != primary:
+        raise ValueError("Invalid remux timestamp scope.")
+    recovery = [p for p in plan.timestamp_policies if p.policy == "generate_missing_pts"]
+    warnings = [i for i in plan.issues if i.code == "TIMESTAMP_RECOVERY_REQUESTED"]
+    if len(recovery) != len(warnings) or any(
+        p.policy != "preserve" or p.reason or p.sample == "qualified"
+        for p in plan.timestamp_policies
+        if p not in recovery
+    ):
+        raise ValueError("Inconsistent timestamp policy.")
+    if recovery:
+        policy = recovery[0]
+        if (
+            len(primary) != 1
+            or plan.sources[0].source != policy.source
+            or plan.sources[0].format.name != "avi"
+            or plan.output.container != "mkv"
+            or policy.reason not in ("early_detection", "late_selection")
+            or policy.video_index is None
+            or policy.sample != "qualified"
+            or not policy.evidence_sha256
+            or warnings[0].severity != "warning"
+            or warnings[0].reference != StreamReference(policy.source, policy.video_index)
+            or not any(
+                s.reference == warnings[0].reference
+                and s.source_stream.kind == "video"
+                and s.source_stream.codec == "mpeg4"
+                and s.action == "copy"
+                for s in plan.included
+            )
+        ):
+            raise ValueError("Unqualified timestamp generation.")
     args = ["ffmpeg", "-nostdin", "-v", "error", "-n"]
     for asset in plan.sources:
-        args += ["-protocol_whitelist", "file", "-i", str(asset.source.path)]
+        args += ["-protocol_whitelist", "file"]
+        if recovery and recovery[0].source == asset.source:
+            args += ["-fflags", "+genpts"]
+        args += ["-i", str(asset.source.path)]
     for stream in plan.included:
         args += ["-map", f"{stream.input_index}:{stream.reference.index}"]
     args += [

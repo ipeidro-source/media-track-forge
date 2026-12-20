@@ -1,6 +1,43 @@
 # 10 — Risks, Technical Debt, and Open Questions
 
-**December 13, 2026 update:** PR-08 is merged and functionally accepted. [Document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) defines packaging constraints and remaining Windows/Release gates; historical risk checkpoints below are not current backlog status.
+**Local #27 assumptions.** ADR-052 specifies values and scope, leaving field names
+and qualification thresholds open. [Document 14](14-OPERATION-PLAN-CONTRACT.md)
+defines the local names. Use [measured clock relationships](21-EXECUTION-RECOVERY-AND-ICON.md)
+and verify each selected stream independently.
+The initial window and a later seek can miss defects. A whole-input Review scan
+would impose unbounded latency on remote inputs. Full validation instead runs
+before publication, so long or slow inputs can exceed scan limits and fail safely.
+Original missing PTS cannot be recovered as historical facts. The proof checks
+the unique constant-cadence timeline supported by decoded display order and
+available anchors. Packed pictures, variable clocks, other frame rates and
+unproven offsets need their own evidence. Keep #25 and #26 independent.
+
+An AVI header count can include empty time slots. Trusting that difference
+alone could hide loss. Counting decoded frames alone could collapse a real
+pause. Require corroboration from a classic AVI index, the physical gap and
+surrounding media, original anchors and the output clock. Unsupported index
+forms fail closed if a gap needs proof. Remote reads can outlast cancellation
+until the OS returns control. The original owner file is unavailable for another
+run after the generalization. Keep its earlier acceptance separate.
+
+The measured byte-clock prefix contains only zeros and yields no decoded frame.
+Its authoring intent and player treatment are unknown. Retain the packet and
+its measured timing exactly within MKV clock resolution. Dropping it, generating
+silence or moving the first decoded frame would change the observed timeline.
+Other prefix lengths, content or decode behavior remain unqualified. A successful
+structural review cannot guarantee the complete scan or playback will succeed.
+
+**2026-12-19 · Planning update.** Publication policy is resolved by ADR-050. Outstanding risks include benign missing PTS, late defects outside the sample, privacy leakage, mux clock ambiguity (#26) and late subtitles (#25). Keep NAS writing separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
+## Interpreting process errors (ADR-051)
+
+For [#28](https://github.com/ipeidro-source/media-track-forge/issues/28), English
+FFmpeg signatures indicate a likely cause. Builds can change wording and report
+multiple faults. Equally strong conflicting categories produce an unknown result.
+Prefer a controlled fallback over copying unrecognized vendor text. A reported
+stream number alone cannot distinguish source and output mappings after reordering.
+Use neutral packet wording and omit conflicting indices. No classification
+authorizes recovery or changes a reviewed plan.
 
 ## Risk register
 
@@ -66,7 +103,7 @@
 - Confirm final English UI wording and accessibility expectations.
 - **Resolved direction:** standalone `onefile` `.exe` plus portable `onedir` ZIP without installer; external FFmpeg/ffprobe mandatory. Startup and winget guidance are planned.
 - Define end-user positioning: general local tool versus library optimization specialist.
-- Agree CI/CD versioning and tag/release policy.
+- ADR-050 governs pre-release publication. Stable promotion requires owner approval.
 - Re-estimate effort after PR-02 and PR-03.
 
 These questions do not prevent initial scaffolding, but the relevant ones must be closed before the MVP is declared complete.
@@ -262,6 +299,16 @@ reappear after exact reset-all and require explicit resolution. Metadata Title r
 pending across discrete edits. Actual OS-DPI/keyboard/table ergonomics remain manual checks.
 
 ## Current deferred findings
+
+For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34),
+the local design uses a short working-source digest. A commit alone conflates
+different edits. Hashing the whole checkout would include unrelated files.
+The [selected inputs](19-WINDOWS-PORTABLE-DISTRIBUTION.md) exclude dependencies,
+build environment and most documentation. The digest can collide. Concurrent
+edits can produce a mixed snapshot, and slow filesystem reads can delay startup
+despite the Git deadlines. Use a stable checkout for verification and the
+artifact checksums for byte identity. A wheel without frozen metadata or a
+checkout cannot establish its revision.
 
 GitHub Issues are authoritative: [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17), [COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18), [SUB-01 #19](https://github.com/ipeidro-source/media-track-forge/issues/19) and [SUB-02 #20](https://github.com/ipeidro-source/media-track-forge/issues/20). They remain outside packaging scope; this document does not maintain their actionable backlog.
 

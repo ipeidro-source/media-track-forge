@@ -5,6 +5,7 @@ import io
 import marshal
 import os
 import re
+import struct
 import sys
 import types
 import zipfile
@@ -46,14 +47,46 @@ def check_payload(raw: bytes) -> None:
                     check_code(marshal.loads(payload[16:]))
 
 
+def check_icons(ico: bytes, groups: list[bytes], frames: dict[int, bytes]) -> None:
+    """Compare the PE group and every referenced RT_ICON with the shipped ICO."""
+    from scripts.generate_icon import SIZES
+
+    header = struct.pack("<HHH", 0, 1, len(SIZES))
+    if (
+        not ico.startswith(header)
+        or len(groups) != 1
+        or not groups[0].startswith(header)
+        or len(groups[0]) != 6 + 14 * len(SIZES)
+        or len(frames) != len(SIZES)
+    ):
+        raise ValueError("Missing or unexpected application icon resources.")
+    for index, size in enumerate(SIZES):
+        entry = ico[6 + index * 16 : 6 + (index + 1) * 16]
+        group = groups[0][6 + index * 14 : 6 + (index + 1) * 14]
+        length, offset = struct.unpack_from("<II", entry, 8)
+        identifier = struct.unpack_from("<H", group, 12)[0]
+        frame = ico[offset : offset + length]
+        if (
+            entry[:8] != struct.pack("<4BHH", size % 256, size % 256, 0, 0, 1, 32)
+            or entry[:12] != group[:12]
+            or not frame.startswith(struct.pack("<IIIHH", 40, size, size * 2, 1, 32))
+            or len(frame) != length
+            or frames.get(identifier) != frame
+        ):
+            raise ValueError(f"Incorrect {size}px application icon.")
+
+
 def verify(executable: Path, mode: str) -> None:
     import pefile
     from PyInstaller.archive.readers import CArchiveReader
 
+    from mediatrack_forge.build_identity import RESOURCE, checkout_identity
     from mediatrack_forge.distribution_metadata import FILENAME, resource_strings, version_tuple
 
     if executable.name != FILENAME:
         raise ValueError("Incorrect executable filename.")
+    icon_name = "mediatrack_forge/app.ico"
+    icon = (ROOT / "src" / icon_name).read_bytes()
     with pefile.PE(str(executable)) as image:
         if image.FILE_HEADER.Machine != 0x8664 or image.OPTIONAL_HEADER.Subsystem != 2:
             raise ValueError("Expected a Windows x64 GUI executable.")
@@ -73,12 +106,23 @@ def verify(executable: Path, mode: str) -> None:
             ):
                 raise ValueError("Fixed PE version does not match the canonical version.")
         manifests = []
+        groups: list[bytes] = []
+        frames: dict[int, bytes] = {}
         for entry in image.DIRECTORY_ENTRY_RESOURCE.entries:
-            if entry.id == 24:
+            if entry.id in (3, 14, 24):  # RT_ICON, RT_GROUP_ICON, RT_MANIFEST
                 for resource in entry.directory.entries:
                     for language in resource.directory.entries:
                         info = language.data.struct
-                        manifests.append(image.get_data(info.OffsetToData, info.Size))
+                        data = image.get_data(info.OffsetToData, info.Size)
+                        if entry.id == 3:
+                            if resource.id in frames:
+                                raise ValueError("Duplicate icon resource.")
+                            frames[resource.id] = data
+                        elif entry.id == 14:
+                            groups.append(data)
+                        else:
+                            manifests.append(data)
+        check_icons(icon, groups, frames)
         if not manifests or any(b'level="asInvoker"' not in manifest for manifest in manifests):
             raise ValueError("The executable must use ordinary-user execution level.")
     archive = CArchiveReader(str(executable))
@@ -101,7 +145,10 @@ def verify(executable: Path, mode: str) -> None:
                 if file.name.lower() in ("ffmpeg.exe", "ffprobe.exe"):
                     raise ValueError("External media tools must not be bundled.")
                 check_payload(file.read_bytes())
+    identity_name = f"mediatrack_forge/{RESOURCE}"
     required = [
+        identity_name,
+        icon_name,
         "notices/LICENSE.txt",
         "notices/THIRD_PARTY_NOTICES.txt",
         "notices/THIRD_PARTY_COMPONENTS.json",
@@ -122,6 +169,10 @@ def verify(executable: Path, mode: str) -> None:
         )
         if not raw:
             raise ValueError("A required bundled resource is empty.")
+        if name == icon_name and raw != icon:
+            raise ValueError("Bundled desktop icon differs from the executable icon.")
+        if name == identity_name and raw != checkout_identity(ROOT, packaged=True).encoded():
+            raise ValueError("Bundled identity differs from the current source.")
         if name.startswith("notices/"):
             companion = executable.parent / Path(name).name
             if not companion.is_file() or companion.read_bytes() != raw:

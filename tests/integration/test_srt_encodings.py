@@ -87,7 +87,7 @@ def test_encoding_product_e2e(
         acknowledged_warnings=frozenset(plan.pending_warnings),
         acknowledged_revision=plan.revision,
     )
-    assert plan.plan_version == 3 and plan.execution_allowed
+    assert plan.plan_version == 4 and plan.execution_allowed
     assert track.source == asset.source and track.source.path == path.resolve()
     altered = replace(
         plan,

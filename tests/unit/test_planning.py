@@ -463,6 +463,7 @@ def test_public_contract_deterministic_and_command_policy(tmp_path: Path) -> Non
     assert set(document) == {
         "output_format_tags",
         "plan_version",
+        "timestamp_policies",
         "revision",
         "acknowledged_revision",
         "sources",
@@ -502,7 +503,7 @@ def test_public_contract_deterministic_and_command_policy(tmp_path: Path) -> Non
             "output_disposition": {"default": 0, "forced": 0},
         }
     ]
-    assert document["plan_version"] == 3 and document["confirmation_required"] is True
+    assert document["plan_version"] == 4 and document["confirmation_required"] is True
     assert json.loads(serialize_plan(plan)) == document
     assert serialize_plan(plan) == serialize_plan(
         OperationPlanningService().plan((source,), selections, output)
@@ -522,7 +523,7 @@ def test_public_contract_deterministic_and_command_policy(tmp_path: Path) -> Non
     invalid = OperationPlanningService().plan((source,), (), output)
     with pytest.raises(ValueError):
         build_arguments(invalid)
-    assert blocked.plan_version == 3
+    assert blocked.plan_version == 4
 
 
 def test_complete_documented_example_is_stable_contract(tmp_path: Path) -> None:
@@ -540,6 +541,7 @@ def test_complete_documented_example_is_stable_contract(tmp_path: Path) -> None:
         "modified_time_ns": source.source.modified_time_ns,
     }
     expected["sources"][0]["source"] = source_data
+    expected["timestamp_policies"][0]["source"] = source_data
     expected["sources"][0]["format"]["name"] = "synthetic"
     expected["selections"][0]["reference"]["source"] = source_data
     expected["included"][0]["reference"]["source"] = source_data

@@ -14,11 +14,14 @@ from typing import Any
 
 import pytest
 
-from mediatrack_forge.application.control import ExecutionControl
+from mediatrack_forge.application.control import CancellationToken, ExecutionControl
 from mediatrack_forge.application.inspection import InvalidInputError, snapshot_source
+from mediatrack_forge.build_identity import BuildIdentity
 from mediatrack_forge.domain.execution import ExecutionRequest, ExecutionResult
 from mediatrack_forge.domain.media import MediaAsset
-from mediatrack_forge.domain.planning import MetadataIntent, StreamReference
+from mediatrack_forge.domain.planning import MetadataIntent, StreamReference, TimestampPolicy
+from mediatrack_forge.domain.timing import VideoClock
+from mediatrack_forge.infrastructure.ffmpeg_diagnostics import diagnose_failure
 from mediatrack_forge.infrastructure.ffprobe_json import parse_response
 from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.infrastructure.tool_checks import ToolCheckError
@@ -26,6 +29,51 @@ from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.presentation_model import DesktopBackend, DesktopController
 from mediatrack_forge.ui.window import DesktopWindow
 from mediatrack_forge.ui.wizard import Step
+
+
+def test_native_application_icon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mediatrack_forge.ui.windows_icon import verify_native_identity
+
+    monkeypatch.chdir(tmp_path)
+    window = DesktopWindow()
+    try:
+        window.root.update()
+        window.root.after(350, window.root.quit)
+        window.root.mainloop()
+        verify_native_identity(window.root)
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("state", ["clean", "dirty", "unknown"])
+def test_native_build_identity(state: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mediatrack_forge import __version__
+
+    calls = []
+
+    def git(root: Path, *args: str) -> bytes:
+        calls.append(args[0])
+        if state == "unknown":
+            raise FileNotFoundError("private")
+        if args[0] == "rev-parse":
+            return b"abcdef12" * 5
+        if args[0] == "status":
+            return b" M private" if state == "dirty" else b""
+        return b"pyproject.toml\0"
+
+    monkeypatch.setattr("mediatrack_forge.build_identity._git", git)
+    window = DesktopWindow()
+    try:
+        before = list(calls)
+        window.root.update()
+        window._refresh()
+        window.root.update()
+        source = "source unknown" if state == "unknown" else f"abcdef12 · {state}"
+        assert window.build_label.winfo_viewable()
+        assert window.build_label.cget("text") == f"v{__version__} · Development · {source}"
+        assert before == calls and calls.count("rev-parse") == 1
+    finally:
+        window.destroy()
 
 
 def test_native_frozen_smoke_initializes_before_arming_shutdown(
@@ -42,6 +90,8 @@ def test_native_frozen_smoke_initializes_before_arming_shutdown(
         original(root)
 
     monkeypatch.setattr(ctk.CTk, "mainloop", delayed_mainloop)
+    build = BuildIdentity(True, "a" * 40, False, "b" * 12)
+    monkeypatch.setattr("mediatrack_forge.ui.window.startup_identity", lambda: build)
     report = tmp_path / "report.json"
     request = tmp_path / "request.json"
     request.write_text(json.dumps({"mode": "startup", "report": str(report)}), encoding="utf-8")
@@ -51,6 +101,7 @@ def test_native_frozen_smoke_initializes_before_arming_shutdown(
         "gui_event": True,
         "normal_shutdown": True,
         "mode": "startup",
+        "build": build.details,
         "console_policy_verified": True,
         "console_subprocesses": 0,
     }
@@ -298,6 +349,150 @@ def enter_review(window: DesktopWindow) -> None:
     assert window.controller.plan is not None
 
 
+@pytest.mark.parametrize("scenario", ["early", "late", "cancel", "unassessed", "inconclusive"])
+def test_native_timestamp_review(
+    window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario: str
+) -> None:
+    """Drive the native controls with controlled late evidence and a delayed worker."""
+    controller = window.controller
+    backend = controller.backend
+    assert isinstance(backend, FakeBackend)
+    video, audio = backend.source.streams
+    video = replace(
+        video,
+        codec="mpeg4",
+        duration_seconds=16.0,
+        properties=replace(video.properties, time_base="1/25", average_frame_rate="25/1"),
+    )
+    audio = replace(
+        audio,
+        codec="ac3",
+        properties=replace(
+            audio.properties,
+            time_base="1/56000" if scenario in ("unassessed", "inconclusive") else "4/125",
+            sample_rate_hz=48000,
+            channels=6,
+        ),
+    )
+    backend.source = replace(
+        backend.source, format=replace(backend.source.format, name="avi"), streams=(video, audio)
+    )
+    started = threading.Event()
+    release = threading.Event()
+    calls: list[ExecutionRequest] = []
+
+    def sample(
+        ref: StreamReference,
+        clock: VideoClock,
+        executable: str | None,
+        timeout: float,
+        cancellation: CancellationToken | None,
+        *,
+        late: bool = False,
+        slots: int | None = None,
+    ) -> TimestampPolicy:
+        """Simulate a bounded probe including a stale reply after cancellation."""
+        assert threading.current_thread() != threading.main_thread()
+        started.set()
+        if scenario == "cancel":
+            release.wait(5)
+        if not calls and scenario == "unassessed":
+            return TimestampPolicy(ref.source)
+        if not calls and scenario == "inconclusive":
+            return TimestampPolicy(ref.source, video_index=ref.index, sample="inconclusive")
+        if scenario == "late" and not late:
+            return TimestampPolicy(
+                ref.source,
+                video_index=ref.index,
+                sample="clean",
+                evidence_sha256="b" * 64,
+                video_slots=400,
+            )
+        return TimestampPolicy(
+            ref.source,
+            "generate_missing_pts",
+            "late_selection" if late else "early_detection",
+            ref.index,
+            "qualified",
+            "a" * 64,
+        )
+
+    def fail(request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        """Simulate a verified terminal failure without automatic retry."""
+        calls.append(request)
+        detail = diagnose_failure(b"Can't write packet with unknown timestamp", -22)
+        backend.timestamps.finish(request.plan, detail)
+        return ExecutionResult(
+            "failed", ("planned", "running", "failed"), (), ffmpeg_diagnostic=detail
+        )
+
+    monkeypatch.setattr("mediatrack_forge.application.timestamp_review.sample_video", sample)
+    monkeypatch.setattr(backend, "execute", fail)
+    open_fake(window, monkeypatch)
+    advance_to_operation(window)
+    sub = tmp_path / "captions.srt"
+    sub.write_text("1\n00:00:00,150 --> 00:00:00,600\nExample\n", encoding="utf-8")
+    controller.add_subtitles((str(sub),))
+    pump(window)
+    window.destination.set(str(tmp_path / "out.mkv"))
+    window.review()
+    assert started.wait(3)
+    if scenario == "cancel":
+        assert window.execute_button.cget("state") == "disabled"
+        window.cancel()
+        release.set()
+        pump(window)
+        assert not controller.plan and not controller.confirmed_revision and not calls
+        window.back()
+        release.clear()
+        started.clear()
+        window.review()
+        assert started.wait(3)
+        assert not controller.request_close(True)
+        release.set()
+        pump(window)
+        assert not calls and not controller.plan
+        return
+    pump(window)
+    initial = controller.plan
+    assert initial and not calls and not controller.confirmed_revision
+    intent = controller.intent
+    assert intent.external_tracks
+    if scenario in ("late", "unassessed", "inconclusive"):
+        if scenario == "late":
+            assert "Preserve timestamps" in window.review_text.get("1.0", "end")
+            assert "Later errors remain possible" in window.technical_text.get("1.0", "end")
+        elif scenario == "unassessed":
+            assert "Not applicable" in window.technical_text.get("1.0", "end")
+        else:
+            assert "Inconclusive inspection" in window.technical_text.get("1.0", "end")
+        assert not initial.recovering
+        window.execute()
+        pump(window)
+        assert len(calls) == 1 and controller.can_return and window.return_button.winfo_ismapped()
+        window.return_button.invoke()
+        pump(window)
+        assert controller.intent == intent and window.generate_button.winfo_ismapped()
+        assert not controller.can_authorize and not controller.confirmed_revision
+        window.generate_button.invoke()
+        pump(window)
+        assert controller.plan and controller.plan.revision != initial.revision
+        assert replace(controller.intent, timestamp_selection=None) == intent
+        assert len(calls) == 1
+    assert controller.plan and "TIMESTAMP_RECOVERY_REQUESTED" in controller.plan.pending_warnings
+    assert "-fflags +genpts" in window.review_text.get("1.0", "end")
+    assert not controller.confirmed_revision and "Accept warnings" in window.execute_button.cget(
+        "text"
+    )
+    window.execute()
+    pump(window)
+    assert len(calls) == (2 if scenario in ("late", "unassessed", "inconclusive") else 1)
+    assert calls[-1].plan.recovering and calls[-1].confirmed_revision == calls[-1].plan.revision
+    assert not controller.can_return
+    window.start_over()
+    assert not controller.plan and not controller.intent.timestamp_selection
+
+
 def test_native_window_track_identity_metadata_review_and_cancel(
     window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -496,6 +691,16 @@ def test_native_theme_scaling_and_resize(
                 break
             time.sleep(0.01)
         assert window._appearance == appearance
+        assert window.build_label.winfo_viewable()
+        assert (
+            window.build_label.winfo_x()
+            >= window.app_title.winfo_x() + window.app_title.winfo_reqwidth()
+        )
+        assert window.build_label.winfo_width() >= window.build_label.winfo_reqwidth() - 2
+        assert (
+            window.build_label.winfo_x() + window.build_label.winfo_width()
+            <= window.build_label.master.winfo_width()
+        )
         assert (
             window.reset_button.winfo_x() + window.reset_button.winfo_width()
             <= window.reset_button.master.winfo_width() + 2
@@ -514,6 +719,104 @@ def test_native_theme_scaling_and_resize(
     finally:
         ctk.set_widget_scaling(1)
         ctk.set_appearance_mode("system")
+
+
+def test_native_ffmpeg_report_copy_and_reset(
+    window: DesktopWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exercise the real widgets while isolating the user's system clipboard."""
+    from tkinter import TclError
+
+    from mediatrack_forge.domain.execution import ExecutionDiagnostic
+    from mediatrack_forge.infrastructure.ffmpeg_diagnostics import diagnose_failure
+
+    copied: list[str] = []
+    monkeypatch.setattr(window.root, "clipboard_clear", copied.clear)
+    monkeypatch.setattr(window.root, "clipboard_append", copied.append)
+    original = window.controller.backend.execute
+
+    def fail(request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        """Complete a worker job with controlled missing timestamp evidence."""
+        detail = diagnose_failure(
+            b"Timestamps are unset in a packet for stream 0\n"
+            b"Can't write packet with unknown timestamp\nprivate.mp4\nsubtitle contents",
+            7,
+            "7.0.2-local",
+        )
+        return ExecutionResult(
+            "failed",
+            ("planned", "running", "failed"),
+            (ExecutionDiagnostic("FFMPEG_FAILED", "private"),),
+            ffmpeg_diagnostic=detail,
+        )
+
+    monkeypatch.setattr(window.controller.backend, "execute", fail)
+    open_fake(window, monkeypatch)
+    window.controller.edit_track(
+        window.controller.intent.selections[0].reference, metadata=MetadataIntent(title="private")
+    )
+    window.destination.set(str(tmp_path / "private.mkv"))
+    enter_review(window)
+    intent = window.controller.intent
+    window.execute()
+    pump(window)
+    assert window.wizard.step == Step.EXECUTION and window.copy_button.winfo_ismapped()
+    summary = window.result_text.get("1.0", "end-1c")
+    assert "Missing packet timestamps" in summary and "video" not in summary.lower()
+    assert "Stage: running" in summary and "Published: no" in summary
+    assert "Temporary cleanup: complete" in summary and "Technical details" not in summary
+    assert not copied and "private" not in window.phase.get()
+    window.copy_button.invoke()
+    assert len(copied) == 1 and window.status.get() == "Diagnostics copied."
+    window.result_details.toggle()
+    report = window.result_text.get("1.0", "end-1c")
+    assert copied == [report] and report.startswith(summary)
+    assert window.build_label.winfo_viewable()
+    assert window.build_label.cget("text") == window.build.header
+    assert report.endswith(window.build.details) and window.build.details not in summary
+    for value in (
+        "FFMPEG_FAILED",
+        "MISSING_TIMESTAMPS",
+        "Return code: 7",
+        "FFmpeg version: 7.0.2",
+        "Stream index: 0",
+        "Packet timestamps were unset",
+    ):
+        assert value in report
+    for value in ("private", "subtitle contents", "local", str(tmp_path)):
+        assert value not in report
+
+    def blocked() -> None:
+        """Simulate a locked clipboard without exposing toolkit messages."""
+        raise TclError("private clipboard error")
+
+    monkeypatch.setattr(window.root, "clipboard_clear", blocked)
+    window.copy_button.invoke()
+    assert "Clipboard unavailable" in window.status.get() and "private" not in window.status.get()
+    assert window.result_text.get("1.0", "end-1c") == report
+    assert window.controller.intent == intent
+    window.start_over()
+    window.root.update()
+    assert not window.copy_button.winfo_ismapped() and not window._show_result_details.get()
+    assert "timestamp" not in window.result_text.get("1.0", "end")
+    monkeypatch.setattr(window.controller.backend, "execute", original)
+    open_fake(window, monkeypatch)
+    window.destination.set(str(tmp_path / "second.mkv"))
+    enter_review(window)
+    window.execute()
+    deadline = time.monotonic() + 5
+    while window.controller.worker.control is None and time.monotonic() < deadline:
+        pump(window, idle=False)
+        time.sleep(0.01)
+    assert window.controller.worker.control is not None
+    assert not window.copy_button.winfo_ismapped()
+    assert "timestamp" not in window.result_text.get("1.0", "end")
+    window.cancel()
+    pump(window)
+    assert "cancelled" in window.result_text.get("1.0", "end")
+    assert not window.copy_button.winfo_ismapped()
+    window.close()
+    assert window._destroyed
 
 
 def test_native_failure_preserves_published_cleanup_evidence(window: DesktopWindow) -> None:

@@ -1,6 +1,46 @@
 # 07 — Quality and Test Strategy
 
-**December 13, 2026 update:** Packaging adds separate frozen GUI, real-operation and actual extracted-ZIP verification; [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) owns commands and evidence requirements.
+**Local Block B.** `tests/integration/test_avi_recovery.py` generates synthetic XviD
+with zero, one and two B-frames and two different AC3 tracks. Compare the direct
+ordinary failure with the reviewed product path, ordered hashes, elapsed time,
+real cue boundaries, longer subtitles, edited metadata, reversed audio, excluded
+audio, cancellation, corruption, source change, cleanup and concurrent creation.
+The 3 ms skew test must fail the existing ±2 ms bound. Unit tests cover independent
+audio movement, drift, malformed samples and stale or forged decisions.
+The AVI tests reuse immutable bytes per recipe within one process and give
+each case a separate writable copy. The byte-clock recipe rebuilds synthetic
+RIFF stream headers, audio chunks and index with and without a zero prefix.
+An inconclusive first sample is simulated for one real failed mux, followed
+by fresh qualification, selection, confirmation and verified publication.
+Native scenarios use controlled probe and failure evidence, including stale
+worker completion and explicit selection. Keep the existing hosted matrix mandatory.
+See [qualification evidence](21-EXECUTION-RECOVERY-AND-ICON.md).
+
+`tests/integration/test_avi_slots.py` generates one adaptive 30 fps XviD and
+stereo AC3 source per module. It converts the audio clock to byte ticks and
+derives an indexed empty slot after the initial window. For local reuse only,
+`MTF_AVI_REGRESSION_DIR` can point to the investigation pair `clock.avi` and
+`slot.avi`. Both SHA-256 values must match. CI uses the live generator by default.
+Tests cover clean packet coverage, preserved gaps, malformed or inconsistent
+headers and indexes, cancellation, deadline, lost payload and SRT. Arithmetic
+tests on additional rates and clocks establish calculation behavior only.
+
+## Windows identity coverage
+
+For [#30 and #34](21-EXECUTION-RECOVERY-AND-ICON.md), unit tests check PNG
+dimensions, ICO sizes, PE group references, corruption, source changes at
+one revision, stable ordering, Git failures, frozen metadata and privacy.
+The [render check](19-WINDOWS-PORTABLE-DISTRIBUTION.md) compares both derivatives
+without writing. Native tests wait through toolkit icon initialization, check
+the AppUserModelID and both handle sizes, exercise clean, dirty and unknown
+headers, resizing, themes and the exact intercepted clipboard payload.
+
+The distribution verifier checks the PE and runtime icon bytes, embedded
+identity, notices, privacy and manifests. Exercise startup without Git and
+both existing synthetic operations in relocated onedir, onefile and extracted
+ZIP copies. Compare the real header and technical identification against the
+build checkout. Reserve visual quality, actual clipboard and OS scaling checks
+for [owner validation](18-UX-VALIDATION.md).
 
 Current evidence, acceptance gaps and gate statuses: [document 00](00-CURRENT-STATUS.md). Simulated D24 UNC cases do **not** prove real SMB access; hosted Windows Server 2025 GUI tests do **not** certify Windows 10/11 usability or OS DPI. The human usability protocol is [document 18](18-UX-VALIDATION.md). Any future NAS output implementation requires separate real-SMB safety/failure tests.
 
@@ -15,6 +55,26 @@ validation invariants must remain observable without exposing raw vendor output.
 2. **Local integration:** create tiny synthetic fixtures with FFmpeg (`lavfi` test sources, tones, sample SRT files) and verify them with ffprobe; no network calls.
 3. **Windows E2E:** real FFmpeg/ffprobe, subprocess cancellation, Unicode and spaced paths, temporary-output safety.
 4. **GUI smoke:** create a window, inspect sample media, display tracks, preview a plan and execute a short sample case.
+
+## Block A failure coverage
+
+For [#28](https://github.com/ipeidro-source/media-track-forge/issues/28), unit tests
+exercise all categories, conflicting and malformed evidence, private text, immutable
+results, excerpt budgets and classifier faults. Managed child processes exercise
+successful warnings, exit codes, both capture limits and timeout. Service tests
+cover cancellation, unverified termination and simultaneous cleanup failure.
+
+In `test_pr05_e2e.py`, real remux and extraction jobs inspect synthetic media and
+stage normally. A test hook substitutes a separate invalid MP4 in the input slot
+at launch. Check the real nonzero exit, classification, source hashes, staging
+cleanup and absence of publication. Repeat with a classifier exception. This
+fixture verifies the failure path independently of any AVI timestamp defect.
+
+The native Windows scenario checks the expanded report against the exact payload
+sent to Tk, simulates a locked clipboard and checks editing intent, repeated
+execution and shutdown. Clipboard methods are intercepted to protect existing
+clipboard contents. Verify actual Windows paste and DPI manually. The existing
+delayed-mainloop regression and frozen operation tests remain required.
 
 ## Minimum coverage matrix
 

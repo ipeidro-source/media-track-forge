@@ -1,6 +1,24 @@
 # Windows desktop interface - PR-06 and PR-08
 
-**Current state (November 15, 2026):** PR-06 is merged on main at `9298fd46`; CI 43630367616 passed. D19–D24 are implemented with real SMB input verification and owner Windows 10/11 usability acceptance pending. PR-08 refines the GUI on a topic branch after passing backend CI 43740079375; packaging and safe remote outputs are future separately gated work. No G4/full MVP acceptance or Release is inferred from smoke tests.
+**Local Blocks A and B.** Execution retains bounded details and explicit copy.
+[AVI Review](21-EXECUTION-RECOVERY-AND-ICON.md) runs on the existing worker. Cancel
+inspection or Escape discards the generation and any pending authorization. Review
+identifies the affected file and video index, option, timing risk and validation
+requirement. Accept warnings & execute binds acknowledgement and confirmation to
+the displayed revision. Back permits editing without authorizing the operation.
+
+After a matching safely cleaned failure, Return to Review retains selections,
+order, metadata, chapters, SRT and output even if the original sample was
+inconclusive or inapplicable. Fresh qualification exposes Generate missing
+timestamps. Selecting it creates a fresh review and clears confirmation.
+Insufficient evidence blocks recovery. Neither action runs FFmpeg.
+Technical details distinguish inapplicable operations, unsupported profiles,
+inconclusive inspection, a bounded sample without a qualifying defect,
+required recovery and explicit selection. A clean prefix cannot rule out later errors.
+When the sample exposes missing PTS but recovery is unavailable, the summary
+states the risk, why reconstruction cannot be verified and that preserve may fail.
+
+**Historical state (November 15, 2026):** PR-06 is merged on main at `9298fd46`; CI 43630367616 passed. D19–D24 are implemented with real SMB input verification and owner Windows 10/11 usability acceptance pending. PR-08 refines the GUI on a topic branch after passing backend CI 43740079375; packaging and safe remote outputs are future separately gated work. No G4/full MVP acceptance or Release is inferred from smoke tests.
 
 ## Setup and launch
 
@@ -31,6 +49,15 @@ use needs no display. Tk is supplied by Python/OS, not installed by pip. Review
 CustomTkinter's published CC0 and darkdetect's license alongside the MIT application license before portable distribution. No binaries are bundled here.
 
 ## One window, five sequential steps
+
+The Windows title bar and taskbar use the approved anvil. The shared header
+keeps the identity at upper right through navigation, execution and Start over.
+For example, `v0.1.0 · Development · abcdef12 · dirty` identifies local edits.
+Packaged identifies a frozen application. Clean or dirty refers to its source
+at construction. Missing evidence displays “source unknown”. An unfrozen wheel
+without a checkout also displays Development with unknown source. Restart a
+development session after editing to refresh the snapshot. See the
+[distribution contract](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
 
 The owner-approved PR-08 follow-up replaces the three-tab interaction with one
 window and five steps: **Media → Metadata → Operation → Review → Execution**.
@@ -189,6 +216,17 @@ and separate elapsed time, cancellation, validation, output path, cleanup and op
 technical diagnostics. No optimistic completion or fabricated percentage is introduced.
 Critical recovery details remain visible when technical details are collapsed.
 **Cancel operation** uses the backend control and waits for actual safe completion.
+
+For `FFMPEG_FAILED`, show a likely cause, guidance, stage, publication and temporary
+cleanup status. **Show technical result details** adds the stable code, category,
+return code, FFmpeg version, reported stream index, truncation status and safe
+excerpt. Expanded results also show the header identity and the short source
+fingerprint. Unavailable fields read “unknown”. **Copy diagnostics** copies this
+same expanded report even when collapsed. The report excludes destination and
+source names, metadata and command lines. Only an explicit action writes to the
+clipboard on the Tk thread. Clipboard failures leave the report visible with
+inline guidance. Start over clears the report. Other jobs and running operations
+hide the copy action. Failure preserves editing intent until an explicit reset.
 
 After safely completed, cancelled or failed results, show **Start over** and **Close**.
 Start over invalidates generations and clears sources/external intent, selection,

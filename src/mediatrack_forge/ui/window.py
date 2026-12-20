@@ -16,6 +16,8 @@ from typing import Any, Literal, cast
 import customtkinter as ctk
 
 from mediatrack_forge.application.extraction import ExtractionPlanningService
+from mediatrack_forge.build_identity import startup_identity
+from mediatrack_forge.domain.execution import ExecutionResult
 from mediatrack_forge.domain.planning import MetadataIntent, StreamReference
 from mediatrack_forge.infrastructure.tool_checks import GUIDANCE
 from mediatrack_forge.ui.display import (
@@ -30,13 +32,17 @@ from mediatrack_forge.ui.languages import LANGUAGES, language_label
 from mediatrack_forge.ui.presentation_model import DesktopController, plan_text, result_text
 from mediatrack_forge.ui.subtitle_encoding_dialog import EncodingDialog
 from mediatrack_forge.ui.track_table import build_track_table, sort_grouped
+from mediatrack_forge.ui.windows_icon import set_application_id, set_window_icon
 from mediatrack_forge.ui.wizard import Step, WizardState
 
 
 class DesktopWindow:
     def __init__(self, controller: DesktopController | None = None) -> None:
+        self.build = startup_identity()
+        set_application_id()
         ctk.set_appearance_mode("system")
         self.root = cast(tk.Tk, ctk.CTk())
+        set_window_icon(self.root)
         self.root.title("MediaTrack Forge")
         if getattr(sys, "frozen", False):
             menu = tk.Menu(self.root)
@@ -91,14 +97,20 @@ class DesktopWindow:
         self.root.columnconfigure(0, weight=1)
         header = ctk.CTkFrame(self.root)
         header.grid(row=0, column=0, sticky="ew", padx=12, pady=(12, 4))
-        ctk.CTkLabel(header, text="MediaTrack Forge", font=("Segoe UI", 24, "bold")).pack(
-            anchor="w", padx=16, pady=(8, 0)
+        header.columnconfigure(0, weight=1)
+        self.app_title = ctk.CTkLabel(
+            header, text="MediaTrack Forge", font=("Segoe UI", 24, "bold")
         )
+        self.app_title.grid(row=0, column=0, sticky="w", padx=(16, 4), pady=(8, 0))
+        self.build_label = ctk.CTkLabel(
+            header, text=self.build.header, font=("Segoe UI", 13), justify="right"
+        )
+        self.build_label.grid(row=0, column=1, sticky="e", padx=(4, 16), pady=(8, 0))
         self.step_indicator = tk.StringVar()
         self.step_label = ctk.CTkLabel(
             header, textvariable=self.step_indicator, wraplength=900, anchor="w", justify="left"
         )
-        self.step_label.pack(fill="x", padx=16, pady=(0, 8))
+        self.step_label.grid(row=1, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 8))
         self.content = ctk.CTkFrame(self.root)
         self.content.grid(row=1, column=0, sticky="nsew", padx=12, pady=4)
         self.content.rowconfigure(0, weight=1)
@@ -126,6 +138,19 @@ class DesktopWindow:
         )
         self.execute_button = self._button(
             navigation, "Execute operation", self.execute, editable=False, width=230
+        )
+        self.return_button = self._button(
+            navigation, "Return to Review", self.return_to_review, editable=False
+        )
+        self.generate_button = self._button(
+            navigation,
+            "Generate missing timestamps",
+            self.select_recovery,
+            editable=False,
+            width=230,
+        )
+        self.cancel_review_button = self._button(
+            navigation, "Cancel inspection", self.cancel, editable=False
         )
         self.restart_button = self._button(
             navigation, "Start over", self.start_over, editable=False
@@ -460,14 +485,19 @@ class DesktopWindow:
         self.cancel_button = self._button(
             actions, "Cancel operation (Esc)", self.cancel, editable=False
         )
+        self.copy_button = self._button(
+            actions, "Copy diagnostics", self._copy_diagnostics, editable=False
+        )
+        self.copy_button.pack_forget()
         self.result_text = ctk.CTkTextbox(self.execution, wrap="word")
         self.result_text.grid(row=3, column=0, sticky="nsew", pady=6)
-        ctk.CTkCheckBox(
+        self.result_details = ctk.CTkCheckBox(
             self.execution,
             text="Show technical result details",
             variable=self._show_result_details,
             command=self._render_result,
-        ).grid(row=4, column=0, sticky="w", pady=4)
+        )
+        self.result_details.grid(row=4, column=0, sticky="w", pady=4)
         self._write(
             self.result_text,
             "Results and validation evidence will appear here. No source files are modified.",
@@ -558,6 +588,7 @@ class DesktopWindow:
         if event.widget is not self.root:
             return
         width = max(260, (event.width - 90) / self.phase_label._get_widget_scaling())
+        self.build_label.configure(wraplength=max(120, width - 210))
         self.footer_label.configure(wraplength=width)
         self.step_label.configure(wraplength=width)
         self.phase_label.configure(wraplength=width)
@@ -937,6 +968,24 @@ class DesktopWindow:
         else:
             self.technical_text.grid_remove()
 
+    def _result_report(self, result: ExecutionResult, *, technical: bool) -> str:
+        report = result_text(result, technical=technical)
+        return f"{report}\n\n{self.build.details}" if technical else report
+
+    def _copy_diagnostics(self) -> None:
+        """Copy only the current failure report on the Tk thread."""
+        result = self.controller.result
+        if self.controller.worker.busy or result is None or result.ffmpeg_diagnostic is None:
+            return
+        report = self._result_report(result, technical=True)
+        try:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(report)
+        except (tk.TclError, OSError):
+            self.controller.status = "Clipboard unavailable. Select and copy the technical details."
+        else:
+            self.controller.status = "Diagnostics copied."
+
     def _render_result(self) -> None:
         result = self.controller.result
         if result is None:
@@ -945,21 +994,9 @@ class DesktopWindow:
                 self.controller.error or "Awaiting results from the current operation.",
             )
             return
-        text = result_text(result)
-        if not self._show_result_details.get():
-            lines = text.splitlines()[:4]
-            lines.extend(f"{d.code}: {d.message}" for d in result.diagnostics)
-            if result.validation:
-                lines.extend(
-                    f"{c.code}: {c.detail}" for c in result.validation.checks if c.status == "error"
-                )
-            if not result.cleanup_complete:
-                lines.append(
-                    "Recovery required: inspect retained staging and verify process termination "
-                    "before cleanup. Do not delete unknown files."
-                )
-            text = "\n".join(lines)
-        self._write(self.result_text, text)
+        self._write(
+            self.result_text, self._result_report(result, technical=self._show_result_details.get())
+        )
 
     def next(self) -> None:
         self._save_metadata()
@@ -998,6 +1035,17 @@ class DesktopWindow:
         if self.wizard.step != Step.REVIEW or self._metadata_dirty:
             return
         self.controller.accept_and_execute()
+        self._refresh()
+
+    def return_to_review(self) -> None:
+        """Start a fresh worker review without replaying the failed operation."""
+        self.controller.return_to_review()
+        self.wizard.revisit()
+        self._refresh()
+
+    def select_recovery(self) -> None:
+        """Regenerate the plan and leave confirmation to the user."""
+        self.controller.select_recovery()
         self._refresh()
 
     def start_over(self) -> None:
@@ -1098,6 +1146,9 @@ class DesktopWindow:
             self.remux_button,
             self.extract_button,
             self.execute_button,
+            self.return_button,
+            self.generate_button,
+            self.cancel_review_button,
             self.restart_button,
             self.close_button,
         ):
@@ -1123,8 +1174,15 @@ class DesktopWindow:
                 "normal" if self._supported_selected() and not blocked else "disabled",
             )
         elif step == Step.REVIEW:
-            self.execute_button.pack(side="right", padx=4, pady=5)
+            if self.controller.review_cancellation is not None:
+                self.cancel_review_button.pack(side="right", padx=4, pady=5)
+            elif self.controller.recovery_offer is not None:
+                self.generate_button.pack(side="right", padx=4, pady=5)
+            else:
+                self.execute_button.pack(side="right", padx=4, pady=5)
         elif self.controller.result is not None or self.controller.recovery_required:
+            if self.controller.can_return and not blocked:
+                self.return_button.pack(side="left", padx=4, pady=5)
             for button in (self.restart_button, self.close_button):
                 button.pack(side="right", padx=4, pady=5)
                 self._state(
@@ -1409,6 +1467,13 @@ class DesktopWindow:
             self.summary.set(
                 "Open Media to inspect tracks. Supports local and trusted Windows share inputs."
             )
+        has_report = self.controller.result is not None and (
+            self.controller.result.ffmpeg_diagnostic is not None
+        )
+        if has_report and not busy:
+            self.copy_button.pack(side="left", padx=4, pady=5)
+        else:
+            self.copy_button.pack_forget()
         if self.controller.result is not None:
             if self._execution_started is not None and self._execution_elapsed is None:
                 self._execution_elapsed = time.monotonic() - self._execution_started
@@ -1416,6 +1481,7 @@ class DesktopWindow:
         elif self.controller.error is not None:
             self._write(self.result_text, self.controller.error)
         elif busy and self.controller.worker.control is not None:
+            self._show_result_details.set(False)
             self._write(self.result_text, "Operation running. Awaiting validated results.")
         event = self.controller.progress
         if event is not None:
@@ -1434,7 +1500,9 @@ class DesktopWindow:
                     else ""
                 )
             )
-            if self.controller.worker.control is not None or self.controller.result is not None:
+            if has_report:
+                self.phase.set(f"{self.mode.get()}: " + self.phase.get())
+            elif self.controller.worker.control is not None or self.controller.result is not None:
                 self.phase.set(
                     f"{self.mode.get()}: {Path(self.destination.get()).name}\n" + self.phase.get()
                 )

@@ -1,6 +1,51 @@
-# OperationPlan contract - plan_version 3
+# OperationPlan contract - plan_version 4
 
-**Current transition:** ADR-048 introduces remux v3. ExternalTrack adds canonical
+**2026-12-19 · Local Block B.** The v4 remux contract binds policy, input, evidence digest, reason and material warnings to a new revision. Regenerate older plans before confirmation. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+
+**Local field definitions for ADR-052.** The immutable `timestamp_policies` array
+uses the existing canonical `source` object. The read-only planner initializes
+`policy=preserve`, `sample=not_applicable` and null `reason`, `video_index` and
+`evidence_sha256`, with `video_slots=null` and `missing_pts=false`.
+Call TimestampReview.review on the pure plan before presenting
+or confirming a candidate. A known structural mismatch on a single AVI to MKV
+job yields `unsupported`. The same service instance owns post-failure eligibility.
+
+Headless clients must apply TimestampReview.review to the pure plan both
+before collecting warning codes and after rebuilding with acknowledgement.
+Confirm the resulting revision even for ordinary preserve operations. A plan
+confirmed before its timing assessment can fail trusted regeneration with
+INVALID_PLAN.
+
+For inspected candidates, `video_index` is the original selected index.
+A `clean` sample preserves timestamps. An `unsupported` profile never authorizes
+generation. An initial `inconclusive` sample preserves timestamps with
+TIMESTAMP_SAMPLE_INCONCLUSIVE and no digest. When missing PTS are observed but
+the profile is unsupported or the evidence inconclusive, preserve timestamps
+and show TIMESTAMP_RISK_UNVERIFIED instead. Execution of a `qualified` plan requires
+`generate_missing_pts` with `early_detection` or `late_selection` and the referenced
+TIMESTAMP_RECOVERY_REQUESTED warning. The lowercase SHA-256 digest covers the
+selected stream timing fields, ordered packet hashes and positions, DTS, PTS,
+flags, durations and decoded picture evidence. `video_slots` records the verified
+integer declaration for a complete sample. `missing_pts` records an observation
+independently of eligibility. No raw sample enters the plan.
+
+Return to Review requires the exact safely failed preserve revision. To refresh
+inspection, compare the same source snapshots and edits with timing policies
+reset to their defaults and the optional sample warning removed. A new qualifying
+prefix or an independently qualified later window yields a blocked `preserve`
+offer with `sample=qualified` and TIMESTAMP_RECOVERY_AVAILABLE. Only explicit
+selection changes this to `late_selection`, even when the new proof came from
+the prefix. For a seek, bind both sample digests and require any prior clean
+prefix digest to match. Failed reassessment blocks execution with
+TIMESTAMP_RECOVERY_UNVERIFIED. A different edit requires its own review.
+
+All fields and issue occurrences participate in the revision. Acknowledgements,
+confirmation and proposed arguments do not. Regenerate v3 and older plans. A fresh
+acknowledgement and matching final confirmation are mandatory. The sole command
+builder adds exactly `-fflags +genpts` between `-protocol_whitelist file` and the
+affected `-i` only. No policy applies to external SRT or extraction.
+
+**Historical transition.** ADR-048 introduces remux v3. ExternalTrack adds canonical
 `encoding`, original `source_sha256` and normalized UTF-8 `normalized_sha256`.
 All participate in canonical revisions. Rebuild and review old v1/v2 plans; old
 acknowledgements/confirmations never authorize v3. The application version remains
@@ -38,7 +83,8 @@ compatibility policy and pure argument generator are separate components.
 
 | Field | JSON type | Meaning |
 | --- | --- | --- |
-| plan_version | integer | Exactly 3 for remux; independent of inspection schema version |
+| plan_version | integer | Exactly 4 for remux, independent of inspection schema version |
+| timestamp_policies | array | One entry per non-external input in source order. Each entry binds source identity, policy, reason, video_index, sample, evidence_sha256, video_slots and missing_pts |
 | revision | string | Lowercase SHA-256 fingerprint of the exact plan content described below |
 | acknowledged_revision | string or null | Caller-supplied reviewed revision; missing/stale values grant no acknowledgement |
 | sources | array | Complete, unmodified inspection schema v1 documents in FFmpeg input order |
@@ -251,7 +297,23 @@ snapshot numbers are illustrative, not filesystem or execution guarantees.
 
 ```json
 {
-  "plan_version": 3,
+  "plan_version": 4,
+  "timestamp_policies": [
+    {
+      "source": {
+        "path": "/examples/source.mkv",
+        "size_bytes": 7,
+        "modified_time_ns": 1794667285644668300
+      },
+      "policy": "preserve",
+      "reason": null,
+      "video_index": null,
+      "sample": "not_applicable",
+      "evidence_sha256": null,
+      "video_slots": null,
+      "missing_pts": false
+    }
+  ],
   "output_format_tags": {},
   "revision": "0000000000000000000000000000000000000000000000000000000000000000",
   "acknowledged_revision": null,

@@ -1,6 +1,6 @@
 # 02 — Roadmap, Estimates, and Approval Gates
 
-**December 13, 2026 update:** Packaging/CI is the current authorized review scope after merged PR-08. See [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) for distribution and Release gates.
+**2026-12-20 · Planning update.** Packaging #22, codec/SRT #24, publication #31 and maintenance #16 are merged. v0.1.0 is a published pre-release. Draft PR #33 includes #28 and #27. The owner accepted #27 functionally. Technical review and hosted checks on the final head remain required. The owner accepted #30 and #34 in the local standalone executable. Consumer acceptance, NAS writes and stable promotion remain separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 This document owns **planning, sequencing and approval gates**. Current implementation and test evidence are recorded in [document 00](00-CURRENT-STATUS.md); detailed Codex backlog belongs to [document 08](08-CODEX-IMPLEMENTATION-PLAN.md). Historical PR narratives and rough effort estimates are preserved in merged PRs/commits and are not live delivery promises.
 
@@ -14,7 +14,7 @@ This document owns **planning, sequencing and approval gates**. Current implemen
 | Usability validation | UX-01–UX-10 and real SMB **read** test | Owner audit findings recorded in document 18; full protocol and SMB acceptance pending |
 | PR-08 reliability and UX | Backend B1–B4, then U1–U10 behind passing backend CI | Merged PR-08 at e050b5df; functional design owner accepted, manual Windows acceptance separate |
 | Network destination support | Write to trusted UNC/mapped NAS while preserving safe publication | Owner-approved **requirement**, design and implementation pending |
-| Windows packaging | Two downloadable artifacts: PyInstaller `onefile` `.exe` and `onedir` portable ZIP; no installer, FFmpeg external and mandatory | Implemented on packaging review branch; verified CI review artifacts, no Release |
+| Windows packaging | Two downloadable artifacts: PyInstaller `onefile` `.exe` and `onedir` portable ZIP; no installer, FFmpeg external and mandatory | Merged and published in v0.1.0 pre-release |
 | MVP acceptance/release | Owner-reviewed AC, consumer Windows and real-share evidence where applicable | Pending; explicit Release authorization required |
 | Phase 1 | Selective H.264/H.265 video and AAC audio transcoding, quality presets | Deferred |
 | Phase 2 | Batch automation, subtitle matching, GPU if justified, resource/size planning | Deferred |

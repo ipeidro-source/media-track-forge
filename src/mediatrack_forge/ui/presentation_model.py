@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal, TypedDict, Unpack, cast
 
-from mediatrack_forge.application.control import ExecutionControl
+from mediatrack_forge.application.control import CancellationToken, ExecutionControl
 from mediatrack_forge.application.execution import RemuxExecutionService
 from mediatrack_forge.application.external_subtitles import ExternalSubtitleService
 from mediatrack_forge.application.extraction import (
@@ -15,6 +15,7 @@ from mediatrack_forge.application.extraction import (
 )
 from mediatrack_forge.application.inspection import InspectionError, InspectionService
 from mediatrack_forge.application.planning import OperationPlanningService
+from mediatrack_forge.application.timestamp_review import TimestampReview
 from mediatrack_forge.domain.execution import (
     ExecutionDiagnostic,
     ExecutionFailure,
@@ -34,10 +35,13 @@ from mediatrack_forge.domain.planning import (
     TrackSelection,
 )
 from mediatrack_forge.domain.subtitle_import import SubtitleImportError
+from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner
 from mediatrack_forge.infrastructure.ffprobe import FFprobeAdapter
 from mediatrack_forge.infrastructure.planning_paths import destination_path
 from mediatrack_forge.infrastructure.srt import read_srt
 from mediatrack_forge.infrastructure.tool_checks import ToolReport, check_operation, check_tools
+from mediatrack_forge.ui.display import timing_text
+from mediatrack_forge.ui.failure_report import failure_report
 from mediatrack_forge.ui.worker import Worker, WorkerReply
 
 
@@ -51,6 +55,7 @@ class EditingIntent:
     destination: str = ""
     preserve_chapters: bool = True
     extraction_target: StreamReference | None = None
+    timestamp_selection: StreamReference | None = None
 
 
 class IntentChanges(TypedDict, total=False):
@@ -70,6 +75,7 @@ class DesktopBackend:
     def __init__(self, configuration: ProcessConfiguration | None = None) -> None:
         self.configuration = configuration if configuration is not None else ProcessConfiguration()
         self.tools: ToolReport | None = None
+        self.timestamps = TimestampReview()
         self.inspector = InspectionService(FFprobeAdapter(self.configuration.ffprobe))
 
     def inspect(self, path: str) -> MediaAsset:
@@ -136,6 +142,7 @@ class DesktopBackend:
         *,
         codes: frozenset[str] = frozenset(),
         revision: str | None = None,
+        cancellation: CancellationToken | None = None,
     ) -> OperationPlan:
         if not intent.sources:
             raise ValueError("Open media first.")
@@ -150,7 +157,7 @@ class DesktopBackend:
                 acknowledged_warnings=codes,
                 acknowledged_revision=revision,
             )
-        return OperationPlanningService().plan(
+        plan = OperationPlanningService().plan(
             intent.sources,
             intent.selections,
             OutputProfile(intent.container, intent.destination),
@@ -160,13 +167,21 @@ class DesktopBackend:
             acknowledged_revision=revision,
         )
 
+        return self.timestamps.review(
+            plan, self.configuration, cancellation, selection=intent.timestamp_selection
+        )
+
     def inspect_tools(self) -> ToolReport:
         return check_tools(self.configuration.ffmpeg, self.configuration.ffprobe)
 
     def execute(self, request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        runner = None
         if self.tools is not None:
             try:
-                check_operation(request.plan, self.inspect_tools())
+                report = self.inspect_tools()
+                check_operation(request.plan, report)
+                if report.ffmpeg == request.configuration.ffmpeg:
+                    runner = FFmpegProcessRunner(version=report.versions[0])
             except (InspectionError, ExecutionFailure):
                 return ExecutionResult(
                     "failed",
@@ -181,9 +196,9 @@ class DesktopBackend:
                     ),
                 )
         service = (
-            ExtractionExecutionService()
+            ExtractionExecutionService(runner=runner)
             if isinstance(request.plan, ExtractionPlan)
-            else RemuxExecutionService()
+            else RemuxExecutionService(runner=runner, timestamps=self.timestamps)
         )
         return service.execute(request, control=control)
 
@@ -217,9 +232,14 @@ class DesktopController:
         self._subtitle_hashes: tuple[str | None, ...] = ()
         self._preview_encoding: str | None = None
         self._preview_hash: str | None = None
+        self.review_cancellation: CancellationToken | None = None
         self._authorization: tuple[int, EditingIntent, OperationPlan, frozenset[str]] | None = None
 
     def invalidate(self) -> None:
+        if self.review_cancellation is not None:
+            self.review_cancellation.cancel()
+        if self.intent.timestamp_selection is not None:
+            self.intent = replace(self.intent, timestamp_selection=None)
         self._authorization = None
         self.generation += 1
         self.plan = None
@@ -498,6 +518,67 @@ class DesktopController:
             extraction_target=None,
         )
 
+    @property
+    def can_return(self) -> bool:
+        """Expose a fresh review only after a safely cleaned matching failure."""
+        return bool(
+            self.result
+            and self.result.state == "failed"
+            and self.result.cleanup_complete
+            and not self.result.published
+            and self.plan
+            and self.backend.timestamps.can_return(self.plan)
+        )
+
+    @property
+    def recovery_offer(self) -> StreamReference | None:
+        """Expose selection only after a fresh prefix or later window qualifies."""
+        if self.plan is None or self.plan.revision != self.reviewed_revision:
+            return None
+        return next(
+            (i.reference for i in self.plan.issues if i.code == "TIMESTAMP_RECOVERY_AVAILABLE"),
+            None,
+        )
+
+    def return_to_review(self) -> None:
+        """Discard the old decision, retaining all track and output edits."""
+        if not self.can_return:
+            raise ValueError("No matching failure to review.")
+        self.generate_plan()
+
+    def select_recovery(self) -> None:
+        """Require a new review after the dedicated user selection."""
+        self._editable()
+        ref = self.recovery_offer
+        if ref is None:
+            raise ValueError("Timestamp recovery is unavailable.")
+        self.invalidate()
+        self.intent = replace(self.intent, timestamp_selection=ref)
+        self._review("plan")
+
+    def _review(
+        self, kind: str, codes: frozenset[str] = frozenset(), revision: str | None = None
+    ) -> None:
+        """Capture immutable intent and cancel only this generation's AVI probe."""
+        intent = self.intent
+        if (
+            intent.mode == "Remux"
+            and intent.sources[0].format.name == "avi"
+            and intent.container == "mkv"
+        ):
+            token = CancellationToken()
+            self.review_cancellation = token
+            self._start(
+                kind,
+                lambda: self.backend.plan(
+                    intent, codes=codes, revision=revision, cancellation=token
+                ),
+            )
+        elif revision is None:
+            self._start(kind, lambda: self.backend.plan(intent))
+        else:
+            self._start(kind, lambda: self.backend.plan(intent, codes=codes, revision=revision))
+
     def generate_plan(self) -> None:
         self._editable()
         if not self.intent.sources:
@@ -505,8 +586,7 @@ class DesktopController:
         if self.intent.mode == "Extract" and self.intent.extraction_target is None:
             raise ValueError("Choose one extraction target in the Media area.")
         self.invalidate()
-        intent = self.intent
-        self._start("plan", lambda: self.backend.plan(intent))
+        self._review("plan")
 
     def acknowledge(self, codes: frozenset[str], revision: str) -> None:
         self._editable()
@@ -516,10 +596,7 @@ class DesktopController:
             or revision != self.reviewed_revision
         ):
             raise ValueError("Review the current plan before acknowledging warnings.")
-        intent = self.intent
-        self._start(
-            "acknowledge", lambda: self.backend.plan(intent, codes=codes, revision=revision)
-        )
+        self._review("acknowledge", codes, revision)
 
     @property
     def can_authorize(self) -> bool:
@@ -559,6 +636,7 @@ class DesktopController:
         ):
             raise ValueError("Wait for a verified terminal result before starting over.")
         self.invalidate()
+        self.backend.timestamps = TimestampReview()
         self.intent = EditingIntent()
         self.close_pending = False
         self.status = "Open a media file to begin."
@@ -593,7 +671,10 @@ class DesktopController:
 
     def cancel(self) -> None:
         self._authorization = None
-        if self.worker.cancel():
+        if self.review_cancellation is not None:
+            self.invalidate()
+            self.status = "Review cancelled. Return to Operation to review again."
+        elif self.worker.cancel():
             self.status = "Cancelling; waiting for safe backend termination..."
         elif self.worker.busy:
             self.status = "Waiting for the current step; publication may already be committed."
@@ -752,6 +833,10 @@ class DesktopController:
             self.status = (
                 f"{self.result.state.replace('_', ' ').capitalize()}. See Execution for results."
             )
+            if self.can_return:
+                self.status = (
+                    "Return to Review to check whether missing timestamps can be generated."
+                )
             self.confirmed_revision = None
             self.reviewed_revision = None
         else:
@@ -766,6 +851,7 @@ class DesktopController:
         if progress is not None:
             self.progress = progress
         if reply is not None:
+            self.review_cancellation = None
             self.apply(reply)
         return progress is not None or reply is not None
 
@@ -794,7 +880,10 @@ class DesktopController:
         )
 
 
-def result_text(result: ExecutionResult) -> str:
+def result_text(result: ExecutionResult, *, technical: bool = True) -> str:
+    """Render a terminal result, keeping cleanup guidance visible in either view."""
+    if result.ffmpeg_diagnostic is not None:
+        return failure_report(result, technical=technical)
     lines = [
         f"Result: {result.state.replace('_', ' ')}",
         f"Published: {'yes' if result.published else 'no'}",
@@ -803,6 +892,17 @@ def result_text(result: ExecutionResult) -> str:
         + ("complete" if result.cleanup_complete else "INCOMPLETE — inspect recovery details"),
     ]
     lines.extend(f"{d.code}: {d.message}" for d in result.diagnostics)
+    if not technical:
+        if result.validation:
+            lines.extend(
+                f"{c.code}: {c.detail}" for c in result.validation.checks if c.status == "error"
+            )
+        if not result.cleanup_complete:
+            lines.append(
+                "Recovery required: inspect retained staging and verify process termination "
+                "before cleanup. Do not delete unknown files."
+            )
+        return "\n".join(lines)
     if result.validation is not None:
         lines.append("Validation: " + ("passed" if result.validation.passed else "failed"))
         lines.extend(f"{c.status.upper()} {c.code}: {c.detail}" for c in result.validation.checks)
@@ -820,6 +920,15 @@ def plan_text(plan: OperationPlan) -> str:
         f"Output: {plan.destination_path or plan.output.path}",
         f"Format: {plan.output.container}",
     ]
+    lines.extend(
+        f"Input timing {i} ({p.policy}). {timing_text(p)}"
+        + (f" Original video index {p.video_index}." if p.video_index is not None else "")
+        for i, asset in enumerate(plan.sources)
+        for p in plan.timestamp_policies
+        if p.source == asset.source
+    )
+    if isinstance(plan, ExtractionPlan):
+        lines.append("Input timing. Not applicable to extraction.")
     lines.extend(f"Source {i}: {a.source.path}" for i, a in enumerate(plan.sources))
     for selection in plan.selections:
         lines.append(

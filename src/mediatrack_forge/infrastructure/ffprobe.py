@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import BinaryIO, Literal
 
@@ -26,7 +27,13 @@ MAX_STDERR_BYTES = 64 * 1024
 
 
 def run_bounded(
-    arguments: list[str], timeout_seconds: float, *, cancellation: CancellationToken | None = None
+    arguments: list[str],
+    timeout_seconds: float,
+    *,
+    cancellation: CancellationToken | None = None,
+    stdout_limit: int | None = None,
+    reject_errors: bool = False,
+    consume_line: Callable[[bytes], None] | None = None,
 ) -> bytes:
     """Drain both pipes concurrently; terminate on timeout or output overflow.
 
@@ -49,6 +56,9 @@ def run_bounded(
     except (OSError, ValueError) as exc:
         raise ExecutableError("Cannot launch ffprobe; select a usable native executable.") from exc
 
+    invalid = threading.Event()
+    if stdout_limit is None:
+        stdout_limit = MAX_STDOUT_BYTES
     overflow = threading.Event()
     overflow_lock = threading.Lock()
     overflow_channel: Literal["stdout", "stderr"] | None = None
@@ -60,6 +70,14 @@ def run_bounded(
     ) -> None:
         nonlocal overflow_channel
         try:
+            if channel == "stdout" and consume_line is not None:
+                while line := pipe.readline(4097):
+                    limit -= len(line)
+                    if limit < 0 or len(line) > 4096 or not line.endswith(b"\n"):
+                        invalid.set()
+                        return
+                    consume_line(line)
+                return
             while chunk := pipe.read(65536):
                 remaining = limit - len(buffer)
                 buffer.extend(chunk[:remaining])
@@ -69,13 +87,15 @@ def run_bounded(
                             overflow_channel = channel
                     overflow.set()
                     return
+        except Exception:
+            invalid.set()
         finally:
             pipe.close()
 
     assert process.stdout is not None and process.stderr is not None
     readers = [
         threading.Thread(
-            target=drain, args=(process.stdout, output, MAX_STDOUT_BYTES, "stdout"), daemon=True
+            target=drain, args=(process.stdout, output, stdout_limit, "stdout"), daemon=True
         ),
         threading.Thread(
             target=drain,
@@ -90,6 +110,8 @@ def run_bounded(
         while process.poll() is None or any(reader.is_alive() for reader in readers):
             if cancellation is not None:
                 cancellation.check()
+            if invalid.is_set():
+                raise ProbeFailedError("Invalid probe evidence.")
             if overflow.is_set():
                 assert overflow_channel is not None
                 raise ProbeOutputLimitError(overflow_channel)
@@ -102,6 +124,8 @@ def run_bounded(
             raise ProbeOutputLimitError(overflow_channel)
         if cancellation is not None:
             cancellation.check()
+        if invalid.is_set() or (reject_errors and diagnostics):
+            raise ProbeFailedError("Incomplete or invalid probe evidence.")
         if process.returncode != 0:
             raise ProbeFailedError(
                 f"ffprobe exited with code {process.returncode}; "

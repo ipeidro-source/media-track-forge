@@ -101,6 +101,7 @@ def run_smoke(request_path: str) -> int:
 
 
 def _run_smoke(request: dict[str, Any], window: "DesktopWindow", audit: ConsoleAudit) -> int:
+    from mediatrack_forge.ui.windows_icon import verify_native_identity
     from mediatrack_forge.ui.wizard import Step
 
     window._internal_smoke = True
@@ -186,6 +187,12 @@ def _run_smoke(request: dict[str, Any], window: "DesktopWindow", audit: ConsoleA
     # CTk.mainloop performs a native titlebar update which can pump pending timers.
     # Complete CTk's public initialization before arming a timer that may destroy it.
     window.root.update()
+    verify_native_identity(window.root)
+    if (
+        window.build_label.cget("text") != window.build.header
+        or not window.build_label.winfo_ismapped()
+    ):
+        raise ValueError("Missing build identification.")
     # This internal harness never tests focus/keyboard; those native scenarios stay visible.
     window.root.withdraw()
     window.root.after(100, tick)
@@ -196,6 +203,7 @@ def _run_smoke(request: dict[str, Any], window: "DesktopWindow", audit: ConsoleA
         "gui_event": processed_event,
         "normal_shutdown": window._destroyed,
         "mode": request["mode"],
+        "build": window.build.details,
         "console_policy_verified": audit.verified,
         "console_subprocesses": audit.count,
     }

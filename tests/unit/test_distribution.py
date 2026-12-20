@@ -97,8 +97,10 @@ def test_final_checksums_detect_tampering_and_unlisted_files(tmp_path: Path) -> 
 
 
 def test_ci_provenance_rejects_dirty_checkout(monkeypatch: pytest.MonkeyPatch) -> None:
-    def git(arguments: list[str], **kwargs: object) -> str | bytes:
-        return "a" * 40 if "rev-parse" in arguments else b" M synthetic.py"
+    def git(arguments: list[str], **kwargs: object) -> bytes:
+        if "ls-files" in arguments:
+            return b"pyproject.toml\0"
+        return b"a" * 40 if "rev-parse" in arguments else b" M synthetic.py"
 
     monkeypatch.setattr("subprocess.check_output", git)
     monkeypatch.delenv("SOURCE_HEAD_SHA", raising=False)

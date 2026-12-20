@@ -1,6 +1,7 @@
 """Immutable execution requests, state histories and validation evidence."""
 
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
@@ -53,6 +54,35 @@ class ProgressEvent:
     terminal: bool = False
 
 
+class FFmpegCategory(StrEnum):
+    """Stable process failure categories, independent of vendor wording."""
+
+    MISSING_TIMESTAMPS = "MISSING_TIMESTAMPS"
+    NON_MONOTONIC_TIMESTAMPS = "NON_MONOTONIC_TIMESTAMPS"
+    INVALID_MEDIA_DATA = "INVALID_MEDIA_DATA"
+    UNSUPPORTED_CODEC = "UNSUPPORTED_CODEC"
+    UNSUPPORTED_CONTAINER = "UNSUPPORTED_CONTAINER"
+    PERMISSION_DENIED = "PERMISSION_DENIED"
+    NO_SPACE_LEFT = "NO_SPACE_LEFT"
+    INPUT_READ_ERROR = "INPUT_READ_ERROR"
+    OUTPUT_WRITE_ERROR = "OUTPUT_WRITE_ERROR"
+    UNKNOWN_FFMPEG_ERROR = "UNKNOWN_FFMPEG_ERROR"
+
+
+@dataclass(frozen=True)
+class FFmpegDiagnostic:
+    """Safe evidence from the running phase, with no command or vendor log."""
+
+    return_code: int | None
+    category: FFmpegCategory = FFmpegCategory.UNKNOWN_FFMPEG_ERROR
+    version: str | None = None
+    stream_index: int | None = None
+    excerpt: str = "No specific cause could be identified safely."
+    truncated: bool = False
+    stage: Literal["running"] = "running"
+    unknown_timestamp_write: bool = False
+
+
 @dataclass(frozen=True)
 class ProcessOutcome:
     return_code: int | None
@@ -60,6 +90,7 @@ class ProcessOutcome:
     safe_to_cleanup: bool = True
     stdout_bytes: int = 0
     stderr_bytes: int = 0
+    ffmpeg_diagnostic: FFmpegDiagnostic | None = None
 
 
 @dataclass(frozen=True)
@@ -93,6 +124,7 @@ class ExecutionResult:
     destination: Path | None = None
     published: bool = False
     cleanup_complete: bool = True
+    ffmpeg_diagnostic: FFmpegDiagnostic | None = None
 
 
 class ExecutionFailure(Exception):

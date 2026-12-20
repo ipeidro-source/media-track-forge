@@ -19,15 +19,17 @@ from mediatrack_forge.application.inspection import (
     InspectionService,
 )
 from mediatrack_forge.application.planning import OperationPlanningService
+from mediatrack_forge.application.timestamp_review import TimestampReview
 from mediatrack_forge.domain.execution import (
     ExecutionDiagnostic,
     ExecutionFailure,
     ExecutionRequest,
     ExecutionResult,
     ExecutionState,
+    FFmpegDiagnostic,
     ValidationReport,
 )
-from mediatrack_forge.domain.planning import OperationPlan
+from mediatrack_forge.domain.planning import OperationPlan, StreamReference
 from mediatrack_forge.domain.subtitle_import import SRT_MESSAGES, SubtitleImportError
 from mediatrack_forge.infrastructure.ffmpeg_arguments import build_arguments
 from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner, discover_ffmpeg
@@ -77,21 +79,25 @@ class RemuxExecutionService:
         runner: ProcessRunner | None = None,
         staging: StagingStore | None = None,
         validator: OutputValidator | None = None,
+        timestamps: TimestampReview | None = None,
     ) -> None:
         self._inspector = inspector
         self._runner = runner if runner is not None else FFmpegProcessRunner()
         self._staging = staging if staging is not None else PrivateStagingStore()
         self._validator = validator
+        self._timestamps = timestamps or TimestampReview()
 
-    @staticmethod
-    def _regenerate(request: ExecutionRequest, inspector: Inspector) -> OperationPlan:
+    def _regenerate(
+        self, request: ExecutionRequest, inspector: Inspector, control: ExecutionControl
+    ) -> OperationPlan:
+        """Reinspect source snapshots and rebuild all material policy evidence."""
         supplied = request.plan
         if (
             request.confirmed_revision is None
             or request.confirmed_revision != request.reviewed_revision
         ):
             raise ExecutionFailure("UNCONFIRMED_PLAN")
-        if supplied.revision != request.reviewed_revision:
+        if supplied.plan_version != 4 or supplied.revision != request.reviewed_revision:
             raise ExecutionFailure("INVALID_PLAN")
         try:
             fresh = tuple(
@@ -138,8 +144,29 @@ class RemuxExecutionService:
             acknowledged_warnings=supplied.acknowledged_warnings,
             acknowledged_revision=supplied.acknowledged_revision,
         )
+        selection = next(
+            (
+                StreamReference(p.source, p.video_index)
+                for p in supplied.timestamp_policies
+                if p.reason == "late_selection" and p.video_index is not None
+            ),
+            None,
+        )
+        regenerated = self._timestamps.review(
+            regenerated, request.configuration, control.cancellation, selection=selection
+        )
         if (
-            regenerated.revision != request.reviewed_revision
+            (
+                (
+                    regenerated.recovering
+                    or any(
+                        arg.startswith("-fflags") or "genpts" in arg
+                        for arg in supplied.arguments or ()
+                    )
+                )
+                and supplied.arguments != regenerated.arguments
+            )
+            or regenerated.revision != request.reviewed_revision
             or not regenerated.intrinsically_valid
             or regenerated.pending_warnings
         ):
@@ -175,6 +202,7 @@ class RemuxExecutionService:
         control = control if control is not None else ExecutionControl()
         history: list[ExecutionState] = ["planned"]
         diagnostics: list[ExecutionDiagnostic] = []
+        ffmpeg_diagnostic: FFmpegDiagnostic | None = None
         stage: OwnedStage | None = None
         validation: ValidationReport | None = None
         destination: Path | None = None
@@ -199,7 +227,7 @@ class RemuxExecutionService:
                 if self._inspector is not None
                 else InspectionService(FFprobeAdapter(config.ffprobe))
             )
-            plan = self._regenerate(request, inspector)
+            plan = self._regenerate(request, inspector, control)
             durations = [
                 stream_duration(s.source_stream)
                 for s in plan.included
@@ -254,7 +282,12 @@ class RemuxExecutionService:
                 raise ExecutionFailure("PROCESS_TERMINATION_FAILED")
             control.cancellation.check()
             if outcome.error_code is not None or outcome.return_code != 0:
-                raise ExecutionFailure(outcome.error_code or "FFMPEG_FAILED")
+                code = outcome.error_code or "FFMPEG_FAILED"
+                if code == "FFMPEG_FAILED":
+                    ffmpeg_diagnostic = outcome.ffmpeg_diagnostic or FFmpegDiagnostic(
+                        outcome.return_code
+                    )
+                raise ExecutionFailure(code)
             stage.verify()
             history.append("validating")
             control.emit("validating")
@@ -268,7 +301,7 @@ class RemuxExecutionService:
             stage.verify()
             stage.flush()
             # Reinspect/rebuild again after output validation, before the final link.
-            self._regenerate(request, inspector)
+            self._regenerate(request, inspector, control)
             if os.path.lexists(destination):
                 raise ExecutionFailure("DESTINATION_COLLISION")
             history.append("publishing")
@@ -313,6 +346,9 @@ class RemuxExecutionService:
             control.emit("cancelling")
         else:
             history.append("failed")
+        self._timestamps.finish(
+            request.plan, ffmpeg_diagnostic if cleanup_complete and not published else None
+        )
         control.emit(history[-1])
         if control.callback_failed:
             diagnostics.append(
@@ -329,4 +365,5 @@ class RemuxExecutionService:
             destination if published else None,
             published,
             cleanup_complete,
+            ffmpeg_diagnostic,
         )

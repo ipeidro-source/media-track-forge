@@ -6,7 +6,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -59,22 +58,13 @@ def validate_zip(path: Path, destination: Path) -> Path:
 
 
 def source_identity(require_clean: bool) -> dict[str, object]:
-    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
+    from mediatrack_forge.build_identity import checkout_identity
 
-    commit = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, creationflags=quiet_creation_flags()
-    ).strip()
-    dirty = bool(
-        subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=normal"],
-            cwd=ROOT,
-            creationflags=quiet_creation_flags(),
-        ).strip()
-    )
-    head = os.environ.get("SOURCE_HEAD_SHA", commit)
-    if not re.fullmatch(r"[0-9a-f]{40}", head) or (require_clean and dirty):
+    identity = checkout_identity(ROOT, packaged=True)
+    head = os.environ.get("SOURCE_HEAD_SHA", identity.commit or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", head) or (require_clean and identity.dirty):
         raise ValueError("Artifact source identity is invalid or the checkout is dirty.")
-    return {"source_commit": commit, "source_head_commit": head, "source_dirty": dirty}
+    return {**identity.metadata(), "source_head_commit": head}
 
 
 def verify_checksums(directory: Path) -> None:
@@ -136,7 +126,6 @@ def package(*, require_clean: bool = False) -> Path:
         zip_evidence = smoke(extracted, "onedir")
     provenance = {
         "schema_version": 1,
-        "version": __version__,
         **identity,
         "python": sys.version.split()[0],
         "validation": {
