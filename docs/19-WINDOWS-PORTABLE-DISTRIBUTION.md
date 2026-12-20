@@ -37,7 +37,37 @@ only for local development; provenance then explicitly records dirty sources.
 CI requires a clean checkout, records both tested checkout and original PR-head
 commits, Python version, artifact hashes and validation results. A PR checkout may
 be GitHub's synthetic merge commit. Pinned dependencies and a shared recipe make
-construction repeatable; bit-for-bit reproducible PE binaries are not claimed.
+construction repeatable. Bit-for-bit reproducible PE binaries are not claimed.
+
+### Build identity and fingerprint
+
+For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34), the
+desktop source checkout and packaging tools share the same resolver. Each Git
+call has a two-second timeout. The revision is HEAD and the dirty flag includes
+staged, unstaged and non-ignored untracked changes across the repository.
+The development header shows the first eight hex digits. In a frozen build
+the same value identifies the checkout used to build the executable.
+
+The source fingerprint is the first 12 lowercase hex digits of SHA-256 over
+sorted, unique Git path bytes. For each existing file append its repository
+path, a NUL and the binary SHA-256 of its working bytes. Include tracked and
+non-ignored untracked Python files under `src/mediatrack_forge`, the runtime
+ICO, `pyproject.toml`, `requirements-build.txt` and the build, desktop entry
+and license scripts (`build_windows.py`, `desktop_entry.py`, `windows_licenses.py`).
+Skip deleted files. Limit the inventory to 256 KiB and source data to 16 MiB.
+Line endings matter. Staging alone, tests, docs, timestamps, installed tools,
+ignored output and the checkout location do not enter the digest. A documentation
+edit alone can make a checkout dirty without changing this fingerprint.
+
+Each recipe generates `mediatrack_forge/build-identity.json` in build output
+with version, full source_commit, source_dirty and source_fingerprint. The
+final PROVENANCE.json records these values and separately retains source_head_commit.
+Verification compares the embedded bytes to the current source, then compares
+the relocated desktop's identification with the expected packaged value for
+startup and both operations. The isolated startup must spawn zero children.
+Frozen startup reads only package data for identity. Missing, stale-version
+or malformed metadata falls back to unknown in the UI and fails verification.
+There is no Git or network lookup in the frozen resolver.
 
 The frozen-only, environment-gated internal harness initializes the real window,
 processes GUI events and shuts down normally within a bounded subprocess deadline.
@@ -251,9 +281,13 @@ sanitized results; do not attach private paths or personal media.
    Alt+Tab and taskbar for both formats and the extracted ZIP. Check grouping,
    sharpness, transparency and contrast in both themes at each scale. Compare
    the source window too. Use fresh paths to distinguish stale shell cache entries.
+7. Check the header on all five pages at each scale. Compare version, checkout
+   prefix, state and technical fingerprint with PROVENANCE.json. For a controlled
+   FFmpeg failure, compare the expanded result and pasted report. Keep paths and
+   personal content out of shared evidence.
 
-The owner accepted the icon and visual integration during normal use of the
-local standalone executable. This does not establish coverage of the full
+The owner accepted the icon, visual integration, header and normal operation
+of the [local standalone executable](18-UX-VALIDATION.md). This does not establish coverage of the full
 checklist, other distribution formats, specific Windows versions or DPI settings.
 
 ## Codec/encoding packaged regression extension

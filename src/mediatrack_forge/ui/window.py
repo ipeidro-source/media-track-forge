@@ -16,6 +16,8 @@ from typing import Any, Literal, cast
 import customtkinter as ctk
 
 from mediatrack_forge.application.extraction import ExtractionPlanningService
+from mediatrack_forge.build_identity import startup_identity
+from mediatrack_forge.domain.execution import ExecutionResult
 from mediatrack_forge.domain.planning import MetadataIntent, StreamReference
 from mediatrack_forge.infrastructure.tool_checks import GUIDANCE
 from mediatrack_forge.ui.display import (
@@ -25,7 +27,6 @@ from mediatrack_forge.ui.display import (
     review_summary,
     size_text,
 )
-from mediatrack_forge.ui.failure_report import failure_report
 from mediatrack_forge.ui.language_dialog import LanguageDialog
 from mediatrack_forge.ui.languages import LANGUAGES, language_label
 from mediatrack_forge.ui.presentation_model import DesktopController, plan_text, result_text
@@ -37,6 +38,7 @@ from mediatrack_forge.ui.wizard import Step, WizardState
 
 class DesktopWindow:
     def __init__(self, controller: DesktopController | None = None) -> None:
+        self.build = startup_identity()
         set_application_id()
         ctk.set_appearance_mode("system")
         self.root = cast(tk.Tk, ctk.CTk())
@@ -95,14 +97,20 @@ class DesktopWindow:
         self.root.columnconfigure(0, weight=1)
         header = ctk.CTkFrame(self.root)
         header.grid(row=0, column=0, sticky="ew", padx=12, pady=(12, 4))
-        ctk.CTkLabel(header, text="MediaTrack Forge", font=("Segoe UI", 24, "bold")).pack(
-            anchor="w", padx=16, pady=(8, 0)
+        header.columnconfigure(0, weight=1)
+        self.app_title = ctk.CTkLabel(
+            header, text="MediaTrack Forge", font=("Segoe UI", 24, "bold")
         )
+        self.app_title.grid(row=0, column=0, sticky="w", padx=(16, 4), pady=(8, 0))
+        self.build_label = ctk.CTkLabel(
+            header, text=self.build.header, font=("Segoe UI", 13), justify="right"
+        )
+        self.build_label.grid(row=0, column=1, sticky="e", padx=(4, 16), pady=(8, 0))
         self.step_indicator = tk.StringVar()
         self.step_label = ctk.CTkLabel(
             header, textvariable=self.step_indicator, wraplength=900, anchor="w", justify="left"
         )
-        self.step_label.pack(fill="x", padx=16, pady=(0, 8))
+        self.step_label.grid(row=1, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 8))
         self.content = ctk.CTkFrame(self.root)
         self.content.grid(row=1, column=0, sticky="nsew", padx=12, pady=4)
         self.content.rowconfigure(0, weight=1)
@@ -580,6 +588,7 @@ class DesktopWindow:
         if event.widget is not self.root:
             return
         width = max(260, (event.width - 90) / self.phase_label._get_widget_scaling())
+        self.build_label.configure(wraplength=max(120, width - 210))
         self.footer_label.configure(wraplength=width)
         self.step_label.configure(wraplength=width)
         self.phase_label.configure(wraplength=width)
@@ -959,12 +968,16 @@ class DesktopWindow:
         else:
             self.technical_text.grid_remove()
 
+    def _result_report(self, result: ExecutionResult, *, technical: bool) -> str:
+        report = result_text(result, technical=technical)
+        return f"{report}\n\n{self.build.details}" if technical else report
+
     def _copy_diagnostics(self) -> None:
         """Copy only the current failure report on the Tk thread."""
         result = self.controller.result
         if self.controller.worker.busy or result is None or result.ffmpeg_diagnostic is None:
             return
-        report = failure_report(result, technical=True)
+        report = self._result_report(result, technical=True)
         try:
             self.root.clipboard_clear()
             self.root.clipboard_append(report)
@@ -982,7 +995,7 @@ class DesktopWindow:
             )
             return
         self._write(
-            self.result_text, result_text(result, technical=self._show_result_details.get())
+            self.result_text, self._result_report(result, technical=self._show_result_details.get())
         )
 
     def next(self) -> None:

@@ -35,7 +35,7 @@ PR-06 reported 299 unit, 66 real-media integration and 8 native Tk scenarios. Ho
 
 ## Near-term sequence
 
-**Block A under review.** [#28](https://github.com/ipeidro-source/media-track-forge/issues/28)
+**Block A accepted by the owner.** [#28](https://github.com/ipeidro-source/media-track-forge/issues/28)
 adds private FFmpeg failure reports for remux and extraction in
 [Draft PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33).
 [Hosted Block A CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50477662059)
@@ -52,14 +52,22 @@ including playback around the empty slot. Review detected the risk on a
 third independent AVI and recovery succeeded. The first AVI passed before
 generalization and is unavailable for another run. Dual-AC3 synthetic
 regressions passed on the generalized code. See [owner evidence](18-UX-VALIDATION.md).
-Keep #27 open and PR #33 in draft for technical review and verification of
-the hosted matrix on the new head.
+The [Block B matrix](https://github.com/ipeidro-source/media-track-forge/actions/runs/50622080747)
+passed at d9a23c8a. Keep #27 open and PR #33 in draft for technical review.
 
 **Block C functionally accepted.** [#30](https://github.com/ipeidro-source/media-track-forge/issues/30)
 adds the approved anvil to the desktop and both Windows distributions.
 The owner accepted the icon and visual integration in the local standalone
 executable. Broader Windows and DPI qualification remains open. The published
 v0.1.0 is unchanged.
+
+**Block D functionally accepted.** [#34](https://github.com/ipeidro-source/media-track-forge/issues/34)
+adds a persistent version, build kind, short checkout revision and source state.
+Technical details and Copy diagnostics include the same identity and a short source
+fingerprint. The owner accepted header readability, build identification and
+normal operation in the local standalone executable. See the [UX record](18-UX-VALIDATION.md)
+for the observed identity and verification limits. Keep PR #33 in draft and
+all four issues open through final technical review and hosted verification.
 
 Initial Block A Windows x64 verification on Python 3.12.2 passed 496 unit and CI policy
 tests, 126 real-media integration tests and 22 native GUI scenarios. See the
@@ -68,7 +76,7 @@ clipboard test boundary. Local review builds passed startup and two real media
 operations each in onedir, onefile and the extracted ZIP. Provenance records
 uncommitted sources. These local runs do not establish hosted matrix results.
 
-One Draft PR covers #28, #27 and #30 in order. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md). Keep #25, #26, #32 and network output separate. No release changes.
+One Draft PR covers #28, #27, #30 and #34 in order. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md). Keep #25, #26, #32 and network output separate. No release changes.
 
 ## Source-of-truth map
 

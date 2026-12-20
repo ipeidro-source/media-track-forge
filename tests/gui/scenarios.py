@@ -16,6 +16,7 @@ import pytest
 
 from mediatrack_forge.application.control import CancellationToken, ExecutionControl
 from mediatrack_forge.application.inspection import InvalidInputError, snapshot_source
+from mediatrack_forge.build_identity import BuildIdentity
 from mediatrack_forge.domain.execution import ExecutionRequest, ExecutionResult
 from mediatrack_forge.domain.media import MediaAsset
 from mediatrack_forge.domain.planning import MetadataIntent, StreamReference, TimestampPolicy
@@ -44,6 +45,37 @@ def test_native_application_icon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         window.destroy()
 
 
+@pytest.mark.parametrize("state", ["clean", "dirty", "unknown"])
+def test_native_build_identity(state: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mediatrack_forge import __version__
+
+    calls = []
+
+    def git(root: Path, *args: str) -> bytes:
+        calls.append(args[0])
+        if state == "unknown":
+            raise FileNotFoundError("private")
+        if args[0] == "rev-parse":
+            return b"abcdef12" * 5
+        if args[0] == "status":
+            return b" M private" if state == "dirty" else b""
+        return b"pyproject.toml\0"
+
+    monkeypatch.setattr("mediatrack_forge.build_identity._git", git)
+    window = DesktopWindow()
+    try:
+        before = list(calls)
+        window.root.update()
+        window._refresh()
+        window.root.update()
+        source = "source unknown" if state == "unknown" else f"abcdef12 · {state}"
+        assert window.build_label.winfo_viewable()
+        assert window.build_label.cget("text") == f"v{__version__} · Development · {source}"
+        assert before == calls and calls.count("rev-parse") == 1
+    finally:
+        window.destroy()
+
+
 def test_native_frozen_smoke_initializes_before_arming_shutdown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -58,6 +90,8 @@ def test_native_frozen_smoke_initializes_before_arming_shutdown(
         original(root)
 
     monkeypatch.setattr(ctk.CTk, "mainloop", delayed_mainloop)
+    build = BuildIdentity(True, "a" * 40, False, "b" * 12)
+    monkeypatch.setattr("mediatrack_forge.ui.window.startup_identity", lambda: build)
     report = tmp_path / "report.json"
     request = tmp_path / "request.json"
     request.write_text(json.dumps({"mode": "startup", "report": str(report)}), encoding="utf-8")
@@ -67,6 +101,7 @@ def test_native_frozen_smoke_initializes_before_arming_shutdown(
         "gui_event": True,
         "normal_shutdown": True,
         "mode": "startup",
+        "build": build.details,
         "console_policy_verified": True,
         "console_subprocesses": 0,
     }
@@ -656,6 +691,16 @@ def test_native_theme_scaling_and_resize(
                 break
             time.sleep(0.01)
         assert window._appearance == appearance
+        assert window.build_label.winfo_viewable()
+        assert (
+            window.build_label.winfo_x()
+            >= window.app_title.winfo_x() + window.app_title.winfo_reqwidth()
+        )
+        assert window.build_label.winfo_width() >= window.build_label.winfo_reqwidth() - 2
+        assert (
+            window.build_label.winfo_x() + window.build_label.winfo_width()
+            <= window.build_label.master.winfo_width()
+        )
         assert (
             window.reset_button.winfo_x() + window.reset_button.winfo_width()
             <= window.reset_button.master.winfo_width() + 2
@@ -726,6 +771,9 @@ def test_native_ffmpeg_report_copy_and_reset(
     window.result_details.toggle()
     report = window.result_text.get("1.0", "end-1c")
     assert copied == [report] and report.startswith(summary)
+    assert window.build_label.winfo_viewable()
+    assert window.build_label.cget("text") == window.build.header
+    assert report.endswith(window.build.details) and window.build.details not in summary
     for value in (
         "FFMPEG_FAILED",
         "MISSING_TIMESTAMPS",

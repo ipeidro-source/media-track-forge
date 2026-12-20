@@ -12,6 +12,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 
 def main() -> None:
+    from mediatrack_forge.build_identity import RESOURCE, checkout_identity
     from mediatrack_forge.distribution_metadata import version_resource
     from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
@@ -27,7 +28,9 @@ def main() -> None:
     spec = resources / "application.spec"
     notices = resources / "notices"
     icon = ROOT / "src/mediatrack_forge/app.ico"
-    assets = [(str(icon), "mediatrack_forge")]
+    identity = resources / RESOURCE
+    identity.write_bytes(checkout_identity(ROOT, packaged=True).encoded())
+    assets = [(str(path), "mediatrack_forge") for path in (icon, identity)]
     # This generated spec is private build input; absolute analysis paths never ship.
     prefix = f"import sys\nsys.path[:0] = {[str(ROOT), str(ROOT / 'src')]!r}\n"
     prefix += (

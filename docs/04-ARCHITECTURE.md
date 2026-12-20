@@ -159,3 +159,12 @@ No application/domain/infrastructure behavior or public schema changes are intro
 ## Codec and external SRT contract extension
 
 ADR-048 adds original-bound external SRT encoding and private UTF-8 input normalization to remux v3. The core retains original snapshots, hashes and encoding intent; UI only requests decisions/previews. Existing execution owns normalized inputs, revalidation, independent output cue checks and cleanup. See document 20 for the contract.
+
+## Desktop and distribution identity
+
+`ui/windows_icon.py` configures Windows shell and Tk resources. The desktop and
+build scripts share `build_identity.py`, which uses the canonical package version
+and resolves checkout evidence or reads frozen metadata. The window retains one
+immutable snapshot for the header, technical results and explicit copy. The media
+engine, operation revisions and execution results have no dependency on this
+identity. See [ADR-054 and ADR-055](06-ARCHITECTURE-DECISIONS.md).

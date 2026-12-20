@@ -25,7 +25,22 @@ Tests cover clean packet coverage, preserved gaps, malformed or inconsistent
 headers and indexes, cancellation, deadline, lost payload and SRT. Arithmetic
 tests on additional rates and clocks establish calculation behavior only.
 
-**2026-12-19 · Planning update.** Require real failure and recovery controls, adversarial timing and privacy tests, native GUI and frozen icon checks. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+## Windows identity coverage
+
+For [#30 and #34](21-EXECUTION-RECOVERY-AND-ICON.md), unit tests check PNG
+dimensions, ICO sizes, PE group references, corruption, source changes at
+one revision, stable ordering, Git failures, frozen metadata and privacy.
+The [render check](19-WINDOWS-PORTABLE-DISTRIBUTION.md) compares both derivatives
+without writing. Native tests wait through toolkit icon initialization, check
+the AppUserModelID and both handle sizes, exercise clean, dirty and unknown
+headers, resizing, themes and the exact intercepted clipboard payload.
+
+The distribution verifier checks the PE and runtime icon bytes, embedded
+identity, notices, privacy and manifests. Exercise startup without Git and
+both existing synthetic operations in relocated onedir, onefile and extracted
+ZIP copies. Compare the real header and technical identification against the
+build checkout. Reserve visual quality, actual clipboard and OS scaling checks
+for [owner validation](18-UX-VALIDATION.md).
 
 Current evidence, acceptance gaps and gate statuses: [document 00](00-CURRENT-STATUS.md). Simulated D24 UNC cases do **not** prove real SMB access; hosted Windows Server 2025 GUI tests do **not** certify Windows 10/11 usability or OS DPI. The human usability protocol is [document 18](18-UX-VALIDATION.md). Any future NAS output implementation requires separate real-SMB safety/failure tests.
 

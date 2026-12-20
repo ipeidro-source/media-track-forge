@@ -12,6 +12,9 @@ from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_fl
     "case",
     [
         "test_native_application_icon",
+        "test_native_build_identity[clean]",
+        "test_native_build_identity[dirty]",
+        "test_native_build_identity[unknown]",
         "test_native_window_track_identity_metadata_review_and_cancel",
         "test_native_review_invalidated_by_unapplied_metadata_and_destination",
         "test_native_close_waits_for_safe_cancellation",

@@ -6,6 +6,14 @@ privileges are required for ordinary application use. The executable is unsigned
 Windows SmartScreen/antivirus reputation and consumer Windows acceptance are not
 established by CI. Do not ignore security warnings merely to run an unknown file.
 
+The anvil identifies the application. The upper right shows the version, Packaged,
+the short checkout revision and whether the builder had local changes. If source
+information is unavailable, the header shows “source unknown”. Technical result
+details include a short source fingerprint. After an FFmpeg failure, **Copy
+diagnostics** includes the same identification. Share that report instead of a
+screenshot containing media names or paths. Use the supplied checksums to verify
+downloads. A matching version or fingerprint alone cannot authenticate a build.
+
 FFmpeg and ffprobe are required external native tools on PATH. The application
 checks versions and baseline file/MKV/MP4 capabilities locally, without internet.
 Operation-specific subtitle encoders and extraction filters are checked separately.

@@ -1,6 +1,6 @@
 # 08 — Incremental Implementation Plan
 
-**2026-12-19 · Planning update.** Work in one Draft PR, in order, on #28 diagnostics, #27 Review recovery and #30 Windows icon. Earlier authorizations below are historical. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-20 · Planning update.** Work in one Draft PR, in order, on #28 diagnostics, #27 Review recovery, #30 Windows icon and #34 desktop build provenance. Earlier authorizations below are historical. Follow the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
 
 ## Governance
 

@@ -237,6 +237,13 @@ Optional stream numbers must be unambiguous and bounded. The desktop reuses
 the matching operation preflight version, retaining only a recognized numeric
 release or snapshot identifier. No additional version probe runs.
 
+The desktop appends its [startup identity](17-WINDOWS-DESKTOP-UI.md) to
+technical results and uses the same rendering for explicit Copy diagnostics.
+Version, build kind, short revision, source state and fingerprint occupy two
+controlled lines outside the FFmpeg excerpt. No path, branch name, raw Git
+response or unvalidated metadata enters those lines. Process evidence and
+the application result contract remain unchanged.
+
 ### Containment and timeout
 
 Windows starts trusted native tools hidden and assigns them immediately to a

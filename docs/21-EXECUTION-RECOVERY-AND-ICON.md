@@ -1,6 +1,6 @@
 # 21 — Implementation brief for execution diagnostics, AVI recovery and Windows identity
 
-Owner review, 2026-12-20. The owner accepted Block B functionally. The owner accepted the standalone icon for Block C. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B and C independently reviewable in that order. Do not merge, tag, change v0.1.0, publish assets or select a release version.
+Owner review, 2026-12-20. The owner functionally accepted A through D. See the [UX record](18-UX-VALIDATION.md) for the standalone checks and limits. Use one feature branch and one Draft PR. Read AGENTS.md, documents 00, 06, 14–20 and this brief before coding. Keep A, B, C and D independently reviewable in that order. Do not merge, tag, change v0.1.0, publish assets or select a release version.
 
 ## A — [#28](https://github.com/ipeidro-source/media-track-forge/issues/28) Execution diagnostics
 
@@ -166,6 +166,21 @@ Generate exactly one `-fflags +genpts` before the affected input's `-i`. Preserv
 ## C — [#30](https://github.com/ipeidro-source/media-track-forge/issues/30) Windows icon
 
 Preserve the [approved SVG master](../img/icon-concept.svg). Derive a high-quality PNG and multi-resolution ICO with legible small variants. Document reproducible generation and notices. Set native window/taskbar identity and embedded PE resources for both PyInstaller formats. Resolve packaged resources independently of the working directory. Test source startup, frozen onefile, onedir and the actual extracted portable ZIP. Inspect icon resources and sizes, verify startup and both packaged media operations, then check Windows shell, taskbar, title bar and DPI manually. Keep the existing banner and published binaries unchanged.
+
+## D — [#34](https://github.com/ipeidro-source/media-track-forge/issues/34) Version and build provenance
+
+Show the canonical version, Development or Packaged, the checkout revision and
+clean or dirty state in the upper-right header throughout the wizard. Resolve
+once at startup. Keep unknown provenance usable and explicit. Use the same
+identity in technical results and Copy diagnostics, with a deterministic short
+source fingerprint to distinguish local edits at one HEAD. Exclude paths, Git
+messages, credentials and other private context. Preserve the excerpt limits.
+
+Verify clean, dirty and unavailable development provenance, header layout,
+diagnostic agreement and fallback on malformed data. Require offline frozen
+startup without Git, matching embedded metadata and distribution provenance in
+both builds and the extracted ZIP. See [ADR-055](06-ARCHITECTURE-DECISIONS.md),
+[desktop](17-WINDOWS-DESKTOP-UI.md) and [distribution](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
 
 ## Delivery and evidence
 

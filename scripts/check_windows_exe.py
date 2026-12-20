@@ -80,6 +80,7 @@ def verify(executable: Path, mode: str) -> None:
     import pefile
     from PyInstaller.archive.readers import CArchiveReader
 
+    from mediatrack_forge.build_identity import RESOURCE, checkout_identity
     from mediatrack_forge.distribution_metadata import FILENAME, resource_strings, version_tuple
 
     if executable.name != FILENAME:
@@ -144,7 +145,9 @@ def verify(executable: Path, mode: str) -> None:
                 if file.name.lower() in ("ffmpeg.exe", "ffprobe.exe"):
                     raise ValueError("External media tools must not be bundled.")
                 check_payload(file.read_bytes())
+    identity_name = f"mediatrack_forge/{RESOURCE}"
     required = [
+        identity_name,
         icon_name,
         "notices/LICENSE.txt",
         "notices/THIRD_PARTY_NOTICES.txt",
@@ -168,6 +171,8 @@ def verify(executable: Path, mode: str) -> None:
             raise ValueError("A required bundled resource is empty.")
         if name == icon_name and raw != icon:
             raise ValueError("Bundled desktop icon differs from the executable icon.")
+        if name == identity_name and raw != checkout_identity(ROOT, packaged=True).encoded():
+            raise ValueError("Bundled identity differs from the current source.")
         if name.startswith("notices/"):
             companion = executable.parent / Path(name).name
             if not companion.is_file() or companion.read_bytes() != raw:

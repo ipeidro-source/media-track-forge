@@ -50,6 +50,15 @@ CustomTkinter's published CC0 and darkdetect's license alongside the MIT applica
 
 ## One window, five sequential steps
 
+The Windows title bar and taskbar use the approved anvil. The shared header
+keeps the identity at upper right through navigation, execution and Start over.
+For example, `v0.1.0 · Development · abcdef12 · dirty` identifies local edits.
+Packaged identifies a frozen application. Clean or dirty refers to its source
+at construction. Missing evidence displays “source unknown”. An unfrozen wheel
+without a checkout also displays Development with unknown source. Restart a
+development session after editing to refresh the snapshot. See the
+[distribution contract](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
+
 The owner-approved PR-08 follow-up replaces the three-tab interaction with one
 window and five steps: **Media → Metadata → Operation → Review → Execution**.
 `ui/wizard.py` owns navigation only; the same display-independent DesktopController,
@@ -211,7 +220,8 @@ Critical recovery details remain visible when technical details are collapsed.
 For `FFMPEG_FAILED`, show a likely cause, guidance, stage, publication and temporary
 cleanup status. **Show technical result details** adds the stable code, category,
 return code, FFmpeg version, reported stream index, truncation status and safe
-excerpt. Unavailable fields read “unknown”. **Copy diagnostics** copies this
+excerpt. Expanded results also show the header identity and the short source
+fingerprint. Unavailable fields read “unknown”. **Copy diagnostics** copies this
 same expanded report even when collapsed. The report excludes destination and
 source names, metadata and command lines. Only an explicit action writes to the
 clipboard on the Tk thread. Clipboard failures leave the report visible with

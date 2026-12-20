@@ -534,3 +534,19 @@ keep the desktop usable if Windows shell integration or the file is unavailable.
 Distribution checks require both. See [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
 
 See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md) for acceptance cases and deferred decisions.
+
+### ADR-055 — Desktop build identity (local implementation for review)
+
+For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34), show
+the actual checkout revision, including a synthetic merge when applicable. Retain
+the original PR head separately in distribution provenance. Reuse the canonical
+version and Git cleanliness policy. Compute one desktop snapshot on launch.
+Package the same fields as a small data resource so a relocated EXE needs no
+checkout, external companion or network lookup. Validate fields before display.
+Unknown provenance keeps the UI usable. Construction and artifact verification
+require valid, matching evidence. Keep release authorization unchanged.
+
+The [source fingerprint](19-WINDOWS-PORTABLE-DISTRIBUTION.md) distinguishes
+working bytes when the revision and dirty flag alone are identical. Technical
+reports carry the fingerprint so the persistent header stays short. Keep this
+diagnostic identifier separate from operation authorization and artifact checksums.

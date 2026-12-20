@@ -300,6 +300,16 @@ pending across discrete edits. Actual OS-DPI/keyboard/table ergonomics remain ma
 
 ## Current deferred findings
 
+For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34),
+the local design uses a short working-source digest. A commit alone conflates
+different edits. Hashing the whole checkout would include unrelated files.
+The [selected inputs](19-WINDOWS-PORTABLE-DISTRIBUTION.md) exclude dependencies,
+build environment and most documentation. The digest can collide. Concurrent
+edits can produce a mixed snapshot, and slow filesystem reads can delay startup
+despite the Git deadlines. Use a stable checkout for verification and the
+artifact checksums for byte identity. A wheel without frozen metadata or a
+checkout cannot establish its revision.
+
 GitHub Issues are authoritative: [COMP-01 #17](https://github.com/ipeidro-source/media-track-forge/issues/17), [COMP-02 #18](https://github.com/ipeidro-source/media-track-forge/issues/18), [SUB-01 #19](https://github.com/ipeidro-source/media-track-forge/issues/19) and [SUB-02 #20](https://github.com/ipeidro-source/media-track-forge/issues/20). They remain outside packaging scope; this document does not maintain their actionable backlog.
 
 ## Codec and external SRT contract extension

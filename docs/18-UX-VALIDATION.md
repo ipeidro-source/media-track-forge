@@ -1,5 +1,20 @@
 # 18 — Interactive UX Validation
 
+**2026-12-20 · Owner acceptance for [#30](https://github.com/ipeidro-source/media-track-forge/issues/30)
+and [#34](https://github.com/ipeidro-source/media-track-forge/issues/34).**
+The owner accepted the Windows icon and visual integration, header readability,
+build identification and normal operation in the local standalone executable.
+The header showed `v0.1.0 · Packaged · d9a23c8a · dirty`. This was a local build
+from the working tree before the two commits.
+
+The previously failing AVI now qualifies for timestamp recovery, so the owner
+did not manually copy and paste a failure report. Automated native tests
+verified that the intercepted clipboard payload matched the expanded report,
+including build identification, and exercised clipboard failure and reset.
+The [Windows checklist](19-WINDOWS-PORTABLE-DISTRIBUTION.md) remains open for
+manual clipboard comparison, other formats and broader configuration coverage.
+No specific Windows version or OS scaling setting is claimed.
+
 **2026-12-20 · Owner acceptance for #27.** The owner accepted Block B after
 three independent real-world AVI cases. The evidence applies to the checks
 and implementation stages below.
