@@ -1,6 +1,6 @@
 # External SRT, extraction, cancellation and progress - PR-05
 
-> **Evolution note:** PR-08 extends compatibility and independent subtitle validation below without changing extraction presentation v1. Historical mentions of PR-06 as future are superseded by its merge; see [document 00](00-CURRENT-STATUS.md). Future safe NAS output requires a separate accepted architecture and genuine SMB tests.
+> **Evolution note:** PR-08 extends compatibility and independent subtitle validation below without changing extraction presentation v1. Historical mentions of PR-06 as future are superseded by its merge; see the [current status](status.md). Future safe NAS output requires a separate accepted architecture and genuine SMB tests.
 
 D14-D18 are owner approved. PR-04 is merged at `3bea7ee` with successful main CI
 [43614579922](https://github.com/ipeidro-source/media-track-forge/actions/runs/43614579922).
@@ -26,14 +26,14 @@ and explicitly selected Windows-1252/ISO-8859-1. Add `encoding="windows-1252"` o
 Unsupported BOMs, invalid declared bytes, controls, invalid cues and resource limits
 fail with controlled stable diagnostics. The original, decoded and normalized bounds
 are each 8 MiB with at most 100,000 cues. No lossy decoding or legacy guessing occurs.
-Generated output SRT validation remains strict UTF-8. [Document 20](20-CODEC-AND-SRT-COMPATIBILITY.md)
+Generated output SRT validation remains strict UTF-8. The [codec and SRT compatibility contract](codec-and-srt-compatibility.md)
 owns exact policy, codes and tests.
 
 The original readable regular `.srt` remains the resolved source identity. Structural
 validation and independent ffprobe inspection of exactly one actual SubRip/SRT stream
 are both required. Import creates no normalized file. ExternalTrack carries effective
 encoding and original/normalized SHA-256 alongside original size/mtime/index and
-metadata. These new fields require remux plan v3 (contract 14); extraction stays v1.
+metadata. These new fields require remux plan v3 ([plan contract](operation-plan-contract.md)); extraction stays v1.
 Execution independently re-imports and compares complete records before staging and
 publication, then creates bounded UTF-8 input companions in its existing private owned
 stage. Only regenerated original input slots receive these internally created paths.
@@ -98,7 +98,7 @@ sources in inspection v1, one selection, output, included stream, bitstream_filt
 issues, acknowledged_revision, effective acknowledged_warnings, pending_warnings,
 intrinsically_valid, execution_allowed, confirmation_required and arguments.
 References, included streams, diagnostics and output objects use the field types
-defined in document 14; output.container is the actual elementary muxer here.
+defined in the [operation plan contract](operation-plan-contract.md); output.container is the actual elementary muxer here.
 Additive fields are compatible; renames/types/semantics require a new extraction
 version. Deterministic ASCII-safe JSON has a regression round-trip test. Inspection
 schema v1 and remux plan v1 serialization and diagnostic meanings are unchanged.
@@ -124,7 +124,7 @@ ExtractionExecutionService specializes RemuxExecutionService's regeneration,
 argument generation and validator selection. Both use the same staging, process,
 timeout, cancellation, progress, confirmation, cleanup and exclusive-publication
 implementation. There is no second subprocess-writing stack. Trusted ffprobe/FFmpeg
-overrides and all document 15 filesystem/process assumptions apply unchanged.
+overrides and all [execution and validation contract](execution-and-validation-contract.md) filesystem/process assumptions apply unchanged.
 
 Elementary validation requires a nonempty probeable regular file, exact actual
 format, one expected kind/codec, no chapters and matching available technical
@@ -135,7 +135,7 @@ must match. MP4 subtitle clear/empty samples or other packet transformations tha
 do not satisfy this equality fail conservatively; arbitrary mov_text streams are
 not promised. Unknown combinations never receive a misleading extension.
 
-When comparable source/output durations exist, validation retains document 15's
+When comparable source/output durations exist, validation retains the [execution and validation contract](execution-and-validation-contract.md)'s
 metadata-derived timing check. AAC LC to ADTS additionally allows two 1024-sample
 boundaries at the inspected sample rate for MP4 edit-list priming/end padding that
 ADTS cannot express. No fixed universal duration tolerance is introduced.
@@ -338,4 +338,4 @@ operations may read those inputs and publish to supported local destinations onl
 D24 changes input access, not the codec/container matrix (for example MKV H.264
 elementary extraction remains outside the existing enabled matrix). No network
 staging/publication, credential storage, protocol URLs or automatic mounting/copying.
-See document 17 for timeout/cache/session limits and actual-share evidence procedure.
+See the [Windows desktop UI contract](windows-desktop-ui.md) for timeout/cache/session limits and actual-share evidence procedure.

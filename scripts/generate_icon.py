@@ -1,4 +1,7 @@
-"""Render the approved SVG without editing its geometry. See document 19."""
+"""Render the approved SVG without editing its geometry.
+
+See `docs/windows-portable-distribution.md`.
+"""
 
 import argparse
 import io

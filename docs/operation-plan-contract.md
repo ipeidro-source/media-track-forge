@@ -1,6 +1,6 @@
 # OperationPlan contract - plan_version 4
 
-**2026-12-19 · Local Block B.** The v4 remux contract binds policy, input, evidence digest, reason and material warnings to a new revision. Regenerate older plans before confirmation. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-19 · Local Block B.** The v4 remux contract binds policy, input, evidence digest, reason and material warnings to a new revision. Regenerate older plans before confirmation. See the [implementation brief](execution-recovery-and-icon.md).
 
 **Local field definitions for ADR-052.** The immutable `timestamp_policies` array
 uses the existing canonical `source` object. The read-only planner initializes
@@ -50,13 +50,13 @@ affected `-i` only. No policy applies to external SRT or extraction.
 All participate in canonical revisions. Rebuild and review old v1/v2 plans; old
 acknowledgements/confirmations never authorize v3. The application version remains
 0.1.0. Inspection schema v1 and extraction presentation v1 remain unchanged;
-ExtractionPlan retains its internal plan_version 2. See [document 20](20-CODEC-AND-SRT-COMPATIBILITY.md)
+ExtractionPlan retains its internal plan_version 2. See the [codec and SRT compatibility contract](codec-and-srt-compatibility.md)
 for encoding, normalization, diagnostics and the current explicit copy matrix.
 Proposed remux arguments retain original paths; encoded external inputs require
 trusted execution-time staging, never direct execution of caller arguments.
 
 
-> **Evolution note:** PR-08 introduces plan version 2 for explicit compatible metadata preservation. The older PR-03 sections below are historical except where updated by the PR-08 section. References to *future* execution refer to the original PR-03 planning boundary; PR-04–PR-06 subsequently implemented execution, SRT, GUI and network inputs. Use [document 00](00-CURRENT-STATUS.md) for current state. Network outputs remain forbidden by ADR-039.
+> **Evolution note:** PR-08 introduces plan version 2 for explicit compatible metadata preservation. The older PR-03 sections below are historical except where updated by the PR-08 section. References to *future* execution refer to the original PR-03 planning boundary; PR-04–PR-06 subsequently implemented execution, SRT, GUI and network inputs. Use the [current status](status.md) for current state. Network outputs remain forbidden by ADR-039.
 
 PR-03 implements planning only. This contract is separate from inspection
 `schema_version: 1`, whose fields and meaning remain unchanged. Domain snapshots
@@ -531,7 +531,7 @@ acknowledgements. It never trusts supplied arguments or execution_allowed as
 authorization, including immutable copies retaining a stale tuple. Proposed direct
 destination arguments are not executed: a controlled infrastructure boundary
 binds fresh mappings to an exclusive owned staging file, validates it and publishes
-exclusively. See [execution contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md).
+exclusively. See [execution contract](execution-and-validation-contract.md).
 
 ## PR-05 compatible external execution
 
@@ -542,7 +542,7 @@ claims and explicit selections. Execution independently revalidates their proven
 before processing/publication; caller validated=true alone never authorizes import.
 Multiple sources retain exact source ordering and original indices. Separate
 extraction_version 1 serialization does not overload this remux JSON contract.
-See document 16 for APIs, external source roles and cancellation/confirmation rules.
+See the [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md) for APIs, external source roles and cancellation/confirmation rules.
 
 ## D24 Windows network sources
 
@@ -576,7 +576,7 @@ explicitly excludes metadata. Existing mappings and acknowledgement rules are un
 Additional tested candidates: VP9 video and Opus audio copied from MP4 to MKV;
 mov_text to MKV explicitly encodes SubRip and requires formatting acknowledgement.
 No audio/video encoder is generated. Hosted evidence is required before readiness.
-The historical PR-08 audio exclusions are superseded by document 20. ASS/SSA, bitmap subtitles and untested combinations remain blocked.
+The historical PR-08 audio exclusions are superseded by the [codec and SRT compatibility contract](codec-and-srt-compatibility.md). ASS/SSA, bitmap subtitles and untested combinations remain blocked.
 
 ## PR-08 wizard interaction adapter
 
@@ -584,7 +584,7 @@ Public plan schemas, revisions and all-occurrence code acknowledgements are unch
 One explicit final GUI decision may request acknowledgement and then confirmation,
 provided the regenerated plan, complete issues, intent, generation and revision still
 match the reviewed evidence and no pending warnings/errors remain. Merely displaying
-Review never supplies either authority. See ADR-036 and document 17.
+Review never supplies either authority. See ADR-036 and the [Windows desktop UI contract](windows-desktop-ui.md).
 
 ## Owner-approved Forced exclusivity refinement
 

@@ -1,4 +1,4 @@
-# 07 — Quality and Test Strategy
+# Quality and Test Strategy
 
 **Local Block B.** `tests/integration/test_avi_recovery.py` generates synthetic XviD
 with zero, one and two B-frames and two different AC3 tracks. Compare the direct
@@ -14,7 +14,7 @@ An inconclusive first sample is simulated for one real failed mux, followed
 by fresh qualification, selection, confirmation and verified publication.
 Native scenarios use controlled probe and failure evidence, including stale
 worker completion and explicit selection. Keep the existing hosted matrix mandatory.
-See [qualification evidence](21-EXECUTION-RECOVERY-AND-ICON.md).
+See [qualification evidence](execution-recovery-and-icon.md).
 
 `tests/integration/test_avi_slots.py` generates one adaptive 30 fps XviD and
 stereo AC3 source per module. It converts the audio clock to byte ticks and
@@ -27,10 +27,10 @@ tests on additional rates and clocks establish calculation behavior only.
 
 ## Windows identity coverage
 
-For [#30 and #34](21-EXECUTION-RECOVERY-AND-ICON.md), unit tests check PNG
+For [#30 and #34](execution-recovery-and-icon.md), unit tests check PNG
 dimensions, ICO sizes, PE group references, corruption, source changes at
 one revision, stable ordering, Git failures, frozen metadata and privacy.
-The [render check](19-WINDOWS-PORTABLE-DISTRIBUTION.md) compares both derivatives
+The [render check](windows-portable-distribution.md) compares both derivatives
 without writing. Native tests wait through toolkit icon initialization, check
 the AppUserModelID and both handle sizes, exercise clean, dirty and unknown
 headers, resizing, themes and the exact intercepted clipboard payload.
@@ -40,9 +40,9 @@ identity, notices, privacy and manifests. Exercise startup without Git and
 both existing synthetic operations in relocated onedir, onefile and extracted
 ZIP copies. Compare the real header and technical identification against the
 build checkout. Reserve visual quality, actual clipboard and OS scaling checks
-for [owner validation](18-UX-VALIDATION.md).
+for [owner validation](ux-validation.md).
 
-Current evidence, acceptance gaps and gate statuses: [document 00](00-CURRENT-STATUS.md). Simulated D24 UNC cases do **not** prove real SMB access; hosted Windows Server 2025 GUI tests do **not** certify Windows 10/11 usability or OS DPI. The human usability protocol is [document 18](18-UX-VALIDATION.md). Any future NAS output implementation requires separate real-SMB safety/failure tests.
+Current evidence, acceptance gaps and gate statuses: the [current status](status.md). Simulated D24 UNC cases do **not** prove real SMB access; hosted Windows Server 2025 GUI tests do **not** certify Windows 10/11 usability or OS DPI. The human usability protocol is the [UX validation record](ux-validation.md). Any future NAS output implementation requires separate real-SMB safety/failure tests.
 
 ## Test pyramid
 
@@ -109,7 +109,7 @@ All AC-01 through AC-12 pass with evidence; the original files are verified unch
 
 ## PR-01 implemented foundation
 
-See [development and delivery](12-DEVELOPMENT-AND-DELIVERY.md) for setup, the Python
+See [development and delivery](development.md) for setup, the Python
 matrix, verified Node 24 Actions, runner images and CI log requirements. No release
 workflow is enabled. GUI, output operation and executable validation remain deferred.
 
@@ -195,7 +195,7 @@ Each native scenario runs in an isolated process with one root; failures are not
 silently skipped. Controlled widget cases and a real GUI-to-backend video-only
 operation are identified separately. Actual tests, counts and full CI log review
 belong in the PR. Manual Windows 10/11 OS-DPI, keyboard and screen-reader acceptance
-is still required; see document 17. A native Tk test is not desktop certification.
+is still required; see the [Windows desktop UI contract](windows-desktop-ui.md). A native Tk test is not desktop certification.
 
 ## D24 network input evidence boundary
 
@@ -206,7 +206,7 @@ check_network_sources.py provides an opt-in actual Windows UNC/mapped/SRT remux/
 extraction check with real tools and retained local evidence when tiny trusted
 synthetic share inputs exist. No real share is available in the current agent/CI
 configuration; report this explicitly without skipping mandatory local suites or
-claiming simulated paths are SMB. Document 17 gives commands and evidence limits.
+claiming simulated paths are SMB. The [Windows desktop UI contract](windows-desktop-ui.md) gives commands and evidence limits.
 
 ## PR-08 desktop regressions and checkpoints
 
@@ -249,7 +249,7 @@ Hosted validation for the final follow-up head is tracked in PR #8; the earlier
 green run at `59408c0` is baseline evidence and cannot validate a later commit.
 The owner-provided 30-second source timeout is direct live-input evidence, separate
 from these local tests. Keep the PR Draft for owner review of the wizard and required consumer Windows/SMB
-failure acceptance; selected backend owner results are recorded in document 18.
+failure acceptance; selected backend owner results are recorded in the [UX validation record](ux-validation.md).
 
 ## PR-08 five-step wizard regression strategy
 
@@ -291,4 +291,4 @@ remain required; widget/controller fakes are not FFmpeg evidence or owner accept
 
 ## Codec and external SRT contract extension
 
-Mandatory Windows/Ubuntu integration now covers the explicit document 20 codec matrix and all six SRT encodings into both MKV and MP4, with source hashes, output cue text/timing, publication and cleanup. Native GUI adds automatic/explicit per-file encoding, bounded preview, retry/cancel and review invalidation. Packaged smoke retains video-only remux and adds two AC3 tracks plus non-UTF-8 SRT to MKV for both formats and the actual extracted ZIP.
+Mandatory Windows/Ubuntu integration now covers the explicit [codec matrix](codec-and-srt-compatibility.md) and all six SRT encodings into both MKV and MP4, with source hashes, output cue text/timing, publication and cleanup. Native GUI adds automatic/explicit per-file encoding, bounded preview, retry/cancel and review invalidation. Packaged smoke retains video-only remux and adds two AC3 tracks plus non-UTF-8 SRT to MKV for both formats and the actual extracted ZIP.

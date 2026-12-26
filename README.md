@@ -9,7 +9,7 @@ A free, open-source, Windows-first desktop media track manager built with Python
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
 
-**[Windows downloads](https://github.com/ipeidro-source/media-track-forge/releases)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Roadmap](docs/02-ROADMAP.md)
+**[Windows downloads](https://github.com/ipeidro-source/media-track-forge/releases)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Roadmap](docs/roadmap.md)
 
 > Early development preview. See the [v0.1.1 pre-release notes](docs/releases/v0.1.1.md) for changes since v0.1.0. Consumer Windows 10/11 acceptance remains pending.
 
@@ -31,7 +31,7 @@ Original media is never modified. Existing destinations are never overwritten. O
 3. Ensure FFmpeg and ffprobe are on PATH. Startup checks run offline and provide guidance if tools are missing. One manual installation option is `winget install --id Gyan.FFmpeg --exact`. Review the package before installing; restart after PATH changes.
 4. Follow the five-step wizard: **Media → Metadata → Operation → Review → Execution**. Choose Remux or Extract, configure the destination, review warnings, then execute.
 
-Windows executables are unsigned; Microsoft Defender SmartScreen may display a warning. Verify the download origin and SHA-256 checksums before running. See [portable usage](docs/PORTABLE-USAGE.md) and [distribution and verification](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for details.
+Windows executables are unsigned; Microsoft Defender SmartScreen may display a warning. Verify the download origin and SHA-256 checksums before running. See [portable usage](docs/PORTABLE-USAGE.md) and [distribution and verification](docs/windows-portable-distribution.md) for details.
 
 ## Formats and compatibility
 
@@ -40,18 +40,18 @@ Windows executables are unsigned; Microsoft Defender SmartScreen may display a w
 | MKV | H.264, HEVC, MPEG4, VP9, AV1, VP8, MPEG2 | AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, ALAC, Vorbis, selected PCM variants, TrueHD | SubRip copy; supported mov_text conversion |
 | MP4 | H.264, HEVC | AAC, MP3 | mov_text copy; supported SubRip conversion |
 
-Extraction has its own narrower matrix: selected H.264/HEVC, AAC, MP3 and SRT workflows. See the [compatibility contract](docs/20-CODEC-AND-SRT-COMPATIBILITY.md) and [extraction contract](docs/16-EXTERNAL-TRACKS-EXTRACTION-AND-CANCELLATION.md) for exact source/container combinations, encoding rules and limits.
+Extraction has its own narrower matrix: selected H.264/HEVC, AAC, MP3 and SRT workflows. See the [compatibility contract](docs/codec-and-srt-compatibility.md) and [extraction contract](docs/external-tracks-extraction-and-cancellation.md) for exact source/container combinations, encoding rules and limits.
 
 ### Current limitations
 
 - No audio/video transcoding, arbitrary codec passthrough, general external audio/video imports, batch processing or subtitle synchronization.
 - Trusted Windows mapped-drive and UNC inputs are supported read-only; outputs must use supported local volumes. Network output is not implemented.
-- In v0.1.1, [Review](docs/21-EXECUTION-RECOVERY-AND-ICON.md) samples XviD AVI video before MKV remux. Tests cover 25 fps with dual multichannel AC3 and 30 fps with stereo AC3. A missing timestamp alone does not qualify a file for recovery. Generation requires confirmation and independent validation. This feature is absent from v0.1.0.
+- In v0.1.1, [Review](docs/execution-recovery-and-icon.md) samples XviD AVI video before MKV remux. Tests cover 25 fps with dual multichannel AC3 and 30 fps with stereo AC3. A missing timestamp alone does not qualify a file for recovery. Generation requires confirmation and independent validation. This feature is absent from v0.1.0.
 - Some legacy AVI layouts and complex duration or timing cases remain unsupported. See [#25](https://github.com/ipeidro-source/media-track-forge/issues/25) and [#26](https://github.com/ipeidro-source/media-track-forge/issues/26). Unsupported or unverified output fails safely.
 
 ## Development
 
-Python 3.11+; Windows is the target desktop platform. The core is also tested on Ubuntu. Start with [AGENTS.md](AGENTS.md), the [architecture](docs/04-ARCHITECTURE.md) and the [development guide](docs/12-DEVELOPMENT-AND-DELIVERY.md).
+Python 3.11+; Windows is the target desktop platform. The core is also tested on Ubuntu. Start with [AGENTS.md](AGENTS.md), the [architecture](docs/architecture.md) and the [development guide](docs/development.md).
 
 ```powershell
 git clone https://github.com/ipeidro-source/media-track-forge.git
@@ -89,7 +89,7 @@ python -m pytest tests/gui -v
 
 Real-media integration requires FFmpeg/ffprobe on PATH and uses synthetic fixtures. Native GUI tests require Windows. The core is tested on Windows and Ubuntu, with additional native desktop and packaged-operation tests on Windows.
 
-See [quality and testing](docs/07-QUALITY-AND-TESTING.md) and [Windows packaging](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) for the isolated build environment, PyInstaller recipes, license inventory, checksums and verification.
+See [quality and testing](docs/quality-and-testing.md) and [Windows packaging](docs/windows-portable-distribution.md) for the isolated build environment, PyInstaller recipes, license inventory, checksums and verification.
 
 ## Contributing
 
@@ -99,11 +99,11 @@ Open or search [GitHub Issues](https://github.com/ipeidro-source/media-track-for
 
 | Area | Reference |
 | --- | --- |
-| Product | [Vision](docs/01-VISION-AND-SCOPE.md) · [Roadmap](docs/02-ROADMAP.md) · [Requirements](docs/03-MVP-REQUIREMENTS.md) |
-| Engineering | [Architecture](docs/04-ARCHITECTURE.md) · [Domain model](docs/05-DOMAIN-MODEL.md) · [Decisions](docs/06-ARCHITECTURE-DECISIONS.md) |
-| Contracts | [Inspection](docs/13-INSPECTION-CONTRACT.md) · [Planning](docs/14-OPERATION-PLAN-CONTRACT.md) · [Execution](docs/15-EXECUTION-AND-VALIDATION-CONTRACT.md) |
-| Desktop and distribution | [Wizard](docs/17-WINDOWS-DESKTOP-UI.md) · [Portable usage](docs/PORTABLE-USAGE.md) · [Packaging](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) |
-| Project maintenance | [Current status](docs/00-CURRENT-STATUS.md) · [Risks](docs/10-RISKS-AND-OPEN-QUESTIONS.md) · [Agent instructions](AGENTS.md) · [AI collaboration](docs/11-AI-COLLABORATION.md) |
+| Product | [Vision](docs/vision-and-scope.md) · [Roadmap](docs/roadmap.md) · [Requirements](docs/product-requirements.md) |
+| Engineering | [Architecture](docs/architecture.md) · [Domain model](docs/domain-model.md) · [Decisions](docs/decisions/0001-0057-architecture-decisions.md) |
+| Contracts | [Inspection](docs/inspection-contract.md) · [Planning](docs/operation-plan-contract.md) · [Execution](docs/execution-and-validation-contract.md) |
+| Desktop and distribution | [Wizard](docs/windows-desktop-ui.md) · [Portable usage](docs/PORTABLE-USAGE.md) · [Packaging](docs/windows-portable-distribution.md) |
+| Project maintenance | [Current status](docs/status.md) · [Risks](docs/risks-and-open-questions.md) · [Agent instructions](AGENTS.md) · [AI collaboration](docs/ai-collaboration.md) |
 
 ## License
 

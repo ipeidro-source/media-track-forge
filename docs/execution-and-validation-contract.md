@@ -1,7 +1,7 @@
 # Confirmed remux execution and validation - PR-04
 
 **Local Blocks A and B.** Managed failures carry bounded diagnostics. See the
-[qualification matrix](21-EXECUTION-RECOVERY-AND-ICON.md) and [remux v4](14-OPERATION-PLAN-CONTRACT.md).
+[qualification matrix](execution-recovery-and-icon.md) and [remux v4](operation-plan-contract.md).
 Reinspect and rebuild before staging and before the exclusive link. Reject stale
 or forged policy, evidence, recovery arguments or confirmation. No automatic retry.
 
@@ -71,19 +71,19 @@ content hashes. Trusted regeneration decodes and hashes original sources; owned 
 adds verified UTF-8 input companions through `OwnedStage.add_input`. Output subtitle
 cue text/count/timing is independently compared with originals. Complete subtitle scans
 use the separate packet_scan_timeout_seconds and observe cancellation. Existing safety
-and publication rules remain; see [document 20](20-CODEC-AND-SRT-COMPATIBILITY.md).
+and publication rules remain; see the [codec and SRT compatibility contract](codec-and-srt-compatibility.md).
 
 
-> **Evolution note:** PR-04's safety contract remains intact. Historical deferrals were addressed in subsequent merged PR-05/06 (except packaging/release); see [document 00](00-CURRENT-STATUS.md). Network input D24 does not authorize network destination publication.
+> **Evolution note:** PR-04's safety contract remains intact. Historical deferrals were addressed in subsequent merged PR-05/06 (except packaging/release); see the [current status](status.md). Network input D24 does not authorize network destination publication.
 
 The application API executes the existing compatibility policy and plans.
 Inspection schema v1 and plan_version 1 are unchanged. PR-05 extends the backend
 with external SRT, separate extraction plans/validation, cancellation and progress;
-see document 16. There is no new CLI, GUI, video/audio transcoding or release work.
+see the [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md). There is no new CLI, GUI, video/audio transcoding or release work.
 
 ## API and explicit confirmation
 
-PR-08 uses regenerated remux plan version 2 (contract 14) for explicit compatible
+PR-08 uses regenerated remux plan version 2 ([plan contract](operation-plan-contract.md)) for explicit compatible
 container/stream metadata preservation. Independently validate promised container
 tags against output; existing layout/timing/publication/cancellation protections
 remain. Old plan revisions cannot authorize the new policy.
@@ -203,7 +203,7 @@ Each diagnostic channel captures at most 64 KiB; excess data is drained/discarde
 while termination is requested. Raw buffers are not returned, printed or persisted.
 Outcomes report bounded byte counts, stable codes, exit status, cleanup safety
 and optional structured failure evidence. Controlled progress retains its separate
-streaming rules in document 16. No permanent log store is created.
+streaming rules in the [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md). No permanent log store is created.
 
 ### FFmpeg failure diagnostics (ADR-051)
 
@@ -237,7 +237,7 @@ Optional stream numbers must be unambiguous and bounded. The desktop reuses
 the matching operation preflight version, retaining only a recognized numeric
 release or snapshot identifier. No additional version probe runs.
 
-The desktop appends its [startup identity](17-WINDOWS-DESKTOP-UI.md) to
+The desktop appends its [startup identity](windows-desktop-ui.md) to
 technical results and uses the same rendering for explicit Copy diagnostics.
 Version, build kind, short revision, source state and fingerprint occupy two
 controlled lines outside the FFmpeg excerpt. No path, branch name, raw Git
@@ -265,7 +265,7 @@ verification can take an additional bounded wait (up to 5 seconds per verificati
 stage and reader joins). Each ffprobe call has its own timeout. Filesystem calls,
 uninterruptible OS work and the entire service transaction do not have a single
 hard real-time deadline. PR-05 adds cancellation/progress through the managed
-runner and immutable state boundaries; document 16 defines the backend API.
+runner and immutable state boundaries; the [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md) defines the backend API.
 
 ## Independent validation policy
 
@@ -386,7 +386,7 @@ outside PR-04. G3 cannot be completed by this remux-only iteration.
 
 ## PR-05 extension boundary
 
-Document 16 supersedes historical external-import/extraction/cancellation deferrals
+The [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md) supersedes historical external-import/extraction/cancellation deferrals
 in this PR-04 contract. The shared orchestrator adds execute(request, control=...),
 per-job cancellation and structured phase/progress events. Successful publication
 is the commitment boundary; cancellation cannot roll back a final output. Known
@@ -423,6 +423,6 @@ reset only after verified terminal cleanup and never removes sources or publishe
 
 
 External cue comparison retains its 2 ms bound after one independently measured
-copied-video clock translation (document 20). It never derives an offset from cues
+copied-video clock translation (the [codec and SRT compatibility contract](codec-and-srt-compatibility.md)). It never derives an offset from cues
 or widens the existing media-duration tolerance. New native harness qualification
 completes CTk initialization before arming shutdown; Issue #23 tracks integration.

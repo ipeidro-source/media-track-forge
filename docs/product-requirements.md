@@ -1,8 +1,8 @@
-# 03 — MVP Functional Requirements and Acceptance Criteria
+# MVP Functional Requirements and Acceptance Criteria
 
-**2026-12-19 · Planning update.** Require actionable private execution diagnostics, bounded AVI sampling in Review, confirmed input-specific recovery, independent timing validation and the approved Windows icon. Acceptance cases are in the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-19 · Planning update.** Require actionable private execution diagnostics, bounded AVI sampling in Review, confirmed input-specific recovery, independent timing validation and the approved Windows icon. Acceptance cases are in the [implementation brief](execution-recovery-and-icon.md).
 
-**Status note:** Requirements are normative, not evidence of implementation or human acceptance; see [document 00](00-CURRENT-STATUS.md). Network **input** support was added under D24, while network **output** is a separately approved future requirement and remains blocked in code.
+**Status note:** Requirements are normative, not evidence of implementation or human acceptance; see the [current status](status.md). Network **input** support was added under D24, while network **output** is a separately approved future requirement and remains blocked in code.
 
 ## Input and inspection
 
@@ -86,7 +86,7 @@ exercise FR-08 for every enabled codec/source/output pair. Backend cancellation
 and progress address FR-11 and AC-08 using the shared confirmed/safe pipeline
 for FR-09/10/12/13/14. Unicode paths continue AC-09 coverage. Mandatory real tests
 retain original hashes, inspect actual outputs and check cleanup/collisions.
-Exact enabled combinations, evidence boundaries and diagnostics are in document 16.
+Exact enabled combinations, evidence boundaries and diagnostics are in the [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md).
 No GUI interaction, full FR-15, packaging, complete MVP or owner G3 acceptance is
 claimed. Exact final test counts and platform results belong in the PR.
 
@@ -107,4 +107,4 @@ failed-inspection modal (UX-F38). FR-10 review generates automatically and displ
 warnings/errors. One final explicit decision performs logically separate revision-bound
 acknowledgement and confirmation; no extra popup is required. Exact selected extraction
 identity, editable imported SRT metadata, source safety, no-overwrite validation and
-safe reset/close remain mandatory. ADRs 036/044 and document 17 are normative.
+safe reset/close remain mandatory. ADRs 036/044 and the [Windows desktop UI contract](windows-desktop-ui.md) are normative.

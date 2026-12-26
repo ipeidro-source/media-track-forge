@@ -1,4 +1,4 @@
-# 06 — Architecture Decision Record (ADR)
+# Architecture Decision Record (ADR)
 
 Statuses: **Accepted baseline**, **Proposed / pending**, or **Deferred**. These decisions document the project baseline; implementation remains subject to each approval gate.
 
@@ -32,7 +32,7 @@ All ADRs, technical notes, source comments, issues, commits, PR descriptions, UI
 
 ADR-014 (accepted for PR-01): setuptools src layout, a single literal package version, no runtime dependencies, exact development dependency pins and four layer namespaces. Alternatives were a GUI-bound scaffold or premature media interfaces; both add scope without testable product behavior.
 
-ADR-015 (accepted for PR-01): Node 24 Actions with exact stable tags, explicit supported Windows 2025 / Ubuntu 24.04 images, weekly reviewed Dependabot PRs, actionlint and actual CI log review. Tags favor readable maintenance over SHA immutability; runner labels still receive image updates. Release automation remains disabled until meaningful executable tests and licensing gates exist. Details and evidence: [development and delivery](12-DEVELOPMENT-AND-DELIVERY.md). **Amended December 26, 2026:** Actions are pinned by full commit SHA, as engineering-standards requires; a version comment keeps them readable and Dependabot updates both.
+ADR-015 (accepted for PR-01): Node 24 Actions with exact stable tags, explicit supported Windows 2025 / Ubuntu 24.04 images, weekly reviewed Dependabot PRs, actionlint and actual CI log review. Tags favor readable maintenance over SHA immutability; runner labels still receive image updates. Release automation remains disabled until meaningful executable tests and licensing gates exist. Details and evidence: [development and delivery](../development.md). **Amended December 26, 2026:** Actions are pinned by full commit SHA, as engineering-standards requires; a version comment keeps them readable and Dependabot updates both.
 
 ## November 14, 2026 - approved PR-02 D1-D3
 
@@ -91,7 +91,7 @@ CI media checks. Inspection does not settle output compatibility or editing desi
   sets are ineffective; blocked/unacknowledged plans expose no arguments. This
   establishes the initial unmerged plan v1 contract without altering inspection v1.
 
-See [contract v1](14-OPERATION-PLAN-CONTRACT.md) for detailed choices and limitations.
+See [contract v1](../operation-plan-contract.md) for detailed choices and limitations.
 These decisions authorize planning and test-harness muxing only, not PR-04 execution.
 
 ## November 14, 2026 - approved PR-04 D9-D13
@@ -128,7 +128,7 @@ These decisions authorize planning and test-harness muxing only, not PR-04 execu
 Alternatives rejected: direct final writes, check-then-rename, copying placeholder
 finals, trusting a supplied command tuple, universal fixed 50 ms duration tolerance,
 unbounded logs and silently weakening unsupported publication/termination behavior.
-See document 15 for exact guarantees, observed evidence boundaries and limitations.
+See the [execution and validation contract](../execution-and-validation-contract.md) for exact guarantees, observed evidence boundaries and limitations.
 
 ## November 14, 2026 - approved PR-05 D14-D18
 
@@ -142,7 +142,7 @@ See document 15 for exact guarantees, observed evidence boundaries and limitatio
 - ADR-030 / D15 (accepted): separate one-stream extraction matrix and declarative
   version 1 contract, explicit MP4 Annex B filters/ADTS packaging and approved text
   conversion. Alternatives: generic transcode framework or broad codec recognition;
-  rejected. Only document 16's six combinations are enabled with required real tests.
+  rejected. Only the [external tracks, extraction and cancellation contract](../external-tracks-extraction-and-cancellation.md)'s six combinations are enabled with required real tests.
   AC-3 and all other candidates remain unsupported. Elementary validation checks
   layout/properties and full positive equal selected packet counts, including when
   elementary timing is absent. This independent truncation check is extraction-only,
@@ -168,7 +168,7 @@ See document 15 for exact guarantees, observed evidence boundaries and limitatio
   diagnostics and remux allowlist remain stable; no new production dependencies.
 
 Context, exact matrix, alternatives' consequences, timing/packet limitations, API
-contracts and test boundaries are detailed in document 16. These decisions authorize
+contracts and test boundaries are detailed in the [external tracks, extraction and cancellation contract](../external-tracks-extraction-and-cancellation.md). These decisions authorize
 backend implementation, not G3 acceptance, GUI, packaging or release publication.
 
 ## November 14, 2026 - approved PR-06 D19-D23
@@ -195,7 +195,7 @@ backend implementation, not G3 acceptance, GUI, packaging or release publication
   with one explicit decision that performs both steps internally. Alternatives: auto-acknowledgement or execution_allowed alone; rejected
   as unsafe. Any edit, including pending metadata, clears review. Worker results cannot
   restore stale authority. The cost is repeated review after edits; backend regeneration
-  remains mandatory and public contracts 13-16 are unchanged.
+  remains mandatory and public inspection, plan, execution and extraction contracts are unchanged.
 - ADR-037 / D22 (accepted): blocking media/filesystem work must not freeze Tk. Choose
   one non-daemon worker with bounded discrete reply/latest progress and main-thread
   polling. Alternatives: widget process management, unbounded queue or abrupt close;
@@ -212,7 +212,7 @@ backend implementation, not G3 acceptance, GUI, packaging or release publication
   Accessibility limitations remain documented. PR-07 owns executable/ZIP/installer
   and release gates; no packaging or release is authorized here.
 
-Document 17 records context, APIs, consequences, test procedure and residual limits.
+The [Windows desktop UI contract](../windows-desktop-ui.md) records context, APIs, consequences, test procedure and residual limits.
 These owner-approved choices authorize PR-06 implementation, not automatic G4/MVP
 acceptance, branch merging, tags or releases.
 
@@ -265,7 +265,7 @@ proof. The opt-in check_network_sources.py runs actual UNC/mapped media/SRT with
 real tools and local output when synthetic shares are supplied; Get-SmbConnection
 evidence establishes transport/dialect separately. No real SMB share was available
 for validation in the current agent environment (no mapping; enumeration unavailable).
-Document 17 records the manual evidence procedure and remaining limits.
+The [Windows desktop UI contract](../windows-desktop-ui.md) records the manual evidence procedure and remaining limits.
 
 ## November 15, 2026 — owner-approved decisions after audit
 
@@ -421,7 +421,7 @@ adding an always-running fail-closed CI result aggregate with tested artifact ID
 Do not change branch protection; owner migration is a separate decision. Reject
 workflow-wide path skipping, untested uploads and tag/main-triggered automatic Release.
 Document a future protected publication gate instead of enabling a release workflow.
-See document 19 for alternatives, reference comparison and remaining acceptance gates.
+See the [Windows portable distribution contract](../windows-portable-distribution.md) for alternatives, reference comparison and remaining acceptance gates.
 
 ### ADR-047 - evidence-bound Matroska codec expansion
 
@@ -430,7 +430,7 @@ AC3/E-AC3/DTS/FLAC/ALAC/Vorbis/PCM s16le/s24le/f32le/TrueHD and AV1/VP8/MPEG2 Vi
 Keep MP4 and elementary extraction policies separate. Retain independent technical,
 metadata, ordering, source and publication checks; add payload-hash evidence in tests.
 VC-1 lacks a mandatory synthetic encoder/approved redistributable fixture and remains
-blocked. Reject unchecked passthrough and transcoding fallback. Document 20 owns the
+blocked. Reject unchecked passthrough and transcoding fallback. The [codec and SRT compatibility contract](../codec-and-srt-compatibility.md) owns the
 compact matrix and evidence boundaries; Issues #17/#18 own remaining acceptance.
 
 ### ADR-048 - original-bound external SRT encoding and owned normalization
@@ -491,7 +491,7 @@ Supersede ADR-046's deferred protected-environment publication direction; no sep
 environment, reviewer or variable is required. Reject implicit tagging, ordinary
 main-merge publication, rebuilding during recovery, and overwriting release assets.
 Only the publish job has write permissions. Stable promotion and consumer Windows
-acceptance remain separate owner decisions. See document 19 for the full contract.
+acceptance remain separate owner decisions. See the [Windows portable distribution contract](../windows-portable-distribution.md) for the full contract.
 
 ## Desktop and recovery decisions implemented in PR #33
 
@@ -507,7 +507,7 @@ The approved correction separates observed timestamp risk from eligibility.
 Bind integer slot count, packet identities, decoded picture relationships and
 original anchors to the decision. A fixed sequence of missing timestamps would
 exclude variable runs of reference pictures. Keep inspection bounded and use
-the [qualification rules](21-EXECUTION-RECOVERY-AND-ICON.md). A safely failed
+the [qualification rules](../execution-recovery-and-icon.md). A safely failed
 preserve job can return to Review even if its first sample was inconclusive.
 The failure itself grants no authority to generate timestamps.
 
@@ -520,7 +520,7 @@ sample counts. Repeated rounding of individual frame intervals accumulates drift
 Keep AVI parsing outside the timing model. A provisional hole needs agreement
 between the original index, physical chunks, independently measured packet
 positions and anchored display order. Preserve the time of each proven empty
-slot without adding a picture. Reject ambiguous gaps. The [validation contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md)
+slot without adding a picture. Reject ambiguous gaps. The [validation contract](../execution-and-validation-contract.md)
 sets bounds and the evidence required before exclusive publication.
 
 ### ADR-054 — Windows application icon (accepted)
@@ -531,9 +531,9 @@ This supersedes the earlier icon omission. Set the stable process AppUserModelID
 `MediaTrackForge.Desktop` before Tk creates the window. Set the Tk default and
 the main window icon explicitly. Resolve the ICO relative to the package and
 keep the desktop usable if Windows shell integration or the file is unavailable.
-Distribution checks require both. See [document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
+Distribution checks require both. See the [Windows portable distribution contract](../windows-portable-distribution.md).
 
-See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md) for acceptance cases and deferred decisions.
+See the [implementation brief](../execution-recovery-and-icon.md) for acceptance cases and deferred decisions.
 
 ### ADR-055 — Desktop build identity (implemented)
 
@@ -546,7 +546,7 @@ checkout, external companion or network lookup. Validate fields before display.
 Unknown provenance keeps the UI usable. Construction and artifact verification
 require valid, matching evidence. Keep release authorization unchanged.
 
-The [source fingerprint](19-WINDOWS-PORTABLE-DISTRIBUTION.md) distinguishes
+The [source fingerprint](../windows-portable-distribution.md) distinguishes
 working bytes when the revision and dirty flag alone are identical. Technical
 reports carry the fingerprint so the persistent header stays short. Keep this
 diagnostic identifier separate from operation authorization and artifact checksums.
@@ -556,11 +556,11 @@ diagnostic identifier separate from operation authorization and artifact checksu
 Owner approved migrating project management from a ChatGPT project with Codex to a
 Claude project with Claude Code. `CLAUDE.md` becomes the single maintained repository
 instruction file; `AGENTS.md` only points to it so other agents remain supported.
-Document 11 describes the collaboration workflow and the previous ChatGPT instructions
-are archived under `docs/archive/`. Document 08 is renamed to a tool-neutral
-implementation plan. Document 00 is the single live implementation, release and
+[AI collaboration](../ai-collaboration.md) describes the collaboration workflow and the previous ChatGPT instructions
+are archived under `docs/archive/`. The Codex plan is renamed to a tool-neutral
+[implementation plan](../implementation-plan.md). The [current status](../status.md) is the single live implementation, release and
 acceptance status; other documents must not restate current status, and agents update
-document 00 instead of appending per-PR sections. Alternatives: keep `AGENTS.md` as the
+the [current status](../status.md) instead of appending per-PR sections. Alternatives: keep `AGENTS.md` as the
 source (Claude Code does not load it automatically) or duplicate both files (drift).
 Roles, approval rules, language and privacy policies are unchanged. Accepted ADR texts
 that name the former tools remain historical.
@@ -576,6 +576,6 @@ single version source. New functional work waits until the series is complete.
 `AGENTS.md` becomes the single instruction file and `CLAUDE.md` only imports it, which
 supersedes that part of ADR-056. The uv change comes last because it replaces the Python
 interpreter embedded in the executable and needs a manual check on Windows. Until the
-series is complete, document 12 describes the tooling that is actually in use.
+series is complete, the [development guide](../development.md) describes the tooling that is actually in use.
 `docs/PORTABLE-USAGE.md` keeps its name because it ships with the executable. Decisions up
 to this one stay together in one historical file; later ones use one file each.
