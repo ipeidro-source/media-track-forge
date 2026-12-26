@@ -1,7 +1,7 @@
 # Windows desktop interface - PR-06 and PR-08
 
 **Local Blocks A and B.** Execution retains bounded details and explicit copy.
-[AVI Review](21-EXECUTION-RECOVERY-AND-ICON.md) runs on the existing worker. Cancel
+[AVI Review](execution-recovery-and-icon.md) runs on the existing worker. Cancel
 inspection or Escape discards the generation and any pending authorization. Review
 identifies the affected file and video index, option, timing risk and validation
 requirement. Accept warnings & execute binds acknowledgement and confirmation to
@@ -35,7 +35,7 @@ mediatrack-forge-desktop
 ```
 
 FFmpeg/ffprobe remain external trusted native programs on PATH. The existing
-`mediatrack-forge inspect` CLI and inspection/planning/execution contracts 13–16
+`mediatrack-forge inspect` CLI and inspection/planning/execution/extraction contracts
 retain their safety boundaries; PR-08 remux metadata uses plan v2. Backend and presentation-model imports do not initialize a display
 or import CustomTkinter; the desktop launcher loads the window lazily.
 
@@ -57,7 +57,7 @@ Packaged identifies a frozen application. Clean or dirty refers to its source
 at construction. Missing evidence displays “source unknown”. An unfrozen wheel
 without a checkout also displays Development with unknown source. Restart a
 development session after editing to refresh the snapshot. See the
-[distribution contract](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
+[distribution contract](windows-portable-distribution.md).
 
 The owner-approved PR-08 follow-up replaces the three-tab interaction with one
 window and five steps: **Media → Metadata → Operation → Review → Execution**.
@@ -409,7 +409,7 @@ required CI environments. Do not rename these simulations as network integration
 
 The owner reports successful original UNC MKV extraction at cc592045 with 1,006
 source/output packets and subtitle cues validated, successful local publication and
-complete cleanup (document 18). No mapped SMB drive was available to the agent;
+complete cleanup (the [UX validation record](ux-validation.md)). No mapped SMB drive was available to the agent;
 network fault/recovery tests were not executed here. No SMB connection/dialect,
 arbitrary remote-server compatibility or complete network acceptance is certified. Do not create
 shares/mappings or use private media/credentials merely to fabricate passing evidence.
@@ -452,5 +452,5 @@ preview, supported choices, controlled validation feedback, Import and Cancel. C
 are per-file, and preview content hashes are verified at import. Cancel preserves
 existing media, subtitle tracks and edits. The Subtitle encoding action on an imported
 row revises its intent and invalidates review and execution authority. Language metadata
-is independent. No unrelated wizard redesign is introduced. Document 20 owns details.
+is independent. No unrelated wizard redesign is introduced. The [codec and SRT compatibility contract](codec-and-srt-compatibility.md) owns details.
 Consumer Windows layout/DPI/keyboard/manual acceptance remains outstanding.

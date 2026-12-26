@@ -1,10 +1,10 @@
-# 08 — Implementation Plan
+# Implementation Plan
 
-**Status:** proposed near-term queue after the v0.1.1 pre-release, December 20, 2026. **Owner approval of the order is pending**; each item still needs its own authorized scope. GitHub Issues own the actionable details. Live status is in [document 00](00-CURRENT-STATUS.md).
+**Status:** proposed near-term queue after the v0.1.1 pre-release, December 20, 2026. **Owner approval of the order is pending**; each item still needs its own authorized scope. GitHub Issues own the actionable details. Live status is in the [current status](status.md).
 
 ## Governance
 
-The owner approves scopes, merges and Releases. The project assistant prepares specifications and reviews PRs; the implementation agent implements only authorized scopes with repeatable tests (see [document 11](11-AI-COLLABORATION.md) and [AGENTS.md](../AGENTS.md)). Each change uses a topic branch and PR; `main` is never modified directly.
+The owner approves scopes, merges and Releases. The project assistant prepares specifications and reviews PRs; the implementation agent implements only authorized scopes with repeatable tests (see [AI collaboration](ai-collaboration.md) and [AGENTS.md](../AGENTS.md)). Each change uses a topic branch and PR; `main` is never modified directly.
 
 ## Proposed queue
 
@@ -12,7 +12,7 @@ The owner approves scopes, merges and Releases. The project assistant prepares s
 | --- | --- | --- | --- |
 | 1 | Documentation migration (this change, ADR-056) | Correct live status and adapt agent instructions | Documentation-only diff and owner review |
 | 2 | [#39](https://github.com/ipeidro-source/media-track-forge/issues/39) Release creation verification | Make the next publication resilient to delayed API visibility | Regression tests for delayed visibility, duplicates and idempotent recovery |
-| 3 | Owner manual validation of v0.1.1 (parallel) | Consumer Windows, DPI and launch-environment evidence for G4/G5 | Records in document 18; follow-up Issues |
+| 3 | Owner manual validation of v0.1.1 (parallel) | Consumer Windows, DPI and launch-environment evidence for G4/G5 | Records in the [UX validation record](ux-validation.md); follow-up Issues |
 | 4 | Test and toolchain hygiene | Minimum supported FFmpeg version, pinned CI FFmpeg plus a scheduled latest-version job, pytest import path | New Issue; prerequisite for #40 compatibility checks |
 | 5 | [#37](https://github.com/ipeidro-source/media-track-forge/issues/37) Fixture corpus, after measurement | Only if measured CI/test time justifies it | Baseline and post-change timings, unchanged coverage |
 | 6 | Desktop UI decomposition and composition root | Reduce `ui/window.py` and controller size and keep concrete infrastructure out of `application/` before adding new windows | Behavior-preserving refactor with existing suites |

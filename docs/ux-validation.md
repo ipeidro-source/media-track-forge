@@ -1,4 +1,4 @@
-# 18 — Interactive UX Validation
+# Interactive UX Validation
 
 **2026-12-20 · Owner acceptance for [#30](https://github.com/ipeidro-source/media-track-forge/issues/30)
 and [#34](https://github.com/ipeidro-source/media-track-forge/issues/34).**
@@ -11,7 +11,7 @@ The previously failing AVI now qualifies for timestamp recovery, so the owner
 did not manually copy and paste a failure report. Automated native tests
 verified that the intercepted clipboard payload matched the expanded report,
 including build identification, and exercised clipboard failure and reset.
-The [Windows checklist](19-WINDOWS-PORTABLE-DISTRIBUTION.md) remains open for
+The [Windows checklist](windows-portable-distribution.md) remains open for
 manual clipboard comparison, other formats and broader configuration coverage.
 No specific Windows version or OS scaling setting is claimed.
 
@@ -25,7 +25,7 @@ and implementation stages below.
 | Second AVI, generalized implementation | All manual checks passed, including subtitle integration, playback, synchronization and playback around the verified empty video slot. | Separate desktop backend runs passed with and without synthetic UTF-16 SRT, including a cue spanning the gap. |
 | Third AVI, generalized implementation | Review detected the missing-timestamp risk and recovery completed successfully. | Evidence is limited to the reported detection and recovery. No additional codec or timing profile is inferred. |
 
-This acceptance covers the AVI recovery workflow in [the implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+This acceptance covers the AVI recovery workflow in [the implementation brief](execution-recovery-and-icon.md).
 Technical review, hosted CI and unrelated UX scenarios have separate gates.
 
 **State:** the owner performed an interactive Windows usability audit of the PR-06
@@ -70,7 +70,7 @@ to a new local SRT at PR-08 head `59408c0`: `OUTPUT_VALIDATION_FAILED`,
 `EXTRACTION_PACKET_SCAN`, `EXTRACTION_INVALID`, unpublished, cleanup complete.
 This is a reproducible owner observation, not simulated evidence. The old combined
 scan code does not identify source versus staged output or classify the probe failure.
-Read-only diagnosis and the focused diagnostic correction are specified in contract 16;
+Read-only diagnosis and the focused diagnostic correction are specified in the [extraction contract](external-tracks-extraction-and-cancellation.md);
 the original generic code alone could not identify a cause.
 
 **Owner read-only diagnosis:** source packet count, index 5, `TIMEOUT`, limit 30.0

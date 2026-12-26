@@ -1,4 +1,4 @@
-# 09 — GitHub Repository and Development Environment
+# GitHub Repository and Development Environment
 
 ## Established repository (historical initial proposal below)
 
@@ -58,4 +58,4 @@ When working in parallel with an implementation agent, fetch remote changes befo
 
 ## PR-01 implemented foundation
 
-See [development and delivery](12-DEVELOPMENT-AND-DELIVERY.md) for exact setup and check commands, the Windows 3.11/3.12/3.13 and Linux 3.12 matrix, verified Node 24 Actions, explicit runner images, weekly dependency reviews, actionlint and CI log requirements. Media, GUI and executable validation described above remains future work. Pre-release publication is tag-authorized (ADR-050); see document 19.
+See [development and delivery](development.md) for exact setup and check commands, the Windows 3.11/3.12/3.13 and Linux 3.12 matrix, verified Node 24 Actions, explicit runner images, weekly dependency reviews, actionlint and CI log requirements. Media, GUI and executable validation described above remains future work. Pre-release publication is tag-authorized (ADR-050); see the [Windows portable distribution contract](windows-portable-distribution.md).

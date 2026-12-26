@@ -1,9 +1,9 @@
-# 21 — Implementation brief for execution diagnostics, AVI recovery and Windows identity
+# Implementation brief for execution diagnostics, AVI recovery and Windows identity
 
 **2026-12-20 · Merged in [PR #33](https://github.com/ipeidro-source/media-track-forge/pull/33).**
 The owner functionally accepted A through D. Issues #28, #27, #30 and #34 are
 closed. This brief records the implementation and acceptance criteria. See the
-[UX record](18-UX-VALIDATION.md) for evidence and limits and the
+[UX record](ux-validation.md) for evidence and limits and the
 [v0.1.1 pre-release notes](releases/v0.1.1.md) for user-facing changes.
 
 ## A — [#28](https://github.com/ipeidro-source/media-track-forge/issues/28) Execution diagnostics
@@ -16,8 +16,8 @@ closed. This brief records the implementation and acceptance criteria. See the
 **Local implementation.** The shared runner classifies only failed FFmpeg exits.
 Both execution services retain the stable code and optional immutable evidence.
 Execution uses a single report for technical display and explicit copy.
-See [execution](15-EXECUTION-AND-VALIDATION-CONTRACT.md), [desktop](17-WINDOWS-DESKTOP-UI.md)
-and [test coverage](07-QUALITY-AND-TESTING.md). [Block A CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50477662059)
+See [execution](execution-and-validation-contract.md), [desktop](windows-desktop-ui.md)
+and [test coverage](quality-and-testing.md). [Block A CI](https://github.com/ipeidro-source/media-track-forge/actions/runs/50477662059)
 passed. The owner reproduced the original failure in the desktop app.
 
 **A review gate.** Exercise real nonzero FFmpeg exit, known and unknown signatures, misleading warnings, empty, malformed and oversized output on both channels, private input, classifier exception, clipboard failure, timeout, cancellation, unsafe cleanup and successive jobs. Check native display and copied text. Owner acceptance requires understanding a controlled failure without a CLI run.
@@ -84,7 +84,7 @@ real-media profiles.
 * Full recovery requires the one-slot reorder delay supported by the measured
   anchors. The eight-packet join bound rejects unbounded reorder queues and
   packed or missing pictures cannot satisfy the one-to-one mapping. The
-  [index and timing contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md) limits
+  [index and timing contract](execution-and-validation-contract.md) limits
   gap handling to provable isolated empty slots and the audio prefix exception
   to the one measured non-decoding representation. Other cases fail safely.
 
@@ -94,7 +94,7 @@ but produces no frame. The first decoded packet starts at byte tick 190399,
 then each advances by 1792 ticks. MKV retains the prefix and presents decoded
 frames at 3400 ms, 3432 ms and so on. The difference at the origin is one
 byte tick, exactly the result of rounding to milliseconds. The independent
-checks in [document 15](15-EXECUTION-AND-VALIDATION-CONTRACT.md) reject any
+checks in the [execution and validation contract](execution-and-validation-contract.md) reject any
 other prefix content, lost packet, invented frame or unexplained timing change.
 
 Review probes only the selected original video. Limit each window to the smaller
@@ -135,9 +135,9 @@ Failure after recovery cannot offer a further attempt. A synthetic join with mis
 PTS beginning at packet 160 muxed normally on both builds. Late failure tests
 therefore use controlled evidence. No genuine late mux failure is claimed.
 
-Use the [v4 fields](14-OPERATION-PLAN-CONTRACT.md) and
-[streaming integrity contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md).
-The [owner accepted Block B](18-UX-VALIDATION.md) after confirming playback
+Use the [v4 fields](operation-plan-contract.md) and
+[streaming integrity contract](execution-and-validation-contract.md).
+The [owner accepted Block B](ux-validation.md) after confirming playback
 and synchronization around the verified gap with subtitle integration on the
 second AVI. Review detected the risk on a third independent AVI and recovery
 completed. These observations do not establish support for arbitrary AVI layouts.
@@ -183,8 +183,8 @@ messages, credentials and other private context. Preserve the excerpt limits.
 Verify clean, dirty and unavailable development provenance, header layout,
 diagnostic agreement and fallback on malformed data. Require offline frozen
 startup without Git, matching embedded metadata and distribution provenance in
-both builds and the extracted ZIP. See [ADR-055](06-ARCHITECTURE-DECISIONS.md),
-[desktop](17-WINDOWS-DESKTOP-UI.md) and [distribution](19-WINDOWS-PORTABLE-DISTRIBUTION.md).
+both builds and the extracted ZIP. See [ADR-055](decisions/0001-0057-architecture-decisions.md),
+[desktop](windows-desktop-ui.md) and [distribution](windows-portable-distribution.md).
 
 ## Delivery and evidence
 

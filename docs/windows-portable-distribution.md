@@ -264,7 +264,7 @@ onefile extraction. Verification compares the runtime ICO, PE icon group,
 dimensions and every referenced image byte against the checked-in ICO. The
 relocated harness checks the AppUserModelID and both live Windows icon handles.
 
-See [current status](00-CURRENT-STATUS.md) for merged work and
+See the [current status](status.md) for merged work and
 [GitHub Issues](https://github.com/ipeidro-source/media-track-forge/issues)
 for remaining follow-ups.
 
@@ -298,7 +298,7 @@ sanitized results; do not attach private paths or personal media.
    personal content out of shared evidence.
 
 The owner accepted the icon, visual integration, header and normal operation
-of the [local standalone executable](18-UX-VALIDATION.md). This does not establish coverage of the full
+of the [local standalone executable](ux-validation.md). This does not establish coverage of the full
 checklist, other distribution formats, specific Windows versions or DPI settings.
 
 ## Codec/encoding packaged regression extension
@@ -307,8 +307,8 @@ The pipeline now retains the original video-only MP4 operation and also executes
 synthetic MPEG4 AVI with two AC3 tracks and BOM-declared UTF-16 SRT into MKV. Each
 format and the actual extracted ZIP perform both operations (six final packaged
 operations), with independent output checks, original hashes and staging cleanup.
-No fixture encoder is used by product operations. The [SRT encoding rules](20-CODEC-AND-SRT-COMPATIBILITY.md)
-introduced in remux v3 remain in [remux v4](14-OPERATION-PLAN-CONTRACT.md).
+No fixture encoder is used by product operations. The [SRT encoding rules](codec-and-srt-compatibility.md)
+introduced in remux v3 remain in [remux v4](operation-plan-contract.md).
 
 
 Non-interactive Windows children use shared CREATE_NO_WINDOW configuration, including

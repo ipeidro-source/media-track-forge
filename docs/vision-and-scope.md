@@ -1,6 +1,6 @@
-# 01 — Product Vision and Scope
+# Product Vision and Scope
 
-**Status:** approved product vision; current implementation/acceptance is tracked in [document 00](00-CURRENT-STATUS.md).
+**Status:** approved product vision; current implementation/acceptance is tracked in the [current status](status.md).
 
 ## Problem
 

@@ -1,8 +1,8 @@
-# 10 — Risks, Technical Debt, and Open Questions
+# Risks, Technical Debt, and Open Questions
 
 **Local #27 assumptions.** ADR-052 specifies values and scope, leaving field names
-and qualification thresholds open. [Document 14](14-OPERATION-PLAN-CONTRACT.md)
-defines the local names. Use [measured clock relationships](21-EXECUTION-RECOVERY-AND-ICON.md)
+and qualification thresholds open. The [operation plan contract](operation-plan-contract.md)
+defines the local names. Use [measured clock relationships](execution-recovery-and-icon.md)
 and verify each selected stream independently.
 The initial window and a later seek can miss defects. A whole-input Review scan
 would impose unbounded latency on remote inputs. Full validation instead runs
@@ -27,7 +27,7 @@ silence or moving the first decoded frame would change the observed timeline.
 Other prefix lengths, content or decode behavior remain unqualified. A successful
 structural review cannot guarantee the complete scan or playback will succeed.
 
-**2026-12-19 · Planning update.** Publication policy is resolved by ADR-050. Outstanding risks include benign missing PTS, late defects outside the sample, privacy leakage, mux clock ambiguity (#26) and late subtitles (#25). Keep NAS writing separate. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-19 · Planning update.** Publication policy is resolved by ADR-050. Outstanding risks include benign missing PTS, late defects outside the sample, privacy leakage, mux clock ambiguity (#26) and late subtitles (#25). Keep NAS writing separate. See the [implementation brief](execution-recovery-and-icon.md).
 
 ## Interpreting process errors (ADR-051)
 
@@ -62,9 +62,9 @@ authorizes recovery or changes a reviewed plan.
   result confirms a source-count timeout at 30.078 seconds on a 1,660,724,038-byte
   UNC file. Complete scans had incorrectly shared the 30-second metadata budget.
   The correction separates an explicit default 300-second packet-scan limit, observes
-  cancellation, and keeps every completeness check (contract 16). A source timeout
+  cancellation, and keeps every completeness check ([extraction contract](external-tracks-extraction-and-cancellation.md)). A source timeout
   does not prove an SMB fault or guarantee success within 300 seconds. No sampling,
-  retries or larger capture bounds are introduced; owner-reported original-file success is recorded in document 18.
+  retries or larger capture bounds are introduced; owner-reported original-file success is recorded in the [UX validation record](ux-validation.md).
 - The long synthetic HEVC/E-AC-3/SubRip fixture also exposes a separate nonzero
   clock-origin/rebasing mismatch after both counts pass. Timing rejection remains
   intact; this does not explain a failure still inside packet scanning. Any timestamp
@@ -113,7 +113,7 @@ These questions do not prevent initial scaffolding, but the relevant ones must b
 - The request approves Python 3.11+, the tooling stack and PyInstaller portable artifact targets; older proposed/deferred ADR wording is updated. CustomTkinter and the application license remain undecided.
 - Initial package version is `0.1.0`; it identifies the scaffold and does not represent a published product. Exact `v<version>` tags are the future policy.
 - The older architecture lists specialized modules, while PR-01 requests layers. Use four empty layer namespaces and add specialized modules only when their behavior is implemented. Alternative: a flat package of adapters; rejected because it obscures dependency direction.
-- The reference project's floating Windows runners are not reused. Both selected Actions were independently checked for Node 24, release existence and major-version changes. See document 12 for sources.
+- The reference project's floating Windows runners are not reused. Both selected Actions were independently checked for Node 24, release existence and major-version changes. See the [development guide](development.md) for sources.
 - Exact development pins are a reproducible resolution baseline, not a hash lock. Cross-platform compatibility requires all CI matrix jobs. Dependabot proposals may require coordinated transitive pin updates.
 - Stable Action tags are mutable. SHA pinning is a possible later hardening change; do not claim supply-chain immutability.
 - The final application license and dependency notices remain release blockers. Do not invent a LICENSE or bundle FFmpeg/PyInstaller executables now.
@@ -209,7 +209,7 @@ These questions do not prevent initial scaffolding, but the relevant ones must b
 ## PR-05 bounded choices and residual risks
 
 D14-D18 resolve SRT encoding/structure, initial extraction and backend cancellation/
-progress within document 16. Older importer/extraction deferrals are historical.
+progress within the [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md). Older importer/extraction deferrals are historical.
 Strict UTF-8/BOM avoids guessing encodings; unsupported legacy files need conversion
 outside the product. Cue timing supports 0..999 hours, 8 MiB and 100,000 cues.
 PR-05 initially enabled six exact source/codec/format combinations; PR-08 adds
@@ -254,7 +254,7 @@ Aliases not canonicalized by Windows are not universally deduplicated. File-only
 FFmpeg protocols do not sandbox Windows filesystem providers. Genuine SMB evidence
 is unavailable in this environment (no mapping; enumeration unavailable); offline
 simulation and actual local tests must not be presented as proof of remote access.
-The explicit real-share utility/manual procedure is in document 17. Network output
+The explicit real-share utility/manual procedure is in the [Windows desktop UI contract](windows-desktop-ui.md). Network output
 requires a separate capability/safety decision. No credentials or shares are created.
 
 ## Owner-approved wizard assumptions and residual risks
@@ -303,22 +303,22 @@ pending across discrete edits. Actual OS-DPI/keyboard/table ergonomics remain ma
 For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34),
 the local design uses a short working-source digest. A commit alone conflates
 different edits. Hashing the whole checkout would include unrelated files.
-The [selected inputs](19-WINDOWS-PORTABLE-DISTRIBUTION.md) exclude dependencies,
+The [selected inputs](windows-portable-distribution.md) exclude dependencies,
 build environment and most documentation. The digest can collide. Concurrent
 edits can produce a mixed snapshot, and slow filesystem reads can delay startup
 despite the Git deadlines. Use a stable checkout for verification and the
 artifact checksums for byte identity. A wheel without frozen metadata or a
 checkout cannot establish its revision.
 
-GitHub Issues are authoritative for deferred work; the current open list is in [document 00](00-CURRENT-STATUS.md#open-backlog). Issues #17–#20 are closed and remain historical acceptance records. This document does not maintain an actionable backlog.
+GitHub Issues are authoritative for deferred work; the current open list is in the [current status](status.md#open-backlog). Issues #17–#20 are closed and remain historical acceptance records. This document does not maintain an actionable backlog.
 
 ## December 20, 2026 open risks
 
 - **Release verification race (#39):** the v0.1.1 publication created its draft but could not confirm it immediately; recovery required a manual re-run of the failed job.
 - **Launch-environment tool discovery:** FFmpeg was not found when v0.1.1 was launched directly from a browser, while Explorer launches succeeded. The inherited `PATH` is the likely but unconfirmed cause; relevant to #40.
 - **Unpinned FFmpeg:** CI installs the current Chocolatey/distribution FFmpeg and users install the current winget package, while no minimum supported version is defined. Version-dependent behavior (for example the FFmpeg 6.1.1 timing offset) can drift without detection.
-- **Documentation drift:** status was previously duplicated across several documents; ADR-056 makes document 00 the single live status.
+- **Documentation drift:** status was previously duplicated across several documents; ADR-056 makes the [current status](status.md) the single live status.
 
 ## Codec and external SRT contract extension
 
-Legacy encodings remain explicit because bytes cannot reliably distinguish Windows-1252 from ISO-8859-1. Resource caps, controlled errors, source hashes and owned staging bound normalization risk. VC-1, further PCM variants and unvalidated MP4 combinations remain outside the enabled matrix. Issues #17-#20 remain the authoritative acceptance records; document 20 records constraints rather than a duplicate actionable backlog.
+Legacy encodings remain explicit because bytes cannot reliably distinguish Windows-1252 from ISO-8859-1. Resource caps, controlled errors, source hashes and owned staging bound normalization risk. VC-1, further PCM variants and unvalidated MP4 combinations remain outside the enabled matrix. Issues #17-#20 remain the authoritative acceptance records; the [codec and SRT compatibility contract](codec-and-srt-compatibility.md) records constraints rather than a duplicate actionable backlog.
