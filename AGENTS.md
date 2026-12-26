@@ -1,13 +1,13 @@
 # AGENTS.md — MediaTrack Forge
 
 ## 1. Purpose and scope
-Windows desktop application that inspects, remuxes, extracts and cleans the video, audio and subtitle streams of media files with external FFmpeg and ffprobe. Audio and video are copied, never transcoded. Transcoding, GPU, Docker, large-scale recursive scanning, automatic subtitle synchronization and AI features are out of scope without explicit owner approval. See `docs/04-ARCHITECTURE.md`.
+Windows desktop application that inspects, remuxes, extracts and cleans the video, audio and subtitle streams of media files with external FFmpeg and ffprobe. Audio and video are copied, never transcoded. Transcoding, GPU, Docker, large-scale recursive scanning, automatic subtitle synchronization and AI features are out of scope without explicit owner approval. See `docs/architecture.md`.
 
 ## 2. Sources of truth
 GitHub is the single source of truth. Read selectively, only what the task needs:
-- `docs/00-CURRENT-STATUS.md` — current state and next step (read first).
-- `docs/04-ARCHITECTURE.md`, `docs/06-ARCHITECTURE-DECISIONS.md` — structure and approved decisions.
-- `docs/12-DEVELOPMENT-AND-DELIVERY.md` — environment, canonical validation commands, CI, release.
+- `docs/status.md` — current state and next step (read first).
+- `docs/architecture.md`, `docs/decisions/` — structure and approved decisions.
+- `docs/development.md` — environment, canonical validation commands, CI, release.
 - GitHub Issues — the only backlog, including technical debt.
 Inspect actual code, configuration and tests. Report contradictions; do not silently redefine.
 
@@ -21,10 +21,10 @@ Inspect actual code, configuration and tests. Report contradictions; do not sile
 English for every repository artifact. Conversation with the owner may be in Spanish.
 
 ## 5. Code policy
-Typed (strict checker), classic and efficient, standard library first, no speculative abstractions, public API documented, automated environment setup. Details: engineering-standards `policies/code.md` and the active profiles, summarised in `docs/12-DEVELOPMENT-AND-DELIVERY.md`.
+Typed (strict checker), classic and efficient, standard library first, no speculative abstractions, public API documented, automated environment setup. Details: engineering-standards `policies/code.md` and the active profiles, summarised in `docs/development.md`.
 
 ## 6. Validation
-Run the canonical commands in `docs/12-DEVELOPMENT-AND-DELIVERY.md` locally before pushing. CI is a verification gate, not an edit-test loop. Report exactly which checks ran; never claim unexecuted validation.
+Run the canonical commands in `docs/development.md` locally before pushing. CI is a verification gate, not an edit-test loop. Report exactly which checks ran; never claim unexecuted validation.
 
 ## 7. Git, PRs and CI
 Conventional Commits PR titles (they become the squash commit). One cohesive commit or a few logical ones. Fill the PR template: goal, linked Issues, changes, validation, risks. Inspect the final CI run of the head commit. Never merge, tag, release, force-push, rewrite history or touch other branches.
@@ -68,15 +68,15 @@ Apply this policy to private and public repositories alike. Publish only the min
 - Tests use synthetic local media. They never need copyrighted samples, network access, private files or credentials.
 - GUI, executable and packaging checks require Windows. Windows Server CI does not establish consumer Windows 10/11 acceptance.
 - Never claim that an acceptance criterion passed without concrete evidence.
-- For UI changes, read `docs/17-WINDOWS-DESKTOP-UI.md` and `docs/18-UX-VALIDATION.md`.
+- For UI changes, read `docs/windows-desktop-ui.md` and `docs/ux-validation.md`.
 
 ### Workflows
 - Before selecting an Action, verify that its version exists and that it runs on a supported Node.js runtime. Never suppress deprecation warnings.
 - Run `python scripts/check_yaml.py` and actionlint after workflow changes, and read the logs of the final run for deprecation warnings.
 
 ### Documentation
-- `docs/00-CURRENT-STATUS.md` is the only live status. Replace outdated statements instead of appending dated or per-PR sections.
-- When behavior changes, update the affected contract (documents 13 to 21) and record new decisions in `docs/06-ARCHITECTURE-DECISIONS.md`.
+- `docs/status.md` is the only live status. Replace outdated statements instead of appending dated or per-PR sections.
+- When behavior changes, update the affected contract in `docs/` and record new decisions as `docs/decisions/NNNN-title.md`, one file each. ADR-001 to ADR-057 stay together in `docs/decisions/0001-0057-architecture-decisions.md`.
 
 ### Distributed documents
 `LICENSE` and `docs/PORTABLE-USAGE.md` ship with the executable. Keep their names and update them with any change that affects them.

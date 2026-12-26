@@ -1,15 +1,15 @@
-# 04 — Architecture (Implemented Baseline and Historical Proposals)
+# Architecture (Implemented Baseline and Historical Proposals)
 
-**2026-12-19 · Planning update.** Keep subprocess classification and packet sampling in infrastructure, trusted policy and confirmation in application/domain, and display and explicit copy in the UI. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**2026-12-19 · Planning update.** Keep subprocess classification and packet sampling in infrastructure, trusted policy and confirmation in application/domain, and display and explicit copy in the UI. See the [implementation brief](execution-recovery-and-icon.md).
 
 ## Principles
 
 PR-08 backend proposal: independent subtitle text/timing evidence replaces subtitle
 packet equality; audio/video packet checks remain. Explicit compatible metadata
 mapping and source/output validation use the shared domain metadata policy and plan
-version 2. ADRs 041–043 and contracts 14–16 define migration and evidence limits.
+version 2. ADRs 041–043 and the [plan](operation-plan-contract.md), [execution](execution-and-validation-contract.md) and [extraction](external-tracks-extraction-and-cancellation.md) contracts define migration and evidence limits.
 
-Python 3.11+ and a GUI-independent core were selected in PR-01; the CustomTkinter/ttk desktop was implemented by PR-06. FFmpeg and ffprobe remain required external executables. Mapped/UNC trusted inputs are supported under D24 (real SMB testing pending); output remains local-only. Startup winget guidance/updates and safe network publication are planned, not implemented. See [current status](00-CURRENT-STATUS.md).
+Python 3.11+ and a GUI-independent core were selected in PR-01; the CustomTkinter/ttk desktop was implemented by PR-06. FFmpeg and ffprobe remain required external executables. Mapped/UNC trusted inputs are supported under D24 (real SMB testing pending); output remains local-only. Startup winget guidance/updates and safe network publication are planned, not implemented. See the [current status](status.md).
 
 ```text
 Windows Desktop UI (CustomTkinter)
@@ -92,7 +92,7 @@ asset = InspectionService(FFprobeAdapter()).inspect("example.mkv")
 
 Inspection and the PR-03 declarative planning API are implemented. Execution,
 processing cancellation, output validation and publication remain deferred.
-See [contract and safety limits](13-INSPECTION-CONTRACT.md).
+See [contract and safety limits](inspection-contract.md).
 
 ## PR-03 planning subsystem
 
@@ -116,7 +116,7 @@ StagingStore and OwnedStage. It reuses the inspection/planning services and exis
 argument generator; stored supplied arguments are never trusted. Native filesystem,
 process groups/Windows jobs, pipe draining, output validation and private staging
 remain infrastructure-owned in focused modules. No GUI or background scheduler
-is introduced. See [execution contract](15-EXECUTION-AND-VALIDATION-CONTRACT.md).
+is introduced. See [execution contract](execution-and-validation-contract.md).
 
 ## PR-05 shared backend extension
 
@@ -129,7 +129,7 @@ private staging, exclusive publication and cleanup are shared, with no second
 execution stack. Elementary validation uses independent packet completeness checks.
 ExecutionControl coordinates per-job cancellation and synchronous bounded progress;
 ProgressEvent is a domain value. Existing four layers and dependency pins remain.
-Document 16 supersedes historical deferred-import/extraction statements above.
+The [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md) supersedes historical deferred-import/extraction statements above.
 No GUI, scheduler, batch processing or public writing CLI is added.
 
 ## PR-06 desktop boundary
@@ -142,7 +142,7 @@ thread, bounded reply and latest-value progress. No widgets call media processes
 Pure presentation/backend imports require no display. Extraction extension discovery
 is application-owned, not a second GUI compatibility matrix. Existing inspection,
 planning/execution/extraction contracts and four-layer direction remain unchanged.
-See document 17 for lifecycle, source identity, acknowledgement and testing limits.
+See the [Windows desktop UI contract](windows-desktop-ui.md) for lifecycle, source identity, acknowledgement and testing limits.
 
 ## PR-08 wizard presentation refinement
 
@@ -158,7 +158,7 @@ No application/domain/infrastructure behavior or public schema changes are intro
 
 ## Codec and external SRT contract extension
 
-ADR-048 adds original-bound external SRT encoding and private UTF-8 input normalization to remux v3. The core retains original snapshots, hashes and encoding intent; UI only requests decisions/previews. Existing execution owns normalized inputs, revalidation, independent output cue checks and cleanup. See document 20 for the contract.
+ADR-048 adds original-bound external SRT encoding and private UTF-8 input normalization to remux v3. The core retains original snapshots, hashes and encoding intent; UI only requests decisions/previews. Existing execution owns normalized inputs, revalidation, independent output cue checks and cleanup. See the [codec and SRT compatibility contract](codec-and-srt-compatibility.md) for the contract.
 
 ## Desktop and distribution identity
 
@@ -167,4 +167,4 @@ build scripts share `build_identity.py`, which uses the canonical package versio
 and resolves checkout evidence or reads frozen metadata. The window retains one
 immutable snapshot for the header, technical results and explicit copy. The media
 engine, operation revisions and execution results have no dependency on this
-identity. See [ADR-054 and ADR-055](06-ARCHITECTURE-DECISIONS.md).
+identity. See [ADR-054 and ADR-055](decisions/0001-0057-architecture-decisions.md).

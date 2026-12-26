@@ -1,4 +1,4 @@
-# 00 — Current Project Status
+# Current Project Status
 
 **2026-12-20 · [v0.1.1](https://github.com/ipeidro-source/media-track-forge/releases/tag/v0.1.1) is published as a Windows x64 pre-release.**
 Tag `v0.1.1` points to [c03fe81](https://github.com/ipeidro-source/media-track-forge/commit/c03fe81a3ead4b4f4854794c75ee8586a77d29c8)
@@ -33,9 +33,9 @@ Open Issues: [#25](https://github.com/ipeidro-source/media-track-forge/issues/25
 [#37](https://github.com/ipeidro-source/media-track-forge/issues/37),
 [#39](https://github.com/ipeidro-source/media-track-forge/issues/39) and
 [#40](https://github.com/ipeidro-source/media-track-forge/issues/40).
-GitHub Issues are authoritative; the proposed order is in [document 08](08-IMPLEMENTATION-PLAN.md).
+GitHub Issues are authoritative; the proposed order is in the [implementation plan](implementation-plan.md).
 
-The merged [remux contract](14-OPERATION-PLAN-CONTRACT.md) uses v4.
+The merged [remux contract](operation-plan-contract.md) uses v4.
 Rebuild and review older plans before confirmation. Issues #18, #19, #20 and
 #23 are closed. Consumer Windows 10/11 qualification remains pending.
 
@@ -43,7 +43,7 @@ The original UNC subtitle investigation identified a source full-packet count ti
 not staged-output failure or JSON corruption. Owner read-only evidence: 30-second scan
 timeout, then 1,006 packets in 109.797 seconds at a 120-second limit. PR-08 separates
 metadata and complete-scan limits and adds bounded role-specific diagnostics. Owner
-corrected-original extraction success is recorded in document 18. This is not proof
+corrected-original extraction success is recorded in the [UX validation record](ux-validation.md). This is not proof
 of an SMB fault or comprehensive real-share fault/recovery acceptance.
 
 ## Status terminology
@@ -85,13 +85,13 @@ passed all eight jobs, including Windows distributions and the extracted ZIP.
 | [#30](https://github.com/ipeidro-source/media-track-forge/issues/30) | The desktop and both packaged executables use the approved anvil icon. |
 | [#34](https://github.com/ipeidro-source/media-track-forge/issues/34) | The header identifies the running build. Technical results and copied reports include a source fingerprint. |
 
-The [UX record](18-UX-VALIDATION.md) distinguishes three AVI cases and the
+The [UX record](ux-validation.md) distinguishes three AVI cases and the
 standalone executable checks from automated clipboard coverage. Manual failure
 report copying, broader Windows and DPI checks and real-share qualification remain
-open. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md) for
-the recovery limits and [distribution contract](19-WINDOWS-PORTABLE-DISTRIBUTION.md)
+open. See the [implementation brief](execution-recovery-and-icon.md) for
+the recovery limits and [distribution contract](windows-portable-distribution.md)
 for the separate publication gates.
 
 ## Source-of-truth map
 
-Vision: [01](01-VISION-AND-SCOPE.md); roadmap/gates: [02](02-ROADMAP.md); requirements: [03](03-MVP-REQUIREMENTS.md); architecture/model/decisions: [04](04-ARCHITECTURE.md), [05](05-DOMAIN-MODEL.md), [06](06-ARCHITECTURE-DECISIONS.md); tests: [07](07-QUALITY-AND-TESTING.md); next work: [08](08-IMPLEMENTATION-PLAN.md); risks: [10](10-RISKS-AND-OPEN-QUESTIONS.md); public contracts: [13](13-INSPECTION-CONTRACT.md)–[16](16-EXTERNAL-TRACKS-EXTRACTION-AND-CANCELLATION.md); GUI: [17](17-WINDOWS-DESKTOP-UI.md); UX evidence: [18](18-UX-VALIDATION.md). Collaboration workflow: [11](11-AI-COLLABORATION.md). Historical per-PR notes live in merged PRs and Git history.
+Vision: [vision and scope](vision-and-scope.md); roadmap/gates: [roadmap](roadmap.md); requirements: [product requirements](product-requirements.md); architecture/model/decisions: [architecture](architecture.md), [domain model](domain-model.md), [architecture decisions](decisions/0001-0057-architecture-decisions.md); tests: [quality and testing](quality-and-testing.md); next work: [implementation plan](implementation-plan.md); risks: [risks and open questions](risks-and-open-questions.md); public contracts: [inspection contract](inspection-contract.md)–[external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md); GUI: [Windows desktop UI contract](windows-desktop-ui.md); UX evidence: [UX validation record](ux-validation.md). Collaboration workflow: [AI collaboration](ai-collaboration.md). Historical per-PR notes live in merged PRs and Git history.

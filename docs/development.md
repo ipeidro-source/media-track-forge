@@ -1,8 +1,8 @@
 # Development and delivery foundation
 
-**December 13, 2026 update:** [Document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md) owns the new isolated Windows build recipe, tested artifact contract, conservative CI policy and owner-controlled protection migration. Earlier delivery checkpoints below are historical.
+**December 13, 2026 update:** The [Windows portable distribution contract](windows-portable-distribution.md) owns the new isolated Windows build recipe, tested artifact contract, conservative CI policy and owner-controlled protection migration. Earlier delivery checkpoints below are historical.
 
-**Historical delivery context (November 15, 2026):** PR-01–PR-06 merged. Detailed PR-01–PR-06 notes below are historical evidence, not current status; see [document 00](00-CURRENT-STATUS.md). MIT for application code is approved. External FFmpeg/ffprobe remain mandatory; future startup compatibility checks/winget guidance and optional updates are planned. The portable PyInstaller `onedir` ZIP (without installer) awaits UX maturity, third-party notices, and consumer Windows 10/11 testing. No Release is authorized.
+**Historical delivery context (November 15, 2026):** PR-01–PR-06 merged. Detailed PR-01–PR-06 notes below are historical evidence, not current status; see the [current status](status.md). MIT for application code is approved. External FFmpeg/ffprobe remain mandatory; future startup compatibility checks/winget guidance and optional updates are planned. The portable PyInstaller `onedir` ZIP (without installer) awaits UX maturity, third-party notices, and consumer Windows 10/11 testing. No Release is authorized.
 
 ## Implemented in PR-01
 
@@ -82,7 +82,7 @@ and prints their versions. These package names/sources were verified, but binary
 versions are not pinned; observed hosted versions belong in each PR's evidence.
 The local PR-02 baseline used FFmpeg/ffprobe N-127043-g5a54fcf75e-20260930.
 Unit tests never need these binaries. Product inspection never invokes FFmpeg;
-it is only a test fixture generator. See [schema v1](13-INSPECTION-CONTRACT.md)
+it is only a test fixture generator. See [schema v1](inspection-contract.md)
 for command options, fields, errors and limitations.
 
 ## Architecture and versioning
@@ -167,7 +167,7 @@ At the foundation checkpoint, `python scripts/check_release.py v0.1.0` verifies 
 with the canonical application version and rejects mismatches with nonzero status.
 It neither checks Git ancestry nor authorizes a release. No release workflow was enabled at that checkpoint. The current owner-controlled
 pre-release workflow, recovery dispatch and authorization requirements are specified in
-[document 19](19-WINDOWS-PORTABLE-DISTRIBUTION.md). Source/wheel builds in CI are installation checks, not published assets.
+the [Windows portable distribution contract](windows-portable-distribution.md). Source/wheel builds in CI are installation checks, not published assets.
 
 Future owner-authorized release implementation must satisfy these gates in order:
 
@@ -205,7 +205,7 @@ required CI builds. Missing capabilities fail instead of hiding unsupported entr
 Exact tested builds and observed results belong in the PR evidence. No workflow,
 Action version, runner, dependency or release changes are required by PR-03.
 Product media execution and portable packaging remain deferred. See the
-[plan contract](14-OPERATION-PLAN-CONTRACT.md) before consuming proposed arguments.
+[plan contract](operation-plan-contract.md) before consuming proposed arguments.
 
 ## PR-04 local and hosted validation
 
@@ -227,7 +227,7 @@ matrix. Integration requires all existing encoders plus the enabled extraction t
 filters; missing capabilities fail. Run the entire tests/integration directory on
 Windows and Ubuntu Python 3.12. Source/wheel builds, pip check, YAML and actionlint
 remain required. No Action, runner, dependency or release workflow changes are made.
-Document 16 describes the new backend APIs and limitations. Final counts/platform
+The [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md) describes the new backend APIs and limitations. Final counts/platform
 versions, actual CI run and complete log review are recorded in PR-05.
 
 ## PR-06 desktop development
@@ -237,7 +237,7 @@ launch `python -m mediatrack_forge.ui.desktop` or `mediatrack-forge-desktop`.
 CustomTkinter 6.0.0 is the sole direct runtime dependency; darkdetect 0.8.0 and the
 existing packaging pin complete the development GUI resolution. Tk comes from the
 native Python installation. Backend imports/CLI require no display initialization.
-The inspection entry point and contracts 13-16 are unchanged. Document 17 provides
+The inspection entry point and the inspection, plan, execution and extraction contracts are unchanged. The [Windows desktop UI contract](windows-desktop-ui.md) provides
 full setup, keyboard/metadata/review semantics and the manual Windows checklist.
 
 Default `python -m pytest` runs headless unit plus real integration tests. Run native

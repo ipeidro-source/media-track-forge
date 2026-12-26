@@ -12,10 +12,10 @@ from typing import Any
 # security, licensing, shipped usage, tests, manifests and workflows require full CI.
 DOCS_ONLY = frozenset(
     {
-        "docs/00-CURRENT-STATUS.md",
-        "docs/01-VISION-AND-SCOPE.md",
-        "docs/02-ROADMAP.md",
-        "docs/18-UX-VALIDATION.md",
+        "docs/status.md",
+        "docs/vision-and-scope.md",
+        "docs/roadmap.md",
+        "docs/ux-validation.md",
     }
 )
 

@@ -36,7 +36,7 @@ class PolicyTests(unittest.TestCase):
                 return b"false"
             if args[0] == "diff":
                 self.assertIn("--no-renames", args)
-                return b"src/old.py\0docs/18-UX-VALIDATION.md\0"
+                return b"src/old.py\0docs/ux-validation.md\0"
             return b""
 
         with patch("scripts.ci_policy.git", side_effect=fake):

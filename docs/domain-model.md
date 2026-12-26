@@ -1,6 +1,6 @@
-# 05 — Domain Model
+# Domain Model
 
-**Local Blocks A and B.** Execution failures can carry immutable technical details. Remux v4 carries one immutable TimestampPolicy per primary input. See the [implementation brief](21-EXECUTION-RECOVERY-AND-ICON.md).
+**Local Blocks A and B.** Execution failures can carry immutable technical details. Remux v4 carries one immutable TimestampPolicy per primary input. See the [implementation brief](execution-recovery-and-icon.md).
 
 ## Implemented PR-02 inspection entities
 
@@ -16,7 +16,7 @@ tags and dispositions are tuples; no mutable raw ffprobe dictionaries are expose
 | StreamProperties | width/height, channels, sample_rate_hz, channel_layout, pixel_format, bit_rate_bps, codec_long_name, profile, time_base, average_frame_rate |
 | Chapter | original id, start_seconds, end_seconds, title, tags |
 
-The [public contract](13-INSPECTION-CONTRACT.md) defines types and units.
+The [public contract](inspection-contract.md) defines types and units.
 Indices are unique, source-local and unmodified; order is preserved independently
 of index order. Attachment/data/unknown streams survive normalization. Zero audio,
 zero subtitles and multiple video streams are valid inspection snapshots. Missing
@@ -26,7 +26,7 @@ to planning, not probing. Source size/mtime is rechecked after successful probin
 
 ## Original operation model proposal (historical)
 
-The following original proposal is retained for traceability, **not** as the current domain API. PR-03–PR-05 implemented planning/execution/validation domain and application values documented below and in contracts 14–16.
+The following original proposal is retained for traceability, **not** as the current domain API. PR-03–PR-05 implemented planning/execution/validation domain and application values documented below and in the plan, execution and extraction contracts.
 
 | Entity / value object | Responsibility | Representative fields |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ Phase 1 adds `TranscodePlan` and codec/quality settings. Phase 2 adds `BatchJob`
 
 PR-08 proposes plan version 2 with immutable `output_format_tags`, included in the
 revision and serialized explicitly. MetadataIntent keep/change/clear semantics and
-source snapshots are unchanged; contract 14 defines the migration from version 1.
+source snapshots are unchanged; the [operation plan contract](operation-plan-contract.md) defines the migration from version 1.
 
 | Entity | Actual responsibility |
 | --- | --- |
@@ -89,7 +89,7 @@ source snapshots are unchanged; contract 14 defines the migration from version 1
 PlannedStream carries the expected-output responsibilities; a second duplicate
 ExpectedOutputStream model is unnecessary. Frozen tuples/frozensets keep snapshots
 immutable. The original mutable ExecutionJob proposal was not adopted; the implemented execution/validation equivalents are explained below. Complete
-fields, semantics and versioning are defined in [plan contract v1](14-OPERATION-PLAN-CONTRACT.md).
+fields, semantics and versioning are defined in [plan contract v1](operation-plan-contract.md).
 
 ## Implemented PR-04 execution values
 
@@ -126,7 +126,7 @@ CancellationToken/ExecutionControl are per-job application coordination objects,
 not mutable media intent or global scheduler state. The exclusive publication link
 is the commitment boundary; cancellation never removes a published result.
 Audio-only/subtitle-only extraction is valid within its matrix, while main remux
-still requires selected primary video. See document 16 for fields and API semantics.
+still requires selected primary video. See the [external tracks, extraction and cancellation contract](external-tracks-extraction-and-cancellation.md) for fields and API semantics.
 
 ## PR-06 presentation state
 
@@ -136,7 +136,7 @@ intent and one extraction reference. DesktopController tracks request generation
 reviewed/confirmed revision, current plan, progress/result and safe-close state.
 StreamReference retains its full backend identity through table sorting/navigation.
 No domain/media snapshot or public schema changes. Presentation lifecycle values do
-not replace backend execution states or publication authority. Document 17 defines
+not replace backend execution states or publication authority. The [Windows desktop UI contract](windows-desktop-ui.md) defines
 the GUI behavior and bounded worker ownership.
 
 ## Codec and external SRT contract extension
@@ -147,7 +147,7 @@ declared video slots and canonical evidence digest. VideoClock stores a rational
 rate and source tick. A slot can elapse without a picture only when independent
 AVI evidence accounts for it. Private timing evidence leaves inspection v1 intact.
 A late selection is an immutable StreamReference in editing intent. Only the matching
-session failure and renewed source evidence can activate it. The [v4 contract](14-OPERATION-PLAN-CONTRACT.md)
+session failure and renewed source evidence can activate it. The [v4 contract](operation-plan-contract.md)
 defines the serialized fields. Extraction has no policy and retains its prior fingerprint.
 
-Remux plan v3 adds ExternalTrack encoding, original SHA-256 and normalized SHA-256. Original MediaSource and genuine stream index remain authoritative. Inspection and extraction schemas are unchanged. ADR-048 and document 20 define canonical revision and normalization semantics.
+Remux plan v3 adds ExternalTrack encoding, original SHA-256 and normalized SHA-256. Original MediaSource and genuine stream index remain authoritative. Inspection and extraction schemas are unchanged. ADR-048 and the [codec and SRT compatibility contract](codec-and-srt-compatibility.md) define canonical revision and normalization semantics.

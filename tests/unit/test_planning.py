@@ -527,7 +527,7 @@ def test_public_contract_deterministic_and_command_policy(tmp_path: Path) -> Non
 
 
 def test_complete_documented_example_is_stable_contract(tmp_path: Path) -> None:
-    text = (Path(__file__).resolve().parents[2] / "docs/14-OPERATION-PLAN-CONTRACT.md").read_text(
+    text = (Path(__file__).resolve().parents[2] / "docs/operation-plan-contract.md").read_text(
         encoding="utf-8"
     )
     expected = json.loads(text.split("```json\n", 1)[1].split("```", 1)[0])
