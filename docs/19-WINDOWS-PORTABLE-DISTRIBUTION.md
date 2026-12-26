@@ -223,6 +223,12 @@ stop and establish separately authorized exact-commit build evidence.
   New releases remain draft until all remote asset sizes and SHA-256 digests match.
   Existing published pre-releases can be temporarily partial during attachment;
   retries add only verified missing assets. Preserve nonempty release notes.
+- A release is created once and identified by the creation response. GitHub can list a
+  new release or asset late, so the job waits up to 30 seconds for each before failing.
+  A failed creation is never retried automatically. If the wait ends, run only the failed
+  job again: it continues with the same draft.
+- New releases add the notes that GitHub generates from the merged Pull Requests to the
+  standard text.
 - Existing owner-approved pre-release publication explicitly discloses unsigned
   binaries, pending manual consumer Windows acceptance and known limitations.
   Stable promotion requires a separate owner decision and acceptance.
