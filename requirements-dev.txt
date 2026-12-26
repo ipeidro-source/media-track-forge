@@ -20,6 +20,6 @@ pytest-cov==7.1.0
 PyYAML==6.0.4
 ruff==0.17.6
 setuptools==84.2.1
-types-PyYAML==6.0.12.20261206
+types-PyYAML==6.0.12.20261223
 typing_extensions==4.16.0
 wheel==0.48.0
