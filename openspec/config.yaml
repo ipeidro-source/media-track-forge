@@ -1,0 +1,12 @@
+schema: platform-minimal
+context: |
+  OpenSpec is a documentary SDD tool. Git owns Specifications, Changes and deltas.
+  ExecutionPlan and Jobs own execution planning; design.md and tasks.md are optional.
+  Validation and archive do not grant approval, imply DONE or authorize merge.
+  Consolidation requires platform gates and happens on a PR branch for human review.
+rules:
+  proposal:
+    - State scope, exclusions, constraints, acceptance criteria, tests and Definition of Done.
+  specs:
+    - Use ADDED, MODIFIED, REMOVED or RENAMED deltas with requirements and scenarios.
+    - MODIFIED must include the complete replacement requirement; preserve unaffected requirements.

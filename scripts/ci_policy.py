@@ -77,13 +77,13 @@ def plan(event: dict[str, Any], event_name: str, reusable: bool = False) -> dict
 def evaluate(needs: dict[str, Any]) -> list[str]:
     """Return the problems in the ``needs`` context; an empty list means success."""
     errors = []
-    if set(needs) != {"changes", "test", "workflows", "windows"}:
+    if set(needs) != {"changes", "test", "workflows", "openspec", "windows"}:
         errors.append("The aggregate dependency graph does not match the validation policy.")
     changes = needs.get("changes", {})
     full = changes.get("outputs", {}).get("full")
     if changes.get("result") != "success" or full not in ("true", "false"):
         errors.append("A successful explicit validation plan is required.")
-    for job in ("test", "workflows", "windows"):
+    for job in ("test", "workflows", "openspec", "windows"):
         allowed = (
             {"success", "skipped"}
             if job == "windows" and full == "false" and changes.get("result") == "success"
