@@ -51,7 +51,7 @@ Extraction has its own narrower matrix: selected H.264/HEVC, AAC, MP3 and SRT wo
 
 ## Development
 
-Python 3.11+; Windows is the target desktop platform. The core is also tested on Ubuntu. Start with [CLAUDE.md](CLAUDE.md), the [architecture](docs/04-ARCHITECTURE.md) and the [development guide](docs/12-DEVELOPMENT-AND-DELIVERY.md).
+Python 3.11+; Windows is the target desktop platform. The core is also tested on Ubuntu. Start with [AGENTS.md](AGENTS.md), the [architecture](docs/04-ARCHITECTURE.md) and the [development guide](docs/12-DEVELOPMENT-AND-DELIVERY.md).
 
 ```powershell
 git clone https://github.com/ipeidro-source/media-track-forge.git
@@ -103,7 +103,7 @@ Open or search [GitHub Issues](https://github.com/ipeidro-source/media-track-for
 | Engineering | [Architecture](docs/04-ARCHITECTURE.md) · [Domain model](docs/05-DOMAIN-MODEL.md) · [Decisions](docs/06-ARCHITECTURE-DECISIONS.md) |
 | Contracts | [Inspection](docs/13-INSPECTION-CONTRACT.md) · [Planning](docs/14-OPERATION-PLAN-CONTRACT.md) · [Execution](docs/15-EXECUTION-AND-VALIDATION-CONTRACT.md) |
 | Desktop and distribution | [Wizard](docs/17-WINDOWS-DESKTOP-UI.md) · [Portable usage](docs/PORTABLE-USAGE.md) · [Packaging](docs/19-WINDOWS-PORTABLE-DISTRIBUTION.md) |
-| Project maintenance | [Current status](docs/00-CURRENT-STATUS.md) · [Risks](docs/10-RISKS-AND-OPEN-QUESTIONS.md) · [Agent instructions](CLAUDE.md) · [AI collaboration](docs/11-AI-COLLABORATION.md) |
+| Project maintenance | [Current status](docs/00-CURRENT-STATUS.md) · [Risks](docs/10-RISKS-AND-OPEN-QUESTIONS.md) · [Agent instructions](AGENTS.md) · [AI collaboration](docs/11-AI-COLLABORATION.md) |
 
 ## License
 
