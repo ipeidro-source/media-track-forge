@@ -7,6 +7,8 @@ from mediatrack_forge.domain.planning import OperationPlan
 
 @dataclass(frozen=True)
 class ExtractionPlan(OperationPlan):
+    """Operation plan that copies one stream to its own file."""
+
     plan_version: int = 2
     extraction_version: int = 1
     bitstream_filters: tuple[str, ...] = ()

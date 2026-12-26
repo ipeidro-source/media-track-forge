@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 
 def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, object]:
+    """Run a relocated executable and return evidence of its startup and real operations."""
     from mediatrack_forge.application.inspection import InspectionService
     from mediatrack_forge.build_identity import checkout_identity
     from mediatrack_forge.infrastructure.ffmpeg_process import FFmpegProcessRunner
@@ -208,6 +209,7 @@ def smoke(executable: Path, mode: str, *, operation: bool = True) -> dict[str, o
 
 
 def main() -> None:
+    """Test one executable and report failures without private details."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--mode", choices=("onedir", "onefile"), required=True)

@@ -17,6 +17,7 @@ class CancellationToken:
         self._committed = False
 
     def cancel(self) -> bool:
+        """Request cancellation. Return ``False`` if publication is already committed."""
         with self._lock:
             if self._committed:
                 return False
@@ -25,13 +26,16 @@ class CancellationToken:
 
     @property
     def requested(self) -> bool:
+        """Return whether cancellation was requested."""
         return self._requested.is_set()
 
     def check(self) -> None:
+        """Raise ``PROCESS_CANCELLED`` if cancellation was requested."""
         if self.requested:
             raise ExecutionFailure("PROCESS_CANCELLED")
 
     def publish(self, action: Callable[[], None]) -> None:
+        """Run the publication as one step that cancellation cannot interrupt."""
         with self._lock:
             self.check()
             action()
@@ -56,6 +60,7 @@ class ExecutionControl:
         self._percent = 0.0
 
     def emit(self, phase: ExecutionState, seconds: float | None = None) -> None:
+        """Report a phase and, when the expected duration is known, a growing percentage."""
         if seconds is not None and (not math.isfinite(seconds) or seconds < 0):
             seconds = None
         duration = self.expected_seconds

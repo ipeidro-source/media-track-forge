@@ -8,6 +8,7 @@ from mediatrack_forge.ui.operation_plan_json import plan_document
 
 
 def extraction_document(plan: ExtractionPlan) -> dict[str, object]:
+    """Return an extraction plan as JSON-compatible values."""
     shared = plan_document(plan)
     return {
         "extraction_version": plan.extraction_version,
@@ -29,4 +30,5 @@ def extraction_document(plan: ExtractionPlan) -> dict[str, object]:
 
 
 def serialize_extraction(plan: ExtractionPlan) -> str:
+    """Return an extraction plan as deterministic JSON."""
     return json.dumps(extraction_document(plan), ensure_ascii=True, sort_keys=True, allow_nan=False)

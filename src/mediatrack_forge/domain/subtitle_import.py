@@ -35,6 +35,8 @@ SRT_MESSAGES = {
 
 
 class SubtitleImportError(ExecutionFailure):
+    """Controlled failure of an SRT import, with the affected cue if it is known."""
+
     def __init__(self, code: str, *, cue: int | None = None) -> None:
         super().__init__(code)
         self.message = SRT_MESSAGES[code] + (f" Check cue {cue}." if cue is not None else "")

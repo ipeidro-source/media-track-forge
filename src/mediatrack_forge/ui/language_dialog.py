@@ -8,6 +8,8 @@ from mediatrack_forge.ui.languages import language_choices
 
 
 class LanguageDialog:
+    """Dialog to search and choose the language of a track."""
+
     def __init__(
         self, parent: tk.Tk, original: str, selected: str, choose: Callable[[str], None]
     ) -> None:
@@ -48,6 +50,7 @@ class LanguageDialog:
         self.search.focus_set()
 
     def refresh(self) -> None:
+        """Show the languages that match the search text."""
         self.choices = language_choices(self.search.get(), self.original)
         self.list.delete(0, "end")
         for _, label in self.choices:
@@ -56,10 +59,12 @@ class LanguageDialog:
             self.list.selection_set(0)
 
     def focus_list(self, event: object = None) -> str:
+        """Move the focus to the list and stop the key event."""
         self.list.focus_set()
         return "break"
 
     def accept(self) -> None:
+        """Apply the selected language and close the dialog."""
         selected = self.window.tk.splitlist(self.list.tk.call(str(self.list), "curselection"))
         if selected:
             self.choose(self.choices[int(selected[0])][0])

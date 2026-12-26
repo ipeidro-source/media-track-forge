@@ -17,22 +17,32 @@ class InspectionError(Exception):
 
 
 class InvalidInputError(InspectionError):
+    """The source or an option is not valid."""
+
     exit_code = 2
 
 
 class ExecutableError(InspectionError):
+    """The ffprobe executable is missing or cannot start."""
+
     exit_code = 3
 
 
 class ProbeFailedError(InspectionError):
+    """The probe failed or the source changed during it."""
+
     exit_code = 4
 
 
 class ProbeTimeoutError(InspectionError):
+    """The probe exceeded its time limit."""
+
     exit_code = 5
 
 
 class ProbeResponseError(InspectionError):
+    """The probe returned an invalid response."""
+
     exit_code = 6
 
 
@@ -45,6 +55,8 @@ class ProbeOutputLimitError(ProbeResponseError):
 
 
 class MediaProbe(Protocol):
+    """Reads the media information of a validated source."""
+
     def inspect(self, source: MediaSource, *, timeout_seconds: float) -> MediaAsset:
         """Return an immutable snapshot or raise a controlled inspection error."""
         ...
@@ -91,10 +103,13 @@ def snapshot_source(path: str | Path) -> MediaSource:
 
 
 class InspectionService:
+    """Inspect a file and check that it does not change meanwhile."""
+
     def __init__(self, probe: MediaProbe) -> None:
         self._probe = probe
 
     def inspect(self, path: str | Path, *, timeout_seconds: float = 30.0) -> MediaAsset:
+        """Return an immutable snapshot of a file or raise an ``InspectionError``."""
         if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
             raise InvalidInputError("Timeout must be a finite positive number of seconds.")
         source = snapshot_source(path)

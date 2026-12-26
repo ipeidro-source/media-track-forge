@@ -141,10 +141,13 @@ def run_bounded(
 
 
 class FFprobeAdapter:
+    """Inspect media with the ffprobe executable."""
+
     def __init__(self, executable: str | None = None) -> None:
         self._executable = executable
 
     def inspect(self, source: MediaSource, *, timeout_seconds: float = 30.0) -> MediaAsset:
+        """Run ffprobe on a source and return its immutable snapshot."""
         if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
             raise InvalidInputError("Timeout must be a finite positive number of seconds.")
         try:

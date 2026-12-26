@@ -23,6 +23,7 @@ CAPTURE_LIMIT = 64 * 1024
 
 
 def discover_ffmpeg(override: str | None) -> str:
+    """Return the FFmpeg executable. On Windows it must be an ``.exe``."""
     try:
         executable = shutil.which(override if override is not None else "ffmpeg")
     except (ValueError, OSError) as exc:
@@ -72,16 +73,20 @@ def _stop_group(process: subprocess.Popen[bytes], job: WindowsJob | None) -> boo
 
 
 class FFmpegProcessRunner:
+    """Run FFmpeg inside a process container with bounded output."""
+
     def __init__(self, *, version: str | None = None) -> None:
         """Reuse the operation preflight version when the caller verified the binary."""
         self._version = version
 
     def run(self, arguments: tuple[str, ...], timeout_seconds: float) -> ProcessOutcome:
+        """Run FFmpeg without progress or cancellation."""
         return self.run_controlled(arguments, timeout_seconds, None)
 
     def run_controlled(
         self, arguments: tuple[str, ...], timeout_seconds: float, control: ExecutionControl | None
     ) -> ProcessOutcome:
+        """Run FFmpeg, report progress and stop its process tree on cancellation or timeout."""
         if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
             return ProcessOutcome(None, "INVALID_TIMEOUT")
         if control is not None and control.cancellation.requested:

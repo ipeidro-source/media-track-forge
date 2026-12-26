@@ -12,6 +12,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 
 def main() -> None:
+    """Build the requested distribution and place the license notices next to it."""
     from mediatrack_forge.build_identity import RESOURCE, checkout_identity
     from mediatrack_forge.distribution_metadata import version_resource
     from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags

@@ -11,6 +11,8 @@ from mediatrack_forge.domain.media import MediaAsset, MediaSource, Stream, Strea
 
 @dataclass(frozen=True)
 class StreamReference:
+    """Stream identified by its source and original index."""
+
     source: MediaSource
     index: int
 
@@ -27,6 +29,8 @@ class MetadataIntent:
 
 @dataclass(frozen=True)
 class TrackSelection:
+    """User decision about one stream: inclusion and metadata."""
+
     reference: StreamReference
     include: bool = True
     metadata: MetadataIntent = MetadataIntent()
@@ -50,12 +54,16 @@ class ExternalTrack:
 
 @dataclass(frozen=True)
 class OutputProfile:
+    """Requested container and destination path."""
+
     container: str
     path: str
 
 
 @dataclass(frozen=True)
 class CompatibilityIssue:
+    """Finding of the compatibility policy, with a suggestion if there is one."""
+
     code: str
     severity: Literal["info", "warning", "error"]
     message: str
@@ -65,6 +73,8 @@ class CompatibilityIssue:
 
 @dataclass(frozen=True)
 class PreservationDecision:
+    """What happens to a category of source information in the output."""
+
     category: str
     status: Literal["preserve", "modify", "exclude", "unsupported", "uncertain"]
     detail: str
@@ -73,6 +83,8 @@ class PreservationDecision:
 
 @dataclass(frozen=True)
 class PlannedStream:
+    """Included stream with its mapping, action and output metadata."""
+
     reference: StreamReference
     source_stream: Stream
     input_index: int
@@ -85,6 +97,8 @@ class PlannedStream:
 
 @dataclass(frozen=True)
 class ExcludedStream:
+    """Stream left out, and whether the user decided it."""
+
     reference: StreamReference
     source_stream: Stream
     explicit: bool
@@ -109,6 +123,8 @@ class TimestampPolicy:
 
 @dataclass(frozen=True)
 class OperationPlan:
+    """Complete, immutable description of an operation, identified by its revision."""
+
     sources: tuple[MediaAsset, ...]
     output: OutputProfile
     destination_path: Path | None
@@ -166,10 +182,12 @@ class OperationPlan:
 
     @property
     def intrinsically_valid(self) -> bool:
+        """Return whether the plan has no errors."""
         return not any(issue.severity == "error" for issue in self.issues)
 
     @property
     def pending_warnings(self) -> tuple[str, ...]:
+        """Return the warning codes that the user has not acknowledged for this revision."""
         acknowledged = self.effective_acknowledged_warnings
         return tuple(
             sorted(

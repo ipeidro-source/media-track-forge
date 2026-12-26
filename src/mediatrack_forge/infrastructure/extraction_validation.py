@@ -31,6 +31,11 @@ def packet_count(
     *,
     cancellation: CancellationToken | None = None,
 ) -> int:
+    """Count every packet of a stream with ffprobe.
+
+    Raises:
+        PacketScanError: If the scan is invalid, fails or exceeds its limits.
+    """
     if not math.isfinite(timeout) or timeout <= 0:
         raise PacketScanError("INVALID_TIMEOUT", "Packet scan requires a finite positive timeout.")
     if isinstance(index, bool) or index < 0:
@@ -117,6 +122,8 @@ def packet_count(
 
 
 class ExtractionValidator:
+    """Validate an extracted file against its source stream."""
+
     def __init__(
         self,
         ffprobe: str | None = None,
@@ -131,6 +138,7 @@ class ExtractionValidator:
     def validate(
         self, plan: OperationPlan, path: Path, inspector: Inspector, timeout_seconds: float
     ) -> ValidationReport:
+        """Check the stream, packets and timing of an extracted file."""
         checks: list[ValidationCheck] = []
         expected = tuple((s.source_stream.kind, s.target_codec) for s in plan.included)
         observed = None

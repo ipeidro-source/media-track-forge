@@ -28,6 +28,8 @@ def _identity(path: Path) -> tuple[int, int]:
 
 
 class PrivateStage:
+    """Private directory with the output and subtitle inputs of one operation."""
+
     def __init__(self, directory: Path, path: Path, descriptor: int) -> None:
         self.directory = directory
         self.path = path
@@ -37,6 +39,7 @@ class PrivateStage:
         self._inputs: dict[Path, tuple[tuple[int, int], str]] = {}
 
     def add_input(self, content: bytes) -> Path:
+        """Store validated UTF-8 subtitles in the stage and return their path."""
         from mediatrack_forge.infrastructure.srt import MAX_SRT_BYTES, validate_srt
 
         self.verify()
@@ -54,6 +57,7 @@ class PrivateStage:
         return path
 
     def verify(self) -> None:
+        """Raise ``STAGING_OWNERSHIP_LOST`` if a staged file was replaced or changed."""
         from mediatrack_forge.infrastructure.srt import MAX_SRT_BYTES
 
         for path, (identity, digest) in self._inputs.items():
@@ -75,6 +79,7 @@ class PrivateStage:
                 raise ExecutionFailure("STAGING_OWNERSHIP_LOST")
 
     def flush(self) -> None:
+        """Write the staged output to disk."""
         self.verify()
         if self._descriptor is None:
             raise ExecutionFailure("STAGING_OWNERSHIP_LOST")
@@ -90,6 +95,7 @@ class PrivateStage:
         self._close()
 
     def publish(self, destination: Path) -> None:
+        """Link the output to its destination, which must not exist."""
         _local_destination(destination)
         self.verify()
         if destination.parent != self.directory.parent:
@@ -109,6 +115,7 @@ class PrivateStage:
             raise ExecutionFailure("PUBLICATION_FAILED")
 
     def cleanup(self) -> None:
+        """Remove the staged files after checking that they are still the owned ones."""
         # Verify against the still-open identity before Windows requires closing it.
         try:
             if _identity(self.directory) != self._directory_identity:
@@ -128,7 +135,10 @@ class PrivateStage:
 
 
 class PrivateStagingStore:
+    """Create private stages in the destination folder."""
+
     def allocate(self, destination: Path) -> PrivateStage:
+        """Create a stage that only the current user can access."""
         _local_destination(destination)
         parent = destination.parent
         if not parent.is_dir():

@@ -24,6 +24,8 @@ ExecutionState = Literal[
 
 @dataclass(frozen=True)
 class ProcessConfiguration:
+    """External tools and time limits, in seconds."""
+
     ffmpeg: str | None = None
     ffprobe: str | None = None
     timeout_seconds: float = 300.0
@@ -33,6 +35,8 @@ class ProcessConfiguration:
 
 @dataclass(frozen=True)
 class ExecutionRequest:
+    """Plan with the revisions that the user reviewed and confirmed."""
+
     plan: OperationPlan
     reviewed_revision: str
     confirmed_revision: str | None = None
@@ -41,12 +45,16 @@ class ExecutionRequest:
 
 @dataclass(frozen=True)
 class ExecutionDiagnostic:
+    """Stable code and safe message about an execution."""
+
     code: str
     message: str
 
 
 @dataclass(frozen=True)
 class ProgressEvent:
+    """Progress of an execution; without a known duration it has no percentage."""
+
     phase: ExecutionState
     determinate: bool
     percent: float | None = None
@@ -85,6 +93,8 @@ class FFmpegDiagnostic:
 
 @dataclass(frozen=True)
 class ProcessOutcome:
+    """Result of a managed process and whether its files can be removed."""
+
     return_code: int | None
     error_code: str | None = None
     safe_to_cleanup: bool = True
@@ -95,6 +105,8 @@ class ProcessOutcome:
 
 @dataclass(frozen=True)
 class ValidationCheck:
+    """One comparison between the plan and the output, with its timing evidence."""
+
     code: str
     status: Literal["passed", "warning", "error"]
     detail: str
@@ -106,17 +118,22 @@ class ValidationCheck:
 
 @dataclass(frozen=True)
 class ValidationReport:
+    """Expected and observed streams, and every check of the output."""
+
     expected_streams: tuple[tuple[str, str | None], ...]
     observed: MediaAsset | None
     checks: tuple[ValidationCheck, ...]
 
     @property
     def passed(self) -> bool:
+        """Return whether no check found an error."""
         return not any(check.status == "error" for check in self.checks)
 
 
 @dataclass(frozen=True)
 class ExecutionResult:
+    """Final state of an execution, its publication and its cleanup."""
+
     state: ExecutionState
     history: tuple[ExecutionState, ...]
     diagnostics: tuple[ExecutionDiagnostic, ...]

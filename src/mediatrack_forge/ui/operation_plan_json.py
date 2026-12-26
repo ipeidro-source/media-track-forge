@@ -24,6 +24,7 @@ def _reference(reference: StreamReference) -> dict[str, object]:
 
 
 def plan_document(plan: OperationPlan) -> dict[str, object]:
+    """Return a plan as JSON-compatible values."""
     return {
         "plan_version": plan.plan_version,
         "timestamp_policies": [
@@ -114,4 +115,5 @@ def plan_document(plan: OperationPlan) -> dict[str, object]:
 
 
 def serialize_plan(plan: OperationPlan) -> str:
+    """Return a plan as deterministic JSON."""
     return json.dumps(plan_document(plan), ensure_ascii=True, allow_nan=False, sort_keys=True)

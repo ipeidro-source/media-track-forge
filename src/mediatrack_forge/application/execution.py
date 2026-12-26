@@ -72,6 +72,8 @@ MESSAGES = {
 
 
 class RemuxExecutionService:
+    """Run a confirmed plan: stage, process, validate, publish and clean up."""
+
     def __init__(
         self,
         *,
@@ -199,6 +201,10 @@ class RemuxExecutionService:
     def execute(
         self, request: ExecutionRequest, *, control: ExecutionControl | None = None
     ) -> ExecutionResult:
+        """Execute the exact reviewed revision and return its final state.
+
+        Controlled failures are part of the result, including the state of the cleanup.
+        """
         control = control if control is not None else ExecutionControl()
         history: list[ExecutionState] = ["planned"]
         diagnostics: list[ExecutionDiagnostic] = []

@@ -4,6 +4,7 @@ import sys
 
 
 def main() -> int:
+    """Start the desktop application, or the internal check of a packaged build."""
     if len(sys.argv) > 1:
         from mediatrack_forge.ui.packaged_smoke import internal_main
 

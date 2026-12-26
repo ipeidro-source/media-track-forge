@@ -15,6 +15,8 @@ from mediatrack_forge.infrastructure.srt import read_srt
 
 
 class ExternalSubtitleService:
+    """Import external SRT files as sources of an operation."""
+
     def __init__(self, inspector: Inspector) -> None:
         self._inspector = inspector
 
@@ -26,6 +28,7 @@ class ExternalSubtitleService:
         timeout_seconds: float = 30.0,
         encoding: str | None = None,
     ) -> tuple[MediaAsset, ExternalTrack]:
+        """Validate an SRT file and return its media snapshot and external track."""
         path = Path(path)
         metadata = metadata if metadata is not None else MetadataIntent()
         document = read_srt(path, encoding)

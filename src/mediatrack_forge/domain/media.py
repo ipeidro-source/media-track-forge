@@ -19,6 +19,8 @@ class MediaSource:
 
 @dataclass(frozen=True)
 class MediaFormat:
+    """Container properties reported by ffprobe."""
+
     name: str | None
     long_name: str | None
     duration_seconds: float | None
@@ -45,6 +47,8 @@ class StreamProperties:
 
 @dataclass(frozen=True)
 class Stream:
+    """One stream with its original index in the source."""
+
     index: int
     kind: StreamKind
     codec: str | None
@@ -58,6 +62,8 @@ class Stream:
 
 @dataclass(frozen=True)
 class Chapter:
+    """One chapter and its limits, in seconds."""
+
     id: int
     start_seconds: float | None
     end_seconds: float | None
@@ -67,6 +73,8 @@ class Chapter:
 
 @dataclass(frozen=True)
 class MediaAsset:
+    """Immutable snapshot of an inspected source."""
+
     source: MediaSource
     format: MediaFormat
     streams: tuple[Stream, ...]
