@@ -1,0 +1,34 @@
+# Project settings for scripts/ci_policy.py.
+
+# Exact paths that never need the heavy jobs. LICENSE and docs/PORTABLE-USAGE.md ship with
+# the executable, and a test reads docs/operation-plan-contract.md, so they are not listed.
+# Any other path requires full validation.
+documentation = [
+  "README.md",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "SECURITY.md",
+  "docs/architecture.md",
+  "docs/avi-timestamp-recovery.md",
+  "docs/codec-and-srt-compatibility.md",
+  "docs/development.md",
+  "docs/execution-and-validation-contract.md",
+  "docs/external-tracks-extraction-and-cancellation.md",
+  "docs/inspection-contract.md",
+  "docs/product-requirements.md",
+  "docs/status.md",
+  "docs/ux-validation.md",
+  "docs/windows-desktop-ui.md",
+  "docs/windows-portable-distribution.md",
+]
+
+# Every job that "CI result" needs, except "changes", and when it is required:
+#   always    on every run
+#   openspec  when openspec/ changes, and on full validation
+#   full      on full validation only
+[jobs]
+workflows = "always"
+openspec = "openspec"
+test = "full"
+coverage = "full"
+windows = "full"

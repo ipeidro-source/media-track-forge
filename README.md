@@ -82,7 +82,7 @@ The desktop UI is separated from application orchestration, immutable domain mod
 python -m ruff check .
 python -m ruff format --check .
 python -m mypy
-python -m pytest tests/unit tests/ci
+python -m pytest tests/unit tests/test_ci_policy.py
 python -m pytest tests/integration -m integration -v
 python -m pytest tests/gui -v
 ```

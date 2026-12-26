@@ -28,9 +28,15 @@ where = ["src"]
 mediatrack_forge = ["py.typed", "app.ico"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/integration", "tests/ci"]
+testpaths = ["tests/unit", "tests/integration", "tests/test_ci_policy.py"]
 addopts = "-ra --strict-config --strict-markers"
 markers = ["integration: real FFmpeg/ffprobe tests with synthetic local media; tools required"]
+
+[tool.coverage.run]
+branch = true
+source = ["mediatrack_forge"]
+# Each native GUI scenario runs in its own process.
+patch = ["subprocess"]
 
 [tool.ruff]
 target-version = "py311"

@@ -45,8 +45,13 @@ def test_real_child_has_no_windows_console_and_retains_stdout() -> None:
     assert audit.verified and audit.count == 1
 
 
-# Copied from engineering-standards and never edited here; it only runs on Linux.
-LINUX_ONLY = {"scripts/validate_openspec.py"}
+# Copied from engineering-standards and never edited here. They run in CI or in a terminal,
+# never inside the application.
+SHARED = {
+    "scripts/ci_policy.py",
+    "scripts/validate_openspec.py",
+    "tests/test_ci_policy.py",
+}
 
 
 def test_noninteractive_launch_inventory_requires_explicit_creation_flags() -> None:
@@ -54,7 +59,7 @@ def test_noninteractive_launch_inventory_requires_explicit_creation_flags() -> N
     missing = []
     for folder in ("src", "scripts", "tests"):
         for path in (root / folder).rglob("*.py"):
-            if path.relative_to(root).as_posix() in LINUX_ONLY:
+            if path.relative_to(root).as_posix() in SHARED:
                 continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if (
