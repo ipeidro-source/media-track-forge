@@ -1,0 +1,28 @@
+name: Technical debt
+description: Internal problem without a user-visible change
+labels: ["type:tech-debt"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include personal data, credentials or private paths.
+  - type: textarea
+    id: finding
+    attributes:
+      label: Finding
+      description: What is wrong, with links to code or evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and priority
+      description: Consequence of leaving it, and a proposed priority from P0 to P3.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How to check that it is resolved.
+    validations:
+      required: true
