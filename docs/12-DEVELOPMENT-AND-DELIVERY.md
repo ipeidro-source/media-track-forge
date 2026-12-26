@@ -116,7 +116,7 @@ Stable branch protection candidates (configure after observing successful CI):
 - `Test (ubuntu-24.04, Python 3.12)`
 - `Workflow validation`
 
-| Action | Selected stable tag | Runtime evidence | Upgrade review |
+| Action | Selected version | Runtime evidence | Upgrade review |
 | --- | --- | --- | --- |
 | actions/checkout | v7.0.1 | [action.yml: node24](https://github.com/actions/checkout/blob/v7.0.1/action.yml) | [v7.0.0](https://github.com/actions/checkout/releases/tag/v7.0.0) migrates to ESM and blocks unsafe fork checkout in trusted events; [v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) fixes input handling. This workflow uses ordinary pull_request. |
 | actions/setup-python | v7.1.0 | [action.yml: node24](https://github.com/actions/setup-python/blob/v7.1.0/action.yml) | [v7.0.0](https://github.com/actions/setup-python/releases/tag/v7.0.0) migrates to ESM and removes pip-install input; [v7.1.0](https://github.com/actions/setup-python/releases/tag/v7.1.0) adds optional mirror support. Neither removed inputs nor custom mirrors are used. |
@@ -133,8 +133,9 @@ on the verification date. Both are explicitly selected. OS labels still receive
 security/toolchain updates and are not immutable VM snapshots. Windows Server
 2025 CI does not establish Windows 10/11 desktop GUI compatibility.
 
-Use exact stable Action tags, updated by weekly Dependabot PRs. Tags are readable
-but mutable; immutable SHA pinning remains an optional hardening improvement.
+Actions are pinned by full commit SHA with the version in a comment; weekly
+Dependabot PRs update both. The actionlint version and checksum live in
+`tools/actionlint/`; review them manually, because Dependabot does not.
 Dependabot monitors GitHub Actions and pip manifests weekly; it never bypasses
 review or CI. Check transitive pin consistency with `pip check` and all matrix
 jobs after updates. Do not enable automatic merging as part of this foundation.
