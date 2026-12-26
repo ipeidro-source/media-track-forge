@@ -30,6 +30,7 @@ HEADINGS = (
 
 
 def sort_grouped(table: ttk.Treeview, column: str) -> None:
+    """Sort the rows of a column inside each track group."""
     for group in table.get_children():
         rows = sorted(table.get_children(group), key=lambda row: table.set(row, column).casefold())
         for position, row in enumerate(rows):
@@ -37,6 +38,7 @@ def sort_grouped(table: ttk.Treeview, column: str) -> None:
 
 
 def build_track_table(parent: Any) -> tuple[ttk.Frame, ttk.Treeview]:
+    """Create the track table and the frame that contains it."""
     frame = ttk.Frame(parent)
     frame.columnconfigure(0, weight=1)
     frame.rowconfigure(0, weight=1)

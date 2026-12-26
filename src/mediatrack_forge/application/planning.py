@@ -42,6 +42,10 @@ class OperationPlanningService:
         acknowledged_warnings: frozenset[str] = frozenset(),
         acknowledged_revision: str | None = None,
     ) -> OperationPlan:
+        """Return a declarative remux plan; incompatibilities are listed as its issues.
+
+        It never runs FFmpeg or writes the output.
+        """
         issues: list[CompatibilityIssue] = []
         preservation: list[PreservationDecision] = []
 

@@ -28,6 +28,11 @@ class VideoClock:
 
     @classmethod
     def parse(cls, rate: str | None, tick: str | None) -> "VideoClock":
+        """Create a clock from ffprobe rationals.
+
+        Raises:
+            ValueError: If a frame does not last a whole number of ticks.
+        """
         clock = cls(rational(rate), rational(tick))
         if (clock.interval / clock.tick).denominator != 1:
             raise ValueError("Video slots do not align with the source clock.")
@@ -35,8 +40,10 @@ class VideoClock:
 
     @property
     def interval(self) -> Fraction:
+        """Return the duration of a frame, in seconds."""
         return 1 / self.rate
 
     @property
     def step(self) -> int:
+        """Return the duration of a frame, in clock ticks."""
         return int(self.interval / self.tick)

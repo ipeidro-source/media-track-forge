@@ -18,6 +18,8 @@ TIMESTAMP = re.compile(r"(\d{1,3}):([0-5]\d):([0-5]\d),(\d{3})")
 
 @dataclass(frozen=True)
 class SrtDocument:
+    """Validated SRT file with its original identity and normalized UTF-8 content."""
+
     source: MediaSource
     encoding: str
     source_sha256: str
@@ -26,10 +28,16 @@ class SrtDocument:
 
     @property
     def normalized_sha256(self) -> str:
+        """Return the SHA-256 of the normalized content."""
         return hashlib.sha256(self.normalized).hexdigest()
 
 
 def parse_text(text: str) -> tuple[SubtitleCue, ...]:
+    """Parse decoded SRT text into cues.
+
+    Raises:
+        SubtitleImportError: If a cue is invalid or there are too many.
+    """
     if any((ord(c) < 32 and c not in "\n\r\t") or 127 <= ord(c) <= 159 for c in text):
         raise SubtitleImportError("SRT_CUE_INVALID")
     cues = []
@@ -61,6 +69,13 @@ def parse_text(text: str) -> tuple[SubtitleCue, ...]:
 def read_srt(
     path: Path, encoding: str | None = None, *, expected_sha256: str | None = None
 ) -> SrtDocument:
+    """Read, decode and validate an SRT file that must not change meanwhile.
+
+    Without an encoding, only UTF-8 or a Unicode byte order mark is accepted.
+
+    Raises:
+        SubtitleImportError: If the file, its encoding or its hash is not valid.
+    """
     if encoding is not None and encoding not in ENCODINGS:
         raise SubtitleImportError("SRT_ENCODING_UNSUPPORTED")
     try:
@@ -137,6 +152,7 @@ def read_srt(
 
 
 def validate_srt(path: Path, *, require_suffix: bool = True) -> tuple[SubtitleCue, ...]:
+    """Return the cues of a bounded, valid UTF-8 SRT file."""
     try:
         before = snapshot_source(path)
         if (

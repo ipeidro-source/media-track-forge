@@ -11,6 +11,8 @@ from mediatrack_forge.ui.presentation_model import DesktopController
 
 
 class EncodingDialog:
+    """Dialog to preview and choose the encoding of an SRT file."""
+
     def __init__(
         self, parent: tk.Tk, controller: DesktopController, closed: Callable[[], None]
     ) -> None:
@@ -55,6 +57,7 @@ class EncodingDialog:
         self._poll()
 
     def preview(self) -> None:
+        """Request a preview with the selected encoding."""
         if self.controller.worker.busy:
             return
         self.valid = False
@@ -94,11 +97,13 @@ class EncodingDialog:
         self._poll_id = self.window.after(60, self._poll)
 
     def accept(self) -> None:
+        """Import the file with the previewed encoding and close the dialog."""
         if self.valid and not self.controller.worker.busy:
             self.controller.retry_encoding(self.encoding.get())
             self._finish()
 
     def cancel(self) -> None:
+        """Request the cancellation of the import."""
         self._cancel = True
 
     def _finish(self) -> None:

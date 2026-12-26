@@ -20,11 +20,13 @@ GUIDANCE = (
 
 
 class ToolCheckError(InspectionError):
-    pass
+    """FFmpeg or ffprobe is missing or not suitable."""
 
 
 @dataclass(frozen=True)
 class ToolReport:
+    """Executables, versions and capabilities of the external tools."""
+
     ffmpeg: str
     ffprobe: str
     versions: tuple[str, str]
@@ -35,6 +37,7 @@ class ToolReport:
 
 
 def names(raw: bytes) -> frozenset[str]:
+    """Return the names in the capability list that FFmpeg prints."""
     found = set()
     for line in raw.decode("utf-8", errors="replace").splitlines():
         parts = line.split()
@@ -50,6 +53,11 @@ def names(raw: bytes) -> frozenset[str]:
 
 
 def check_tools(ffmpeg: str | None = None, ffprobe: str | None = None) -> ToolReport:
+    """Find FFmpeg and ffprobe and read their versions and capabilities.
+
+    Raises:
+        ToolCheckError: If a tool is missing or not suitable.
+    """
     binaries = []
     versions = []
     capabilities: dict[str, frozenset[str]] = {}
@@ -92,6 +100,7 @@ def check_tools(ffmpeg: str | None = None, ffprobe: str | None = None) -> ToolRe
 
 
 def check_operation(plan: OperationPlan, report: ToolReport) -> None:
+    """Raise an error if the tools lack a capability that the plan needs."""
     required = {s.target_codec for s in plan.included if s.action == "convert_subtitle"}
     # FFmpeg's encoder names differ from the inspected SubRip codec name.
     required = {"srt" if c == "subrip" else c for c in required}

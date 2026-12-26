@@ -47,6 +47,8 @@ from mediatrack_forge.ui.worker import Worker, WorkerReply
 
 @dataclass(frozen=True)
 class EditingIntent:
+    """Immutable choices of the user before planning."""
+
     sources: tuple[MediaAsset, ...] = ()
     selections: tuple[TrackSelection, ...] = ()
     external_tracks: tuple[ExternalTrack, ...] = ()
@@ -59,6 +61,8 @@ class EditingIntent:
 
 
 class IntentChanges(TypedDict, total=False):
+    """Fields of ``EditingIntent`` that a change can replace."""
+
     sources: tuple[MediaAsset, ...]
     selections: tuple[TrackSelection, ...]
     external_tracks: tuple[ExternalTrack, ...]
@@ -79,12 +83,14 @@ class DesktopBackend:
         self.inspector = InspectionService(FFprobeAdapter(self.configuration.ffprobe))
 
     def inspect(self, path: str) -> MediaAsset:
+        """Inspect a media file with the configured time limit."""
         return self.inspector.inspect(
             path, timeout_seconds=self.configuration.probe_timeout_seconds
         )
 
     @staticmethod
     def destination_feedback(intent: EditingIntent, extension: str) -> str:
+        """Return why a destination is not usable, or an empty text if it is."""
         try:
             path = destination_path(intent.destination)
             if path.suffix.lower() != "." + extension:
@@ -101,6 +107,7 @@ class DesktopBackend:
 
     @staticmethod
     def suggest_destination(intent: EditingIntent, filename: str) -> str:
+        """Return a free local path based on a file name."""
         parent = Path(intent.destination).parent if intent.destination else Path.home()
         name = Path(filename)
         for number in range(1, 101):
@@ -119,6 +126,7 @@ class DesktopBackend:
         encodings: tuple[str | None, ...] = (),
         hashes: tuple[str | None, ...] = (),
     ) -> tuple[tuple[MediaAsset, ExternalTrack], ...]:
+        """Import SRT files; an error keeps the index of the affected file."""
         imported = []
         for index, path in enumerate(paths):
             try:
@@ -144,6 +152,7 @@ class DesktopBackend:
         revision: str | None = None,
         cancellation: CancellationToken | None = None,
     ) -> OperationPlan:
+        """Return the remux or extraction plan of the current choices."""
         if not intent.sources:
             raise ValueError("Open media first.")
         if intent.mode == "Extract":
@@ -172,9 +181,11 @@ class DesktopBackend:
         )
 
     def inspect_tools(self) -> ToolReport:
+        """Check the configured FFmpeg and ffprobe."""
         return check_tools(self.configuration.ffmpeg, self.configuration.ffprobe)
 
     def execute(self, request: ExecutionRequest, control: ExecutionControl) -> ExecutionResult:
+        """Check the tools again and execute the confirmed request."""
         runner = None
         if self.tools is not None:
             try:
@@ -204,6 +215,8 @@ class DesktopBackend:
 
 
 class DesktopController:
+    """State and actions of the desktop application, independent of its widgets."""
+
     def __init__(self, backend: DesktopBackend | None = None, worker: Worker | None = None) -> None:
         self.backend = backend if backend is not None else DesktopBackend()
         self.worker = worker if worker is not None else Worker()
@@ -236,6 +249,7 @@ class DesktopController:
         self._authorization: tuple[int, EditingIntent, OperationPlan, frozenset[str]] | None = None
 
     def invalidate(self) -> None:
+        """Discard the plan, review and confirmation after a change."""
         if self.review_cancellation is not None:
             self.review_cancellation.cancel()
         if self.intent.timestamp_selection is not None:
@@ -260,6 +274,7 @@ class DesktopController:
             raise ValueError("Wait for the active operation before editing.")
 
     def change(self, **values: Unpack[IntentChanges]) -> None:
+        """Replace editing choices and discard the current review."""
         self._editable()
         self.intent = replace(self.intent, **values)
         self.invalidate()
@@ -273,17 +288,20 @@ class DesktopController:
         self.worker.start(self.generation, kind, task, control=control)
 
     def check_startup_tools(self) -> None:
+        """Check FFmpeg and ffprobe in the background; editing waits for them."""
         self._editable()
         self.tools_required = True
         self.tools_ready = False
         self._start("tools", self.backend.inspect_tools)
 
     def open_media(self, path: str) -> None:
+        """Inspect a file in the background as the new primary source."""
         self._editable()
         self.invalidate()
         self._start("inspect", lambda: self.backend.inspect(path))
 
     def add_subtitles(self, paths: tuple[str, ...]) -> None:
+        """Import SRT files in the background."""
         self._editable()
         if not self.intent.sources:
             raise ValueError("Open primary media before adding SRT files.")
@@ -296,6 +314,7 @@ class DesktopController:
         self._start("subtitles", lambda: self.backend.import_subtitles(paths))
 
     def change_external_encoding(self, reference: StreamReference) -> None:
+        """Ask again for the encoding of an imported SRT track."""
         self._editable()
         if not any(t.source == reference.source for t in self.intent.external_tracks):
             raise ValueError("Select an imported SRT track.")
@@ -307,6 +326,7 @@ class DesktopController:
         self.encoding_request = 0
 
     def preview_encoding(self, encoding: str) -> None:
+        """Decode the pending SRT file with an encoding to show a preview."""
         self._editable()
         index = self.encoding_request
         if index is None:
@@ -326,6 +346,7 @@ class DesktopController:
         self._start("subtitle_preview", preview)
 
     def retry_encoding(self, encoding: str) -> None:
+        """Import the pending SRT file with the encoding that was previewed."""
         self._editable()
         index = self.encoding_request
         if index is None:
@@ -348,6 +369,7 @@ class DesktopController:
         )
 
     def cancel_encoding(self) -> None:
+        """Cancel the pending SRT import and keep the current tracks."""
         self._editable()
         self.encoding_request = None
         self._subtitle_paths = ()
@@ -357,17 +379,20 @@ class DesktopController:
         self.status = "Subtitle import cancelled; existing tracks and edits were preserved."
 
     def check_destination(self, extension: str) -> None:
+        """Check the destination in the background."""
         self._editable()
         intent = self.intent
         self._start("destination", lambda: self.backend.destination_feedback(intent, extension))
 
     def suggest_destination(self, filename: str) -> None:
+        """Look for a free destination in the background."""
         self._editable()
         self.invalidate()
         intent = self.intent
         self._start("suggest", lambda: self.backend.suggest_destination(intent, filename))
 
     def stream(self, reference: StreamReference) -> Stream:
+        """Return the inspected stream of a reference."""
         return next(
             s
             for a in self.intent.sources
@@ -383,6 +408,7 @@ class DesktopController:
         include: bool | None = None,
         metadata: MetadataIntent | None = None,
     ) -> None:
+        """Change the inclusion or metadata of a track."""
         selections = tuple(
             replace(
                 s,
@@ -402,6 +428,7 @@ class DesktopController:
         self.change(selections=selections, external_tracks=tracks)
 
     def move(self, reference: StreamReference, direction: int) -> None:
+        """Move a track one position among those of its kind."""
         self._editable()
         if direction not in (-1, 1):
             raise ValueError("Move one position within the same track kind.")
@@ -486,6 +513,7 @@ class DesktopController:
         )
 
     def reset_track_metadata(self, reference: StreamReference) -> None:
+        """Restore the source metadata of a track."""
         self._replace_metadata(
             reference,
             MetadataIntent(),
@@ -497,6 +525,7 @@ class DesktopController:
         )
 
     def reset_all_metadata(self) -> None:
+        """Restore the source metadata of every track."""
         self.change(
             selections=tuple(replace(s, metadata=MetadataIntent()) for s in self.intent.selections),
             external_tracks=tuple(
@@ -505,6 +534,7 @@ class DesktopController:
         )
 
     def remove_external(self, reference: StreamReference) -> None:
+        """Remove an external SRT source from the session."""
         if not any(t.source == reference.source for t in self.intent.external_tracks):
             raise ValueError("Only external SRT sources can be removed from the session.")
         self.change(
@@ -580,6 +610,7 @@ class DesktopController:
             self._start(kind, lambda: self.backend.plan(intent, codes=codes, revision=revision))
 
     def generate_plan(self) -> None:
+        """Create the plan to review in the background."""
         self._editable()
         if not self.intent.sources:
             raise ValueError("Open media before reviewing an operation.")
@@ -589,6 +620,7 @@ class DesktopController:
         self._review("plan")
 
     def acknowledge(self, codes: frozenset[str], revision: str) -> None:
+        """Accept warnings of the exact revision that was reviewed."""
         self._editable()
         if (
             self.plan is None
@@ -600,6 +632,7 @@ class DesktopController:
 
     @property
     def can_authorize(self) -> bool:
+        """Return whether the reviewed plan can be accepted now."""
         return (
             not self.worker.busy
             and not self.closed
@@ -628,6 +661,7 @@ class DesktopController:
             raise
 
     def start_over(self) -> None:
+        """Clear the session after a finished operation with verified cleanup."""
         self._editable()
         if (
             self.result is None
@@ -643,6 +677,7 @@ class DesktopController:
 
     @property
     def can_execute(self) -> bool:
+        """Return whether the reviewed plan can be executed now."""
         return (
             not self.worker.busy
             and not self.closed
@@ -654,6 +689,7 @@ class DesktopController:
         )
 
     def execute(self, confirmed_revision: str) -> None:
+        """Execute the confirmed revision in the background."""
         if not self.can_execute or self.plan is None or confirmed_revision != self.plan.revision:
             raise ValueError(
                 "Review the current plan, acknowledge warnings, then confirm execution."
@@ -670,6 +706,7 @@ class DesktopController:
         self._start("execute", lambda: self.backend.execute(request, control), control=control)
 
     def cancel(self) -> None:
+        """Cancel the review or request the cancellation of the active operation."""
         self._authorization = None
         if self.review_cancellation is not None:
             self.invalidate()
@@ -680,6 +717,7 @@ class DesktopController:
             self.status = "Waiting for the current step; publication may already be committed."
 
     def apply(self, reply: WorkerReply) -> None:
+        """Apply a background reply; replies of an older state are ignored."""
         if self.closed or reply.generation != self.generation:
             return
         if reply.error is not None:
@@ -845,6 +883,7 @@ class DesktopController:
             self.progress = None
 
     def poll(self) -> bool:
+        """Apply pending progress and replies. Return whether something changed."""
         if self.closed:
             return False
         progress, reply = self.worker.poll()
@@ -856,6 +895,7 @@ class DesktopController:
         return progress is not None or reply is not None
 
     def request_close(self, cancel_and_close: bool) -> bool:
+        """Return whether the window can close now, optionally cancelling first."""
         if not cancel_and_close:
             self.close_pending = False
         if not self.worker.busy:
@@ -871,6 +911,7 @@ class DesktopController:
 
     @property
     def safe_to_close(self) -> bool:
+        """Return whether a pending close can finish."""
         return (
             self.close_pending
             and not self.worker.busy
@@ -914,6 +955,7 @@ def result_text(result: ExecutionResult, *, technical: bool = True) -> str:
 
 
 def plan_text(plan: OperationPlan) -> str:
+    """Return the technical text of a plan."""
     lines = [
         "REVIEW OPERATION",
         f"Revision: {plan.revision}",

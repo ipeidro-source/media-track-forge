@@ -55,6 +55,7 @@ class VideoEvidence:
         self.last_anchor = -1
 
     def packet(self, fields: dict[str, str]) -> None:
+        """Record a video packet and check its position, size and timing."""
         digest = _digest(fields, self.duration)
         dts = int(fields["dts"])
         pos = int(fields["pos"])
@@ -92,6 +93,7 @@ class VideoEvidence:
         self.decode_slot += 1
 
     def frame(self, fields: dict[str, str]) -> None:
+        """Match a decoded frame with its packet and expected display slot."""
         ordinal, pts = self.pending.pop(int(fields["pkt_pos"]))
         kind = fields["pict_type"]
         if self.display_slot in self.gaps:
@@ -115,6 +117,7 @@ class VideoEvidence:
         self.frames += 1
 
     def finish(self) -> tuple[bytes, bytes, int]:
+        """Check that the coverage is complete and return the final evidence."""
         if (
             self.pending
             or self.frames != self.count
@@ -152,6 +155,7 @@ class AudioEvidence:
         self.pending_stamp: int | None = None
 
     def packet(self, fields: dict[str, str]) -> None:
+        """Record an audio packet and check its timing."""
         digest = _digest(fields, self.duration)
         stamp = int(fields["dts"])
         size = int(fields["size"])
@@ -182,6 +186,7 @@ class AudioEvidence:
         self.count += 1
 
     def frame(self, fields: dict[str, str]) -> None:
+        """Match a decoded audio frame with its packet and check its properties."""
         # Some headers omit layout until the first decoded frame after the prefix.
         layout = fields["channel_layout"]
         if self.layout is None:
@@ -201,6 +206,7 @@ class AudioEvidence:
         self.frames += 1
 
     def finish(self) -> tuple[bytes, str, Fraction, Fraction]:
+        """Check that the coverage is complete and return the final evidence."""
         if (
             not self.frames
             or self.frames + int(self.prefix) != self.count
@@ -217,6 +223,7 @@ class AudioEvidence:
         )
 
     def verify_copy(self, other: "AudioEvidence") -> None:
+        """Raise ``ValueError`` unless the other stream is an exact copy with the expected start."""
         *before, start = self.finish()
         *after, observed = other.finish()
         expected = rescale(1, start / other.tick) * other.tick if start else Fraction(0)

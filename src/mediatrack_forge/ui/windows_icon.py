@@ -23,6 +23,7 @@ def set_application_id() -> None:
 
 
 def set_window_icon(root: tk.Tk) -> None:
+    """Set the application icon on Windows; a missing icon does not prevent startup."""
     if sys.platform == "win32":
         try:
             root.iconbitmap(default=str(ICON))  # type: ignore[no-untyped-call]

@@ -17,6 +17,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 
 def check_code(code: Any) -> None:
+    """Reject absolute source filenames in a code object and in the ones it contains."""
     if not isinstance(code, types.CodeType):
         return
     name = code.co_filename
@@ -27,6 +28,7 @@ def check_code(code: Any) -> None:
 
 
 def check_payload(raw: bytes) -> None:
+    """Reject private build identifiers and credentials, also inside nested ZIP files."""
     for private in (str(Path.home()), str(ROOT), os.environ.get("COMPUTERNAME", "")):
         if not private:
             continue
@@ -77,6 +79,7 @@ def check_icons(ico: bytes, groups: list[bytes], frames: dict[int, bytes]) -> No
 
 
 def verify(executable: Path, mode: str) -> None:
+    """Check the PE identity, resources, notices and privacy of a built executable."""
     import pefile
     from PyInstaller.archive.readers import CArchiveReader
 
@@ -181,6 +184,7 @@ def verify(executable: Path, mode: str) -> None:
 
 
 def main() -> None:
+    """Verify one executable and report failures without private details."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--mode", choices=("onedir", "onefile"), required=True)

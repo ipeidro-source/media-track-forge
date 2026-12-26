@@ -16,11 +16,17 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 
 def sha256(path: Path) -> str:
+    """Return the hexadecimal SHA-256 of a file."""
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def validate_zip(path: Path, destination: Path) -> Path:
+    """Check a portable ZIP, extract it and return the path of its executable.
+
+    Raises:
+        ValueError: If the archive is unsafe, oversized or does not match its inventory.
+    """
     with ZipFile(path) as archive:
         infos = archive.infolist()
         names = [item.filename for item in infos]
@@ -58,6 +64,7 @@ def validate_zip(path: Path, destination: Path) -> Path:
 
 
 def source_identity(require_clean: bool) -> dict[str, object]:
+    """Return the identity of the checkout, including the head commit of a pull request."""
     from mediatrack_forge.build_identity import checkout_identity
 
     identity = checkout_identity(ROOT, packaged=True)
@@ -68,6 +75,7 @@ def source_identity(require_clean: bool) -> dict[str, object]:
 
 
 def verify_checksums(directory: Path) -> None:
+    """Check that ``SHA256SUMS.txt`` lists exactly the files of a directory."""
     manifest = directory / "SHA256SUMS.txt"
     expected = {}
     for line in manifest.read_text(encoding="utf-8").splitlines():
@@ -85,6 +93,7 @@ def verify_checksums(directory: Path) -> None:
 
 
 def package(*, require_clean: bool = False) -> Path:
+    """Package the tested distributions, test the actual ZIP and return the final directory."""
     from mediatrack_forge import __version__
     from scripts.check_windows_exe import check_payload, verify
     from scripts.smoke_windows import smoke
@@ -159,6 +168,7 @@ def package(*, require_clean: bool = False) -> Path:
 
 
 def main() -> None:
+    """Package the release files and report failures without private details."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-clean", action="store_true")
     args = parser.parse_args()

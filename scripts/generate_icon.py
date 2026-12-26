@@ -11,6 +11,7 @@ SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
 
 
 def main() -> None:
+    """Generate the PNG and ICO files from the SVG source, or compare them with ``--check``."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Compare without writing.")
     args = parser.parse_args()

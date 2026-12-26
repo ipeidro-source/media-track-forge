@@ -14,6 +14,11 @@ def equivalent_paths(left: Path, right: Path, *, windows: bool | None = None) ->
 
 
 def destination_path(value: str) -> Path:
+    """Return the resolved local destination without creating it.
+
+    Raises:
+        ValueError: If the path is empty, a URL, on a network or otherwise unsupported.
+    """
     if not value or "\x00" in value or value.startswith(("//", "\\\\")):
         raise ValueError("Provide a nonempty local output path; UNC paths are unsupported.")
     drive = os.name == "nt" and re.match(r"^[a-zA-Z]:[\\/]", value)

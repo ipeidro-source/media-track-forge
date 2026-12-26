@@ -19,6 +19,7 @@ WINDOW = 125
 
 
 def window_size(clock: VideoClock) -> int:
+    """Return the number of frames in a sample: five seconds, up to a fixed limit."""
     return min(WINDOW, int(5 * clock.rate))
 
 

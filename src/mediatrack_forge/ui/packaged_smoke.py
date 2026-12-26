@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 
 @dataclass
 class ConsoleAudit:
+    """Count of observed child processes and whether all of them were hidden."""
+
     count: int = 0
     verified: bool = True
 
@@ -45,6 +47,7 @@ def console_audit() -> Iterator[ConsoleAudit]:
 
 
 def failure_context(error: Exception) -> dict[str, object]:
+    """Classify a failure without exposing its message."""
     message = str(error).lower()
     category = "GUI_HARNESS"
     for marker, code in (
@@ -67,6 +70,7 @@ def failure_context(error: Exception) -> dict[str, object]:
 
 
 def internal_main(arguments: list[str]) -> int:
+    """Run the internal check; it needs a packaged build and an explicit variable."""
     if not getattr(sys, "frozen", False) or os.environ.get("MTF_PACKAGED_SMOKE") != "1":
         return 2
     if len(arguments) != 2 or arguments[0] != "--internal-packaged-smoke":
@@ -90,6 +94,7 @@ def internal_main(arguments: list[str]) -> int:
 
 
 def run_smoke(request_path: str) -> int:
+    """Run the requested check with a real window and return the exit code."""
     from mediatrack_forge.ui.window import DesktopWindow
 
     request = json.loads(Path(request_path).read_text(encoding="utf-8"))

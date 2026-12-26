@@ -28,6 +28,7 @@ def _rational(value: str | None) -> float | None:
 
 
 def stream_duration(stream: Stream) -> float | None:
+    """Return the duration of a stream, or its Matroska ``DURATION`` tag, in seconds."""
     if stream.duration_seconds is not None:
         return stream.duration_seconds
     # Matroska's available DURATION tag is timing evidence, not fabricated domain metadata.
@@ -58,6 +59,8 @@ def timing_budget(streams: tuple[Stream, ...]) -> float | None:
 
 
 class FFprobeOutputValidator:
+    """Validate a remuxed file against its plan."""
+
     def __init__(
         self,
         ffprobe: str | None = None,
@@ -71,6 +74,7 @@ class FFprobeOutputValidator:
     def validate(
         self, plan: OperationPlan, path: Path, inspector: Inspector, timeout_seconds: float
     ) -> ValidationReport:
+        """Check the streams, metadata, chapters, subtitles and timing of the output."""
         expected = tuple((s.source_stream.kind, s.target_codec) for s in plan.included)
         checks: list[ValidationCheck] = []
 

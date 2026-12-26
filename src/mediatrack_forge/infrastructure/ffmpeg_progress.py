@@ -4,11 +4,14 @@ import math
 
 
 class ProgressParser:
+    """Incremental parser of the FFmpeg progress output."""
+
     def __init__(self) -> None:
         self._line = bytearray()
         self.seconds: float | None = None
 
     def feed(self, data: bytes) -> None:
+        """Consume output bytes and keep the highest processed time, in seconds."""
         for value in data:
             if value == 10:
                 line = self._line.decode("ascii", errors="replace").strip()

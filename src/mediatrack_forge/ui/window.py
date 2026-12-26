@@ -37,6 +37,8 @@ from mediatrack_forge.ui.wizard import Step, WizardState
 
 
 class DesktopWindow:
+    """Main window: a five-step wizard over ``DesktopController``."""
+
     def __init__(self, controller: DesktopController | None = None) -> None:
         self.build = startup_identity()
         set_application_id()
@@ -186,6 +188,7 @@ class DesktopWindow:
         self.root.update_idletasks()
 
     def show_notices(self) -> None:
+        """Show the license and the third-party notices of the packaged build."""
         folder = Path(getattr(sys, "_MEIPASS", "")) / "notices"
         text = (
             (folder / "LICENSE.txt").read_text(encoding="utf-8")
@@ -530,6 +533,7 @@ class DesktopWindow:
         return succeeded
 
     def open_media(self) -> None:
+        """Ask for a media file and inspect it."""
         if self.controller.worker.busy or self.wizard.step != Step.MEDIA:
             return
         path = filedialog.askopenfilename(
@@ -549,6 +553,7 @@ class DesktopWindow:
             self._refresh()
 
     def add_subtitles(self) -> None:
+        """Ask for external SRT files and import them."""
         if (
             self.wizard.step != Step.OPERATION
             or self.controller.worker.busy
@@ -565,6 +570,7 @@ class DesktopWindow:
             self.controller.add_subtitles(tuple(paths))
 
     def remove_external(self) -> None:
+        """Remove the selected external SRT track."""
         if self._selected is not None:
             self.controller.remove_external(self._selected)
             self._selected = None
@@ -574,6 +580,7 @@ class DesktopWindow:
             self._refresh_tracks()
 
     def change_external_encoding(self) -> None:
+        """Open the encoding dialog for the selected external track."""
         if self._selected is not None and not self.controller.worker.busy:
             self.controller.change_external_encoding(self._selected)
             self._encoding_dialog = EncodingDialog(
@@ -687,6 +694,7 @@ class DesktopWindow:
         self._refresh_review()
 
     def set_as_default(self) -> None:
+        """Mark the selected track as default."""
         if self._selected is not None:
             self.default.set("Yes")
 
@@ -760,6 +768,7 @@ class DesktopWindow:
         self._refresh_tracks()
 
     def reset_all_metadata(self) -> None:
+        """Restore the metadata of every track after confirmation."""
         if messagebox.askyesno(
             "Reset all metadata changes",
             "Restore source metadata for every track? Pending title text will also be "
@@ -777,6 +786,7 @@ class DesktopWindow:
                 self._select_reference(reference)
 
     def reset_metadata(self) -> None:
+        """Restore the metadata of the selected track."""
         if self._selected is None:
             return
         reference = self._selected
@@ -795,6 +805,7 @@ class DesktopWindow:
             self._select_row()
 
     def toggle(self) -> None:
+        """Include or exclude the selected track."""
         if self.mode.get() != "Remux":
             return
         if self._selected is not None:
@@ -806,6 +817,7 @@ class DesktopWindow:
             self._refresh_tracks()
 
     def move(self, direction: int) -> None:
+        """Move the selected track among those of its kind."""
         if self.mode.get() != "Remux":
             return
         if self._selected is not None:
@@ -911,6 +923,7 @@ class DesktopWindow:
         )
 
     def choose_destination(self) -> None:
+        """Ask for the output file."""
         self._update_formats()
         values = cast(list[str], self.format_menu.cget("values"))
         if values == ["Unsupported selection"]:
@@ -945,6 +958,7 @@ class DesktopWindow:
         return source.stem + detail + "." + self.container.get()
 
     def suggest_destination(self) -> None:
+        """Request a free destination for the current selection."""
         if self.format_menu.cget("values") == ["Unsupported selection"]:
             raise ValueError("Choose a track with a supported extraction format first.")
         self.controller.suggest_destination(self._suggested_filename())
@@ -999,6 +1013,7 @@ class DesktopWindow:
         )
 
     def next(self) -> None:
+        """Go to the next step."""
         self._save_metadata()
         self.wizard.next(
             inspected=bool(self.controller.intent.sources), busy=self.controller.worker.busy
@@ -1007,6 +1022,7 @@ class DesktopWindow:
         self._refresh()
 
     def back(self) -> None:
+        """Go to the previous step."""
         self._save_metadata()
         self.wizard.back(
             busy=self.controller.worker.busy, recovery_required=self.controller.recovery_required
@@ -1015,6 +1031,7 @@ class DesktopWindow:
         self._refresh()
 
     def review_mode(self, mode: Literal["Remux", "Extract"]) -> None:
+        """Go to Review with a remux or extraction plan."""
         if self.wizard.step != Step.OPERATION or self.controller.worker.busy:
             return
         self._save_metadata()
@@ -1029,9 +1046,11 @@ class DesktopWindow:
         self._refresh()
 
     def review(self) -> None:
+        """Go to Review with the current mode."""
         self.review_mode(cast(Literal["Remux", "Extract"], self.mode.get()))
 
     def execute(self) -> None:
+        """Accept the reviewed plan and execute it."""
         if self.wizard.step != Step.REVIEW or self._metadata_dirty:
             return
         self.controller.accept_and_execute()
@@ -1049,6 +1068,7 @@ class DesktopWindow:
         self._refresh()
 
     def start_over(self) -> None:
+        """Clear the session and return to the first step."""
         self.controller.start_over()
         self.wizard.reset(safe=True)
         self._inspection_requested = False
@@ -1086,6 +1106,7 @@ class DesktopWindow:
         return bool(ExtractionPlanningService.supported_extensions(source, ref))
 
     def choose_language(self) -> None:
+        """Open the language dialog for the selected track."""
         if self._selected is not None:
             LanguageDialog(
                 self.root,
@@ -1095,6 +1116,7 @@ class DesktopWindow:
             )
 
     def edit_external_metadata(self) -> None:
+        """Show the metadata editor for the selected external track."""
         if self._selected is not None and any(
             t.source == self._selected.source for t in self.controller.intent.external_tracks
         ):
@@ -1212,10 +1234,12 @@ class DesktopWindow:
         targets[step].focus_set()
 
     def cancel(self) -> None:
+        """Cancel the active review or operation."""
         self.controller.cancel()
         self._refresh()
 
     def sort_table(self, column: str) -> None:
+        """Sort the track table by a column."""
         sort_grouped(self.table, column)
 
     def _refresh_tracks(self) -> None:
@@ -1621,6 +1645,7 @@ class DesktopWindow:
         self._encoding_dialog = None
 
     def close(self) -> None:
+        """Close the window, asking first if an operation is active."""
         if self.controller.worker.busy:
             cancel = messagebox.askyesno(
                 "Operation in progress",
@@ -1639,6 +1664,7 @@ class DesktopWindow:
             messagebox.showwarning("Recovery information", self.controller.status, parent=self.root)
 
     def destroy(self) -> None:
+        """Destroy the window and its timers. No worker may be active."""
         if self.controller.worker.busy:
             raise ValueError("Cannot destroy the window while a backend worker is active.")
         self._destroyed = True

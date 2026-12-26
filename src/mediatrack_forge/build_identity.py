@@ -27,6 +27,8 @@ INPUTS = (
 
 @dataclass(frozen=True)
 class BuildIdentity:
+    """Commit, state and fingerprint of the sources of the running build."""
+
     packaged: bool
     commit: str | None = None
     dirty: bool | None = None
@@ -46,6 +48,7 @@ class BuildIdentity:
 
     @property
     def header(self) -> str:
+        """Return the short identity shown in the window."""
         kind = "Packaged" if self.packaged else "Development"
         if self.commit is None:
             return f"v{__version__} · {kind} · source unknown"
@@ -54,9 +57,11 @@ class BuildIdentity:
 
     @property
     def details(self) -> str:
+        """Return the identity and fingerprint used in technical reports."""
         return f"Build: {self.header}\nSource fingerprint: {self.fingerprint or 'unknown'}"
 
     def metadata(self) -> dict[str, object]:
+        """Return the identity as provenance fields."""
         return {
             "version": __version__,
             "source_commit": self.commit,
@@ -65,6 +70,7 @@ class BuildIdentity:
         }
 
     def encoded(self) -> bytes:
+        """Return the identity as the JSON resource of the executable."""
         return json.dumps(self.metadata(), sort_keys=True).encode("ascii")
 
 

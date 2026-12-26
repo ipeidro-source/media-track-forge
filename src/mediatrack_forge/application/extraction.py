@@ -27,6 +27,7 @@ from mediatrack_forge.infrastructure.planning_paths import destination_path, equ
 
 
 def extraction_arguments(plan: ExtractionPlan) -> tuple[str, ...]:
+    """Return the FFmpeg arguments of a valid extraction plan."""
     if not plan.intrinsically_valid or plan.pending_warnings or plan.destination_path is None:
         raise ExecutionFailure("INVALID_PLAN")
     selected = plan.included[0]
@@ -56,6 +57,8 @@ def extraction_arguments(plan: ExtractionPlan) -> tuple[str, ...]:
 
 
 class ExtractionPlanningService:
+    """Plan the extraction of one stream to its own file."""
+
     @staticmethod
     def supported_extensions(source: MediaAsset, reference: StreamReference) -> tuple[str, ...]:
         """Read-only policy discovery for callers; no GUI maintains a second matrix."""
@@ -83,6 +86,7 @@ class ExtractionPlanningService:
         acknowledged_warnings: frozenset[str] = frozenset(),
         acknowledged_revision: str | None = None,
     ) -> ExtractionPlan:
+        """Return an extraction plan; incompatibilities are listed as its issues."""
         issues: list[CompatibilityIssue] = []
 
         def error(code: str, message: str) -> None:
@@ -192,6 +196,8 @@ class ExtractionPlanningService:
 
 
 class ExtractionExecutionService(RemuxExecutionService):
+    """Run a confirmed extraction with the same safety steps as a remux."""
+
     def __init__(
         self,
         *,

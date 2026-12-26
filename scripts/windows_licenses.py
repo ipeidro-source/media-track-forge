@@ -13,6 +13,11 @@ from typing import Any
 def prepare(
     root: Path, target: Path, pure: list[Any], binaries: list[Any], data: list[Any]
 ) -> None:
+    """Write the notices and the component inventory of the analyzed files.
+
+    Raises:
+        ValueError: If a redistributed component has no license notice.
+    """
     target.mkdir(parents=True, exist_ok=True)
     owners = packages_distributions()
     names = {name for item in pure for name in owners.get(item[0].split(".")[0], [])}

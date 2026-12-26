@@ -12,6 +12,8 @@ from mediatrack_forge.domain.subtitle_import import SubtitleImportError
 
 @dataclass(frozen=True)
 class WorkerReply:
+    """Result or safe error of a background task, with the state that requested it."""
+
     generation: int
     kind: str
     value: object = None
@@ -21,6 +23,8 @@ class WorkerReply:
 
 
 class Worker:
+    """Run one background task at a time and hand its reply to the interface thread."""
+
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
@@ -30,9 +34,11 @@ class Worker:
 
     @property
     def busy(self) -> bool:
+        """Return whether a task is active or its reply is pending."""
         return self._thread is not None
 
     def progress(self, event: ProgressEvent) -> None:
+        """Store the latest progress event."""
         with self._lock:
             self._progress = event
 
@@ -44,6 +50,11 @@ class Worker:
         *,
         control: ExecutionControl | None = None,
     ) -> None:
+        """Start a task in the background.
+
+        Raises:
+            ValueError: If another task is active.
+        """
         if self.busy:
             raise ValueError("Wait for the active operation to finish.")
         self.control = control
@@ -84,6 +95,7 @@ class Worker:
         self._thread.start()
 
     def poll(self) -> tuple[ProgressEvent | None, WorkerReply | None]:
+        """Return and clear the pending progress and the reply of a finished task."""
         with self._lock:
             progress, self._progress = self._progress, None
             reply = None
@@ -95,4 +107,5 @@ class Worker:
             return progress, reply
 
     def cancel(self) -> bool:
+        """Request cancellation. Return whether it was accepted."""
         return self.control.cancellation.cancel() if self.control is not None else False

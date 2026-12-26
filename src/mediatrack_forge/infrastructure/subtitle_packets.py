@@ -22,6 +22,7 @@ def subtitle_cues(
     *,
     cancellation: CancellationToken | None = None,
 ) -> tuple[SubtitleCue, ...]:
+    """Read the cues of a subtitle stream with ffprobe."""
     binary = shutil.which(executable or "ffprobe")
     if binary is None or (os.name == "nt" and Path(binary).suffix.lower() not in (".exe", ".com")):
         raise ValueError("Packet probe unavailable")

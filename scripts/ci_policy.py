@@ -21,11 +21,13 @@ DOCS_ONLY = frozenset(
 
 
 def classify(paths: list[str], *, force_full: bool = False) -> dict[str, str]:
+    """Return the plan for the changed paths. Any doubt requires full validation."""
     full = force_full or not paths or any(path not in DOCS_ONLY for path in paths)
     return {"full": str(full).lower()}
 
 
 def git(*arguments: str) -> bytes:
+    """Run Git and return its standard output."""
     return subprocess.check_output(
         ["git", *arguments],
         stderr=subprocess.PIPE,
@@ -34,6 +36,11 @@ def git(*arguments: str) -> bytes:
 
 
 def changed_paths(event: dict[str, Any], event_name: str) -> list[str]:
+    """List the paths changed by a pull request or push.
+
+    Raises:
+        ValueError: If the event or the local history is not complete.
+    """
     if git("rev-parse", "--is-shallow-repository").strip() != b"false":
         raise ValueError("Incomplete history")
     if event_name == "pull_request":
@@ -54,6 +61,7 @@ def changed_paths(event: dict[str, Any], event_name: str) -> list[str]:
 
 
 def plan(event: dict[str, Any], event_name: str, reusable: bool = False) -> dict[str, str]:
+    """Return the plan for an event. Only pull requests and branch pushes can skip jobs."""
     if (
         reusable
         or event_name not in ("pull_request", "push")
@@ -67,6 +75,7 @@ def plan(event: dict[str, Any], event_name: str, reusable: bool = False) -> dict
 
 
 def evaluate(needs: dict[str, Any]) -> list[str]:
+    """Return the problems in the ``needs`` context; an empty list means success."""
     errors = []
     if set(needs) != {"changes", "test", "workflows", "windows"}:
         errors.append("The aggregate dependency graph does not match the validation policy.")
@@ -91,6 +100,7 @@ def evaluate(needs: dict[str, Any]) -> list[str]:
 
 
 def main() -> None:
+    """Run the ``plan`` or ``result`` command inside GitHub Actions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("plan", "result"))
     args = parser.parse_args()

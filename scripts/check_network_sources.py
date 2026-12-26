@@ -22,6 +22,7 @@ from mediatrack_forge.infrastructure.planning_paths import destination_path
 
 
 def bounded_hash(path: Path) -> str:
+    """Return the SHA-256 of a synthetic input of at most 16 MiB."""
     with path.open("rb") as source:
         data = source.read(16 * 1024 * 1024 + 1)
     if len(data) > 16 * 1024 * 1024:
@@ -30,6 +31,7 @@ def bounded_hash(path: Path) -> str:
 
 
 def main() -> int:
+    """Check inspection, planning and safe execution with real shares supplied by the owner."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--unc-media", required=True, help="Real trusted UNC synthetic H.264/AAC MP4 input."

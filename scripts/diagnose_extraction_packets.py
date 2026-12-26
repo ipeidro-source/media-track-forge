@@ -15,13 +15,17 @@ from mediatrack_forge.infrastructure.planning_paths import destination_path
 
 
 class PrivateArgumentParser(argparse.ArgumentParser):
+    """Argument parser whose errors never repeat the supplied values."""
+
     def error(self, message: str) -> NoReturn:
+        """Raise a fixed message instead of printing the invalid arguments."""
         raise ValueError("Invalid diagnostic arguments; use --help.")
 
 
 def diagnose(
     path: str, index: int, role: str, executable: str | None, timeout: float
 ) -> dict[str, object]:
+    """Count the packets of one stream and return a report without paths or raw logs."""
     started = time.monotonic()
     result: dict[str, object] = {
         "operation": "packet_count",
@@ -59,6 +63,7 @@ def diagnose(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Measure the source and, if requested, an existing output; print the evidence as JSON."""
     parser = PrivateArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, help="Original file; the path is never printed.")
     parser.add_argument("--stream-index", required=True, type=int, help="Original subtitle index.")

@@ -10,6 +10,7 @@ PUBLISHER = "MediaTrack Forge contributors"
 
 
 def version_tuple() -> tuple[int, int, int, int]:
+    """Return the version as the four numbers of a Windows resource."""
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", __version__):
         raise ValueError("Distribution version requires major.minor.patch.")
     parts = tuple(int(p) for p in __version__.split("."))
@@ -19,6 +20,7 @@ def version_tuple() -> tuple[int, int, int, int]:
 
 
 def resource_strings() -> dict[str, str]:
+    """Return the text fields of the Windows version resource."""
     return {
         "CompanyName": PUBLISHER,
         "FileDescription": "MediaTrack Forge desktop media track manager",
@@ -33,6 +35,7 @@ def resource_strings() -> dict[str, str]:
 
 
 def version_resource() -> str:
+    """Return the version resource in the format that PyInstaller reads."""
     items = ",".join(f"StringStruct({k!r}, {v!r})" for k, v in resource_strings().items())
     version = version_tuple()
     return (
