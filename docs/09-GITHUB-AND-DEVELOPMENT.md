@@ -19,7 +19,7 @@
 
 ## Development environment
 
-**Recommended:** native Windows + PowerShell + VS Code + Python 3.11+ x64 + Git + Claude Code (or another implementation agent following `CLAUDE.md`). Python/Pylance recommended; GitLens optional.
+**Recommended:** native Windows + PowerShell + VS Code + Python 3.11+ x64 + Git + Claude Code (or another implementation agent following `AGENTS.md`). Python/Pylance recommended; GitLens optional.
 
 WSL is not necessary for the MVP because native Windows better reflects the target GUI, path semantics and packaging. Linux CI can independently exercise the headless core.
 

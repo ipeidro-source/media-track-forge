@@ -4,7 +4,7 @@
 
 ## Governance
 
-The owner approves scopes, merges and Releases. The project assistant prepares specifications and reviews PRs; the implementation agent implements only authorized scopes with repeatable tests (see [document 11](11-AI-COLLABORATION.md) and [CLAUDE.md](../CLAUDE.md)). Each change uses a topic branch and PR; `main` is never modified directly.
+The owner approves scopes, merges and Releases. The project assistant prepares specifications and reviews PRs; the implementation agent implements only authorized scopes with repeatable tests (see [document 11](11-AI-COLLABORATION.md) and [AGENTS.md](../AGENTS.md)). Each change uses a topic branch and PR; `main` is never modified directly.
 
 ## Proposed queue
 

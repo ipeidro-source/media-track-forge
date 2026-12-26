@@ -39,12 +39,16 @@ matrix verifies Windows 3.11/3.12/3.13 and Linux 3.12 compatibility.
 python -m ruff check .
 python -m ruff format --check .
 python -m mypy
-python -m pytest tests/unit
+python -m pytest tests/unit tests/ci
 python -m pytest tests/integration -m integration -v -s
+python -m pytest tests/gui -v  # native Windows only
 python scripts/check_yaml.py
 actionlint -color
 python -m build --no-isolation
 ```
+
+Use `python -m pytest`, not bare `pytest`: some tests import the repository-level
+`scripts` package.
 
 Install [actionlint 1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12)
 from the official release and verify its published SHA-256 checksum. CI downloads

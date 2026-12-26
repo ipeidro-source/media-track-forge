@@ -564,3 +564,18 @@ document 00 instead of appending per-PR sections. Alternatives: keep `AGENTS.md`
 source (Claude Code does not load it automatically) or duplicate both files (drift).
 Roles, approval rules, language and privacy policies are unchanged. Accepted ADR texts
 that name the former tools remain historical.
+
+### ADR-057 — Adopt engineering-standards, December 26, 2026
+
+Owner approved adopting [engineering-standards](https://github.com/ipeidro-source/engineering-standards)
+v1.2.0 with the Python profile, in a series of reviewed pull requests without functional
+changes: instructions, document names, CI hardening, release verification, docstrings,
+OpenSpec baseline, document cleanup, common CI policy with coverage, and finally uv with a
+single version source. New functional work waits until the series is complete.
+
+`AGENTS.md` becomes the single instruction file and `CLAUDE.md` only imports it, which
+supersedes that part of ADR-056. The uv change comes last because it replaces the Python
+interpreter embedded in the executable and needs a manual check on Windows. Until the
+series is complete, document 12 describes the tooling that is actually in use.
+`docs/PORTABLE-USAGE.md` keeps its name because it ships with the executable. Decisions up
+to this one stay together in one historical file; later ones use one file each.
