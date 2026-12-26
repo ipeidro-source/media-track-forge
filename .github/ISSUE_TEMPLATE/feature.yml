@@ -1,0 +1,35 @@
+name: Feature
+description: New or changed behavior
+labels: ["type:feature"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include personal data, credentials or private paths.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: The problem to solve and who has it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Observable behavior, not implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How to check that it is done.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope
+      description: What this request does not include.
+    validations:
+      required: false

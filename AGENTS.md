@@ -1,5 +1,82 @@
-# AGENTS.md
+# AGENTS.md — MediaTrack Forge
 
-The repository instructions for coding agents live in [CLAUDE.md](CLAUDE.md). Read and follow that file; it is the single maintained copy.
+## 1. Purpose and scope
+Windows desktop application that inspects, remuxes, extracts and cleans the video, audio and subtitle streams of media files with external FFmpeg and ffprobe. Audio and video are copied, never transcoded. Transcoding, GPU, Docker, large-scale recursive scanning, automatic subtitle synchronization and AI features are out of scope without explicit owner approval. See `docs/04-ARCHITECTURE.md`.
 
-@CLAUDE.md
+## 2. Sources of truth
+GitHub is the single source of truth. Read selectively, only what the task needs:
+- `docs/00-CURRENT-STATUS.md` — current state and next step (read first).
+- `docs/04-ARCHITECTURE.md`, `docs/06-ARCHITECTURE-DECISIONS.md` — structure and approved decisions.
+- `docs/12-DEVELOPMENT-AND-DELIVERY.md` — environment, canonical validation commands, CI, release.
+- GitHub Issues — the only backlog, including technical debt.
+Inspect actual code, configuration and tests. Report contradictions; do not silently redefine.
+
+## 3. Roles and workflow
+- The owner makes material decisions (scope, domain, architecture, technology), approves, squash-merges, tags and releases.
+- Implementing agents work on a dedicated branch and Git worktree per line of work; never two agents in one tree.
+- Review happens in a fresh context, not in the implementer's session.
+- Ask before material decisions; make routine choices autonomously and state assumptions.
+
+## 4. Language
+English for every repository artifact. Conversation with the owner may be in Spanish.
+
+## 5. Code policy
+Typed (strict checker), classic and efficient, standard library first, no speculative abstractions, public API documented, automated environment setup. Details: engineering-standards `policies/code.md` and the active profiles, summarised in `docs/12-DEVELOPMENT-AND-DELIVERY.md`.
+
+## 6. Validation
+Run the canonical commands in `docs/12-DEVELOPMENT-AND-DELIVERY.md` locally before pushing. CI is a verification gate, not an edit-test loop. Report exactly which checks ran; never claim unexecuted validation.
+
+## 7. Git, PRs and CI
+Conventional Commits PR titles (they become the squash commit). One cohesive commit or a few logical ones. Fill the PR template: goal, linked Issues, changes, validation, risks. Inspect the final CI run of the head commit. Never merge, tag, release, force-push, rewrite history or touch other branches.
+
+## 8. Technical debt and Issues
+Every finding is fixed and validated, or recorded in an Issue (impact, priority P0–P3, acceptance criteria, source link), or explicitly discarded with a reason. Search before creating. An Issue is not authorization to implement.
+
+## 9. Dependencies and releases
+New dependencies need justification. No unrequested upgrades; Dependabot PRs follow normal review. Releases only from owner-created tags; published artifacts are the ones CI tested.
+
+## 10. Security and privacy
+Apply this policy to private and public repositories alike. Publish only the minimum technical information needed for reproducibility, maintenance and review.
+
+- Never publish personal or employment details, physical device names, operating-system usernames, private absolute paths, network shares, private IP addresses or hostnames, operational infrastructure identifiers, account identifiers, credentials, tokens, signed URLs, personal media or other sensitive user data.
+- Use repository-relative paths, synthetic fixtures, placeholders and approved neutral environment identifiers (such as DEV-01 and DEV-02) where a distinction is necessary. Never publish the mapping between neutral identifiers and real devices, people or locations.
+- This applies to source code, tests, fixtures, configuration examples, documentation, branch names, commit titles and messages, PR and Issue titles/descriptions/comments, reviews, release notes, repository descriptions, CI logs, screenshots, attachments and artifacts. Do not copy raw terminal output, stack traces, prompts, environment dumps or screenshots without inspecting and sanitizing them.
+- AI attribution is generic. Never name the person who asked for the work, and never link to or identify a chat, project, thread or session, even a private one; this overrides the default attribution lines of any tool. Commits use the account name and its GitHub `noreply` address.
+- Keep secrets and private operational evidence outside Git and GitHub, including private repositories and restricted artifacts. Preserve useful technical evidence in sanitized form. Do not change legitimate repository-relative paths, public dependency references or technical identifiers required by the versioned contract.
+- Before committing, pushing or publishing anything to GitHub, review the complete outgoing content (including staged diff, commit message and publication text) for sensitive information. Check generated evidence and attachments separately; automated checks complement, not replace, this review. If uncertain, redact or withhold the sensitive detail and consult the user privately.
+- If sensitive information is already published, notify the user privately without repeating it in public comments. Assess remediation and credential revocation/rotation where relevant. Do not rewrite Git history, force-push or perform destructive remediation without explicit authorization.
+
+## 11. Project-specific rules
+### Media safety
+- Never alter or remove an original source. Write temporary output, validate it, then publish it safely. Never overwrite an existing destination by default. After a failure, keep useful diagnostics and apply the documented cleanup and recovery policy.
+- Run `ffprobe` and `ffmpeg` as subprocesses with argument arrays. Never use `shell=True` or execute command strings supplied by the user.
+- Build explicit stream mappings; never rely on FFmpeg's automatic selection. Preserve stream order and the supported language, title, default and disposition metadata, or state the limitation clearly.
+- Do not assume that a codec fits a container. Apply a tested policy with actionable validation errors.
+- Cancellation must stop the whole Windows process tree and never publish incomplete output. Report progress where possible and say when it cannot be calculated reliably.
+- Show bounded, sanitized diagnostics. Never expose raw FFmpeg logs or unexpected exception text.
+
+### Architecture
+- Keep the desktop UI, application services, domain, probing, planning, execution, validation and publication separate. The core must work without the GUI.
+
+### Network sources (D24, ADR-039)
+- Regular files on trusted Windows mapped drives and direct UNC paths are allowed as read-only media and SRT sources. Preserve the resolved source identity, original stream indices, reinspection, revision binding and change detection.
+- Reject URLs, protocol inputs and paths that are not regular files. Keep FFmpeg and ffprobe arguments file-only.
+- Inputs do not authorize network outputs. Reject UNC, remote and unknown Windows destinations, and check again before staging and publication.
+- Simulated UNC tests are not evidence for real SMB shares. Checks on real shares are opt-in and use tiny synthetic files supplied by the owner. Never create shares, mappings or credentials implicitly.
+
+### Validation boundaries
+- Tests use synthetic local media. They never need copyrighted samples, network access, private files or credentials.
+- GUI, executable and packaging checks require Windows. Windows Server CI does not establish consumer Windows 10/11 acceptance.
+- Never claim that an acceptance criterion passed without concrete evidence.
+- For UI changes, read `docs/17-WINDOWS-DESKTOP-UI.md` and `docs/18-UX-VALIDATION.md`.
+
+### Workflows
+- Before selecting an Action, verify that its version exists and that it runs on a supported Node.js runtime. Never suppress deprecation warnings.
+- Run `python scripts/check_yaml.py` and actionlint after workflow changes, and read the logs of the final run for deprecation warnings.
+
+### Documentation
+- `docs/00-CURRENT-STATUS.md` is the only live status. Replace outdated statements instead of appending dated or per-PR sections.
+- When behavior changes, update the affected contract (documents 13 to 21) and record new decisions in `docs/06-ARCHITECTURE-DECISIONS.md`.
+
+### Distributed documents
+`LICENSE` and `docs/PORTABLE-USAGE.md` ship with the executable. Keep their names and update them with any change that affects them.
