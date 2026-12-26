@@ -1,0 +1,17 @@
+name: platform-minimal
+version: 1
+description: Documentary SDD with proposal and delta specs only
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Motivation, scope, constraints and acceptance criteria
+    template: proposal.md
+    instruction: Describe the change, its exclusions, validation and Definition of Done.
+    requires: []
+  - id: specs
+    generates: specs/**/*.md
+    description: Delta requirements and observable scenarios per capability
+    template: specs/spec.md
+    instruction: Write deltas with normative requirements and WHEN/THEN scenarios.
+    requires:
+      - proposal

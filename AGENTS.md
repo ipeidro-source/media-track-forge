@@ -6,6 +6,7 @@ Windows desktop application that inspects, remuxes, extracts and cleans the vide
 ## 2. Sources of truth
 GitHub is the single source of truth. Read selectively, only what the task needs:
 - `docs/status.md` — current state and next step (read first).
+- `openspec/specs/` — current observable behaviour.
 - `docs/architecture.md`, `docs/decisions/` — structure and approved decisions.
 - `docs/development.md` — environment, canonical validation commands, CI, release.
 - GitHub Issues — the only backlog, including technical debt.
@@ -63,6 +64,12 @@ Apply this policy to private and public repositories alike. Publish only the min
 - Reject URLs, protocol inputs and paths that are not regular files. Keep FFmpeg and ffprobe arguments file-only.
 - Inputs do not authorize network outputs. Reject UNC, remote and unknown Windows destinations, and check again before staging and publication.
 - Simulated UNC tests are not evidence for real SMB shares. Checks on real shares are opt-in and use tiny synthetic files supplied by the owner. Never create shares, mappings or credentials implicitly.
+
+### OpenSpec
+- Use the pinned OpenSpec CLI and the approved `platform-minimal` schema. `scripts/validate_openspec.py`, `scripts/install-openspec.sh`, `openspec/schemas/` and `tools/openspec/` are copied from engineering-standards: never edit them here.
+- `openspec/specs/` describes current behavior; `openspec/changes/` describes proposed changes. Every functional change starts with a Change. Refactors, CI, dependency and documentation changes do not need one.
+- Write observable requirements with scenarios and preserve unaffected requirements. Do not consolidate behavior before implementation and acceptance.
+- Validation and archive do not grant approval, DONE or merge authorization.
 
 ### Validation boundaries
 - Tests use synthetic local media. They never need copyrighted samples, network access, private files or credentials.

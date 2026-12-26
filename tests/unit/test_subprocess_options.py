@@ -45,11 +45,17 @@ def test_real_child_has_no_windows_console_and_retains_stdout() -> None:
     assert audit.verified and audit.count == 1
 
 
+# Copied from engineering-standards and never edited here; it only runs on Linux.
+LINUX_ONLY = {"scripts/validate_openspec.py"}
+
+
 def test_noninteractive_launch_inventory_requires_explicit_creation_flags() -> None:
     root = Path(__file__).resolve().parents[2]
     missing = []
     for folder in ("src", "scripts", "tests"):
         for path in (root / folder).rglob("*.py"):
+            if path.relative_to(root).as_posix() in LINUX_ONLY:
+                continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if (
                     isinstance(node, ast.Call)

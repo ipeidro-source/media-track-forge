@@ -56,6 +56,19 @@ the Linux x64 archive and checks the recorded hash before execution. This is a
 standalone Go binary, with no JavaScript Action runtime. Review its version and
 hash manually with workflow changes; Dependabot cannot update this shell URL.
 
+OpenSpec, on Linux x64 or WSL2:
+
+```bash
+bash scripts/install-openspec.sh
+python scripts/validate_openspec.py
+```
+
+`openspec/specs/` describes the current behavior. The installer checks the version and
+SHA-256 pinned in `tools/openspec/`, and the validation script also rejects changes to the
+approved schema. Both files, the schema and the pins are copied from
+[engineering-standards](https://github.com/ipeidro-source/engineering-standards); do not
+edit them here. The `OpenSpec` CI job runs the same commands.
+
 Unit tests use the installed package, including invocation outside the checkout,
 and require no media tools. Integration tests use pytest temporary directories
 and subsecond locally generated synthetic media; missing tools/fixture encoders

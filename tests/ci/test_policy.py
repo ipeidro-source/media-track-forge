@@ -59,6 +59,7 @@ class PolicyTests(unittest.TestCase):
                 "changes": {"result": "success", "outputs": {"full": full}},
                 "test": {"result": "success"},
                 "workflows": {"result": "success"},
+                "openspec": {"result": "success"},
                 "windows": {
                     "result": "success",
                     "outputs": {"onefile_id": "1", "portable_id": "2"},
@@ -67,7 +68,7 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(evaluate(needs), [])
             needs["windows"] = {"result": "skipped"}
             self.assertEqual(bool(evaluate(needs)), full == "true")
-            for job in ("changes", "test", "workflows", "windows"):
+            for job in ("changes", "test", "workflows", "openspec", "windows"):
                 for state in ("failure", "cancelled", "skipped", None):
                     with self.subTest(full=full, job=job, state=state):
                         old = needs[job]
@@ -81,6 +82,7 @@ class PolicyTests(unittest.TestCase):
             "changes": {"result": "success", "outputs": {"full": "true"}},
             "test": {"result": "success"},
             "workflows": {"result": "success"},
+            "openspec": {"result": "success"},
             "windows": {"result": "success", "outputs": {}},
         }
         self.assertTrue(evaluate(needs))

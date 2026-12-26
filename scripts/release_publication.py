@@ -30,6 +30,7 @@ RELEASE_METADATA = {"CI-SHA256SUMS.txt", "RELEASE-PROVENANCE.json", *MANIFESTS}
 CI_JOBS = {
     "changes",
     "Workflow validation",
+    "OpenSpec",
     "Test (windows-2025, Python 3.11)",
     "Test (windows-2025, Python 3.12)",
     "Test (windows-2025, Python 3.13)",
