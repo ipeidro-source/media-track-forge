@@ -1,0 +1,35 @@
+name: Bug
+description: Something does not work as documented
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include personal data, credentials, private paths, media files or raw FFmpeg logs.
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: What happens, with sanitized error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps. Prefer an example that anyone can run.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Application version and build shown in the header, Windows version, and FFmpeg and ffprobe versions.
+    validations:
+      required: true

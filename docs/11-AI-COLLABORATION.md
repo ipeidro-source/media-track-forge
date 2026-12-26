@@ -1,6 +1,6 @@
 # 11 — AI Collaboration and Knowledge Management
 
-**Status:** current workflow since December 20, 2026 (ADR-056). The former ChatGPT + Codex workflow is archived in [docs/archive](archive/CHATGPT-PROJECT-INSTRUCTIONS.md).
+**Status:** current workflow since December 20, 2026 (ADR-056 and ADR-057). The former ChatGPT + Codex workflow is archived in [docs/archive](archive/CHATGPT-PROJECT-INSTRUCTIONS.md).
 
 ## 1. Roles
 
@@ -8,9 +8,9 @@
 | --- | --- |
 | Owner | Approves requirements, decisions, scope changes, merges, tags and Releases |
 | Project assistant (Claude project) | Requirements, architecture and ADR reviews, roadmap and backlog, trade-off analysis, implementation specifications and PR review |
-| Implementation agent (Claude Code) | Implements owner-authorized scopes on topic branches, writes tests, runs checks and prepares PRs following [CLAUDE.md](../CLAUDE.md) |
+| Implementation agent (Claude Code) | Implements owner-authorized scopes on topic branches, writes tests, runs checks and prepares PRs following [AGENTS.md](../AGENTS.md) |
 
-Another implementation agent may be used under the same rules. `AGENTS.md` points to `CLAUDE.md` so that a single copy of the repository instructions is maintained.
+Another implementation agent may be used under the same rules. `CLAUDE.md` only imports `AGENTS.md`, so that a single copy of the repository instructions is maintained.
 
 ## 2. Source hierarchy
 
@@ -28,7 +28,7 @@ If sources conflict, name the conflict and the relevant commits. Do not silently
 | File | Content |
 | --- | --- |
 | `README.md` | Product overview and documentation index |
-| `CLAUDE.md` | Repository rules for implementation agents (`AGENTS.md` points here) |
+| `AGENTS.md` | Repository rules for implementation agents (`CLAUDE.md` only imports it) |
 | `docs/00-CURRENT-STATUS.md` | **Single live implementation, release and acceptance status** |
 | `docs/01-VISION-AND-SCOPE.md` | Vision, users and scope |
 | `docs/02-ROADMAP.md` | Milestones and approval gates |
