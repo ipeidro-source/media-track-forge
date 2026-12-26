@@ -13,6 +13,8 @@ dist/
 *.zip
 .tools/
 .coverage
+.coverage.*
+coverage.json
 htmlcov/
 # IDE
 .vscode/

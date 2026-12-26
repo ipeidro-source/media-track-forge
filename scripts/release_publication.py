@@ -35,6 +35,7 @@ CI_JOBS = {
     "Test (windows-2025, Python 3.12)",
     "Test (windows-2025, Python 3.13)",
     "Test (ubuntu-24.04, Python 3.12)",
+    "Coverage",
     "Windows distributions",
     "CI result",
 }
@@ -204,8 +205,9 @@ def require_full_jobs(jobs: list[dict[str, Any]]) -> None:
             "Verify onefile PE, resources and privacy",
             "Test relocated onefile GUI and real operation",
             "Package, extract and test the actual ZIP; verify final checksums",
+            "Require both artifact identities",
         },
-        "CI result": {"Require every planned validation and tested artifact"},
+        "CI result": {"Require every planned validation"},
     }
     for job, expected in required_steps.items():
         passed = {s["name"] for s in by_name[job]["steps"] if s["conclusion"] == "success"}

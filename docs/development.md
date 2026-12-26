@@ -32,7 +32,7 @@ Run the application with `python -m mediatrack_forge.ui.desktop`, or inspect a f
 python -m ruff check .
 python -m ruff format --check .
 python -m mypy
-python -m pytest tests/unit tests/ci
+python -m pytest tests/unit tests/test_ci_policy.py
 python -m pytest tests/integration -m integration -v -s
 python -m pytest tests/gui -v  # native Windows only
 python scripts/check_yaml.py
@@ -41,6 +41,8 @@ python -m build --no-isolation
 ```
 
 Use `python -m pytest`, not bare `pytest`: some tests import the repository-level `scripts` package.
+
+Add `--cov` to a pytest command to measure line and branch coverage of `src`, and `--cov-append` to add the next ones.
 
 OpenSpec, on Linux x64 or WSL2:
 
@@ -55,7 +57,7 @@ python scripts/validate_openspec.py
 
 | Folder | Content | Needs |
 | --- | --- | --- |
-| `tests/ci` | CI policy, run with the standard library before installing anything | Python |
+| `tests/test_ci_policy.py` | Common CI policy, run with the standard library before installing anything | Python |
 | `tests/unit` | Domain, planning, controller, processes, validation, release and tools | Installed package |
 | `tests/integration` | Real operations with FFmpeg: compatibility matrix, execution, extraction, SRT and AVI recovery | FFmpeg and ffprobe |
 | `tests/gui` | Real window in isolated processes | Windows |
@@ -78,12 +80,23 @@ The workflow runs on Pull Requests, pushes to `main`, by hand and from the relea
 | --- | --- |
 | `changes` | Tests the policy and decides whether the full validation is needed |
 | `Test (...)` | Windows with Python 3.11, 3.12 and 3.13, and Ubuntu with 3.12: lint, format, types, unit tests, YAML and package build. With Python 3.12, also integration; on Windows, also GUI |
-| `Workflow validation` | actionlint, with its checksum verified |
+| `Workflow validation` | Checksum of the common policy, and actionlint with its checksum verified |
 | `OpenSpec` | Contract, specs and active Changes |
+| `Coverage` | Compares the coverage with `main` |
 | `Windows distributions` | Builds, verifies and packages both formats |
 | `CI result` | Requires every planned job. It is the check that the ruleset of `main` requires |
 
-`scripts/ci_policy.py` has a short list of documents whose changes skip integration, GUI and Windows builds. Any other path, missing history or doubt requires everything, and so do manual runs, tags and releases. A new job must be added to `CI result`, to `ci_policy.py` and to `CI_JOBS` in `scripts/release_publication.py`; tests check that they match.
+`scripts/ci_policy.py` and `tests/test_ci_policy.py` are copies of the version of engineering-standards named in their first line, and CI rejects local changes through `tools/ci-policy/SHA256SUMS`. The settings of this repository are in `.github/ci-policy.toml`: the documents that skip the heavy jobs and when each job is required. Changes in `openspec/` documents run only the OpenSpec job. Any other path, missing history or doubt requires everything, and so do manual runs, tags and releases.
+
+A new job must be added to `CI result`, to `.github/ci-policy.toml` and to `CI_JOBS` in `scripts/release_publication.py`. CI and a test check that they match.
+
+### Coverage
+
+There is no minimum coverage, but it must not drop. The tests on Windows with Python 3.12 produce the report, including the processes of the GUI scenarios. `Coverage` shows it in the run summary and compares it with the latest `coverage-baseline` artifact of `main`. A Pull Request fails if line or branch coverage drops by more than 0.1 points. Without a baseline, because none was published or it expired after 90 days, the job passes with a warning; the next full CI run on `main` publishes a new one.
+
+To accept a justified drop, state the reason in the Pull Request; the owner adds the label `coverage:accepted-drop` and re-runs the `Coverage` job.
+
+### Actions and runners
 
 Actions are pinned by commit SHA with the version in a comment, and run on a supported Node.js runtime. Runners are explicit: `windows-2025` and `ubuntu-24.04`; review them against the [available images](https://github.com/actions/runner-images#available-images) before a release. Read the logs of the final run for deprecation warnings.
 
