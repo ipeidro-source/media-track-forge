@@ -36,11 +36,11 @@ jobs:
       commit: ${{ steps.target.outputs.commit }}
       run-id: ${{ steps.target.outputs.run_id }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Validate exact version tag and integrated commit
@@ -75,10 +75,10 @@ jobs:
       TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
       SOURCE_RUN_ID: ${{ needs.validate.outputs.run-id }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Require exact trusted CI artifact identities
@@ -88,7 +88,7 @@ jobs:
           BUILT_ONEFILE: ${{ needs.build.outputs.onefile-artifact-id }}
           BUILT_PORTABLE: ${{ needs.build.outputs.portable-artifact-id }}
         run: python -m scripts.release_publication select
-      - uses: actions/download-artifact@v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ steps.source.outputs.onefile_id }}
           github-token: ${{ github.token }}
@@ -96,7 +96,7 @@ jobs:
           path: release-input/onefile
           merge-multiple: true
           digest-mismatch: error
-      - uses: actions/download-artifact@v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ steps.source.outputs.portable_id }}
           github-token: ${{ github.token }}
@@ -111,7 +111,7 @@ jobs:
           ONEFILE_DIGEST: ${{ steps.source.outputs.onefile_digest }}
           PORTABLE_DIGEST: ${{ steps.source.outputs.portable_digest }}
         run: python -m scripts.release_publication prepare
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: bundle
         with:
           name: verified-release-${{ needs.validate.outputs.tag }}
@@ -136,14 +136,14 @@ jobs:
       TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
       SOURCE_RUN_ID: ${{ needs.validate.outputs.run-id }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify.outputs.bundle-id }}
           path: release-ready

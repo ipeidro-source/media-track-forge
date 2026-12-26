@@ -32,7 +32,7 @@ All ADRs, technical notes, source comments, issues, commits, PR descriptions, UI
 
 ADR-014 (accepted for PR-01): setuptools src layout, a single literal package version, no runtime dependencies, exact development dependency pins and four layer namespaces. Alternatives were a GUI-bound scaffold or premature media interfaces; both add scope without testable product behavior.
 
-ADR-015 (accepted for PR-01): Node 24 Actions with exact stable tags, explicit supported Windows 2025 / Ubuntu 24.04 images, weekly reviewed Dependabot PRs, actionlint and actual CI log review. Tags favor readable maintenance over SHA immutability; runner labels still receive image updates. Release automation remains disabled until meaningful executable tests and licensing gates exist. Details and evidence: [development and delivery](12-DEVELOPMENT-AND-DELIVERY.md).
+ADR-015 (accepted for PR-01): Node 24 Actions with exact stable tags, explicit supported Windows 2025 / Ubuntu 24.04 images, weekly reviewed Dependabot PRs, actionlint and actual CI log review. Tags favor readable maintenance over SHA immutability; runner labels still receive image updates. Release automation remains disabled until meaningful executable tests and licensing gates exist. Details and evidence: [development and delivery](12-DEVELOPMENT-AND-DELIVERY.md). **Amended December 26, 2026:** Actions are pinned by full commit SHA, as engineering-standards requires; a version comment keeps them readable and Dependabot updates both.
 
 ## November 14, 2026 - approved PR-02 D1-D3
 
@@ -564,3 +564,18 @@ document 00 instead of appending per-PR sections. Alternatives: keep `AGENTS.md`
 source (Claude Code does not load it automatically) or duplicate both files (drift).
 Roles, approval rules, language and privacy policies are unchanged. Accepted ADR texts
 that name the former tools remain historical.
+
+### ADR-057 — Adopt engineering-standards, December 26, 2026
+
+Owner approved adopting [engineering-standards](https://github.com/ipeidro-source/engineering-standards)
+v1.2.0 with the Python profile, in a series of reviewed pull requests without functional
+changes: instructions, document names, CI hardening, release verification, docstrings,
+OpenSpec baseline, document cleanup, common CI policy with coverage, and finally uv with a
+single version source. New functional work waits until the series is complete.
+
+`AGENTS.md` becomes the single instruction file and `CLAUDE.md` only imports it, which
+supersedes that part of ADR-056. The uv change comes last because it replaces the Python
+interpreter embedded in the executable and needs a manual check on Windows. Until the
+series is complete, document 12 describes the tooling that is actually in use.
+`docs/PORTABLE-USAGE.md` keeps its name because it ships with the executable. Decisions up
+to this one stay together in one historical file; later ones use one file each.
