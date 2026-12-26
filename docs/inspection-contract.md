@@ -1,9 +1,6 @@
-# Inspection JSON contract - schema version 1
+# Inspection JSON contract (`schema_version` 1)
 
-> **Evolution note:** This PR-02 contract is unchanged. Historical descriptions of later functionality being deferred refer to its original scope, not present status. PR-01–PR-06 are merged; see the [current status](status.md). D24 allows trusted UNC/mapped **input** but not network output.
-
-PR-02 implements inspection only for FR-01 and FR-02. It does not establish output
-container compatibility, track editing or any remux/extraction acceptance criterion.
+`mediatrack-forge inspect` and `InspectionService` read a media file with ffprobe and return a normalized snapshot. Inspection does not decide output compatibility.
 
 ## Invocation and output
 
@@ -25,7 +22,7 @@ Errors emit a concise English message on stderr, no JSON, and no ordinary traceb
 | 5 | ffprobe exceeded its wall-clock timeout (default 30 seconds) |
 | 6 | Invalid UTF-8/JSON, unusable structure or captured output exceeded safety limits |
 
-## Complete field definitions
+## Fields
 
 All fields below are always emitted. Missing/unusable optional scalar metadata is
 `null`; absent collections are `[]` or `{}`. Unknown ffprobe fields are ignored.
@@ -129,19 +126,11 @@ argument array with `shell=False`, detached stdin, and:
 ffprobe -v error -protocol_whitelist file -of json -show_format -show_streams -show_chapters -i <absolute-path>
 ```
 
-Options are verified against [ffprobe documentation](https://ffmpeg.org/ffprobe.html)
-and the [protocol whitelist documentation](https://ffmpeg.org/ffmpeg-protocols.html#Protocol-Options).
-The supported synthetic containers are tested against the real binary in CI.
-Remote URLs and protocol-style inputs remain rejected. D24 permits trusted Windows
-UNC and mapped-drive filesystem sources read-only, including mapped paths that resolve
-to UNC. Extended UNC file paths are accepted; other device paths remain blocked.
-UNC inputs on non-Windows platforms are unsupported.
-Nested HTTP access is rejected by the file-only whitelist. The whitelist is not
-an OS filesystem sandbox: local references can read other local files, and mounted
-network filesystems may be reached through the OS file provider. Use trusted sources
-and executables; no credentials or shares are configured by the product. No ffprobe
-binary is bundled. Inspection invokes only ffprobe; separate execution services may
-invoke FFmpeg under their own contracts. D24 does not authorize network publication.
+The options are documented in [ffprobe](https://ffmpeg.org/ffprobe.html) and in the
+[protocol whitelist](https://ffmpeg.org/ffmpeg-protocols.html#Protocol-Options). URLs and
+other protocol inputs are rejected, also when they are nested in a playlist. The whitelist
+is not a filesystem sandbox: a file can still reference other local files. Use trusted
+sources and executables. ffprobe is not bundled.
 
 Captured stdout is capped at 8 MiB and stderr at 64 KiB, with concurrent draining
 and termination on overflow. Raw diagnostics are never printed; bounded English
@@ -157,17 +146,13 @@ Integration tests also compare file content/hash. Size/mtime checks are not a
 cryptographic identity and cannot prevent every concurrent replacement race.
 No guarantee of stream indices remaining valid after a file changes is made.
 
-## D24 Windows source compatibility
+## Windows network sources
 
-The schema_version 1 fields/types/units remain unchanged. source.path is still the
-strictly resolved native absolute path, which may now be canonical UNC on Windows.
-Mapped/direct paths resolving to that same file share its snapshot/reference.
-Existing local documents remain unchanged. Reinspection uses the reviewed canonical
-path; remapping a drive letter cannot redirect an existing plan. Different aliases
-that the OS does not canonicalize together are not universally deduplicated.
-Share access denied, missing/disconnected sources and changed snapshots are controlled
-errors. Network caching/coarse metadata and same-metadata edits remain limitations;
-no full file hash or transaction snapshot is promised. Filesystem resolution/stat/open
-can wait for OS network timeouts independently of the subprocess timeout. The GUI
-displays the specific controlled error; raw vendor logs remain suppressed. Document
-17 distinguishes simulated coverage from opt-in actual-share evidence.
+Regular files on trusted mapped drives and UNC paths are accepted read-only, including the
+extended form `\\?\UNC\server\share\file`. Other device paths, and UNC paths outside Windows,
+are rejected. `source.path` can then be a canonical UNC path; a mapped drive that resolves to
+the same file has the same identity, but other aliases are not detected as duplicates.
+
+Filesystem calls can wait for the network longer than the ffprobe limit. Network caches,
+coarse times and edits that keep size and time can hide a change. No credentials or shares
+are configured.
