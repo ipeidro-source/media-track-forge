@@ -13,8 +13,6 @@ from typing import Any
 DOCS_ONLY = frozenset(
     {
         "docs/status.md",
-        "docs/vision-and-scope.md",
-        "docs/roadmap.md",
         "docs/ux-validation.md",
     }
 )

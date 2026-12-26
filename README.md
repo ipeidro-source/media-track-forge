@@ -9,7 +9,7 @@ A free, open-source, Windows-first desktop media track manager built with Python
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
 
-**[Windows downloads](https://github.com/ipeidro-source/media-track-forge/releases)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Roadmap](docs/roadmap.md)
+**[Windows downloads](https://github.com/ipeidro-source/media-track-forge/releases)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Current status](docs/status.md)
 
 > Early development preview. See the [v0.1.1 pre-release notes](docs/releases/v0.1.1.md) for changes since v0.1.0. Consumer Windows 10/11 acceptance remains pending.
 
@@ -46,7 +46,7 @@ Extraction has its own narrower matrix: selected H.264/HEVC, AAC, MP3 and SRT wo
 
 - No audio/video transcoding, arbitrary codec passthrough, general external audio/video imports, batch processing or subtitle synchronization.
 - Trusted Windows mapped-drive and UNC inputs are supported read-only; outputs must use supported local volumes. Network output is not implemented.
-- In v0.1.1, [Review](docs/execution-recovery-and-icon.md) samples XviD AVI video before MKV remux. Tests cover 25 fps with dual multichannel AC3 and 30 fps with stereo AC3. A missing timestamp alone does not qualify a file for recovery. Generation requires confirmation and independent validation. This feature is absent from v0.1.0.
+- [Review](docs/avi-timestamp-recovery.md) samples XviD AVI video before MKV remux. Tests cover 25 fps with dual multichannel AC3 and 30 fps with stereo AC3. A missing timestamp alone does not qualify a file for recovery. Generation requires confirmation and independent validation.
 - Some legacy AVI layouts and complex duration or timing cases remain unsupported. See [#25](https://github.com/ipeidro-source/media-track-forge/issues/25) and [#26](https://github.com/ipeidro-source/media-track-forge/issues/26). Unsupported or unverified output fails safely.
 
 ## Development
@@ -89,7 +89,7 @@ python -m pytest tests/gui -v
 
 Real-media integration requires FFmpeg/ffprobe on PATH and uses synthetic fixtures. Native GUI tests require Windows. The core is tested on Windows and Ubuntu, with additional native desktop and packaged-operation tests on Windows.
 
-See [quality and testing](docs/quality-and-testing.md) and [Windows packaging](docs/windows-portable-distribution.md) for the isolated build environment, PyInstaller recipes, license inventory, checksums and verification.
+See the [development guide](docs/development.md) and [Windows packaging](docs/windows-portable-distribution.md) for the isolated build environment, PyInstaller recipes, license inventory, checksums and verification.
 
 ## Contributing
 
@@ -99,11 +99,11 @@ Open or search [GitHub Issues](https://github.com/ipeidro-source/media-track-for
 
 | Area | Reference |
 | --- | --- |
-| Product | [Vision](docs/vision-and-scope.md) · [Roadmap](docs/roadmap.md) · [Requirements](docs/product-requirements.md) |
-| Engineering | [Architecture](docs/architecture.md) · [Domain model](docs/domain-model.md) · [Decisions](docs/decisions/0001-0057-architecture-decisions.md) |
-| Contracts | [Inspection](docs/inspection-contract.md) · [Planning](docs/operation-plan-contract.md) · [Execution](docs/execution-and-validation-contract.md) |
+| Product | [Scope and requirements](docs/product-requirements.md) · [Current status](docs/status.md) |
+| Engineering | [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Decisions](docs/decisions/0001-0057-architecture-decisions.md) |
+| Contracts | [Inspection](docs/inspection-contract.md) · [Planning](docs/operation-plan-contract.md) · [Execution](docs/execution-and-validation-contract.md) · [Codecs and SRT](docs/codec-and-srt-compatibility.md) · [Extraction](docs/external-tracks-extraction-and-cancellation.md) · [AVI recovery](docs/avi-timestamp-recovery.md) |
 | Desktop and distribution | [Wizard](docs/windows-desktop-ui.md) · [Portable usage](docs/PORTABLE-USAGE.md) · [Packaging](docs/windows-portable-distribution.md) |
-| Project maintenance | [Current status](docs/status.md) · [Risks](docs/risks-and-open-questions.md) · [Agent instructions](AGENTS.md) · [AI collaboration](docs/ai-collaboration.md) |
+| Project maintenance | [UX validation](docs/ux-validation.md) · [Agent instructions](AGENTS.md) |
 
 ## License
 

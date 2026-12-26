@@ -507,7 +507,7 @@ The approved correction separates observed timestamp risk from eligibility.
 Bind integer slot count, packet identities, decoded picture relationships and
 original anchors to the decision. A fixed sequence of missing timestamps would
 exclude variable runs of reference pictures. Keep inspection bounded and use
-the [qualification rules](../execution-recovery-and-icon.md). A safely failed
+the [qualification rules](../avi-timestamp-recovery.md). A safely failed
 preserve job can return to Review even if its first sample was inconclusive.
 The failure itself grants no authority to generate timestamps.
 
@@ -533,8 +533,6 @@ the main window icon explicitly. Resolve the ICO relative to the package and
 keep the desktop usable if Windows shell integration or the file is unavailable.
 Distribution checks require both. See the [Windows portable distribution contract](../windows-portable-distribution.md).
 
-See the [implementation brief](../execution-recovery-and-icon.md) for acceptance cases and deferred decisions.
-
 ### ADR-055 — Desktop build identity (implemented)
 
 For [#34](https://github.com/ipeidro-source/media-track-forge/issues/34), show
@@ -556,9 +554,9 @@ diagnostic identifier separate from operation authorization and artifact checksu
 Owner approved migrating project management from a ChatGPT project with Codex to a
 Claude project with Claude Code. `CLAUDE.md` becomes the single maintained repository
 instruction file; `AGENTS.md` only points to it so other agents remain supported.
-[AI collaboration](../ai-collaboration.md) describes the collaboration workflow and the previous ChatGPT instructions
+An AI collaboration document describes the collaboration workflow and the previous ChatGPT instructions
 are archived under `docs/archive/`. The Codex plan is renamed to a tool-neutral
-[implementation plan](../implementation-plan.md). The [current status](../status.md) is the single live implementation, release and
+implementation plan. The [current status](../status.md) is the single live implementation, release and
 acceptance status; other documents must not restate current status, and agents update
 the [current status](../status.md) instead of appending per-PR sections. Alternatives: keep `AGENTS.md` as the
 source (Claude Code does not load it automatically) or duplicate both files (drift).
@@ -577,5 +575,7 @@ single version source. New functional work waits until the series is complete.
 supersedes that part of ADR-056. The uv change comes last because it replaces the Python
 interpreter embedded in the executable and needs a manual check on Windows. Until the
 series is complete, the [development guide](../development.md) describes the tooling that is actually in use.
-`docs/PORTABLE-USAGE.md` keeps its name because it ships with the executable. Decisions up
+`docs/PORTABLE-USAGE.md` keeps its name because it ships with the executable.
+The document cleanup keeps only current contracts: overlapping documents are merged, pending work
+moves to Issues, and the removed plans, briefs and ChatGPT instructions stay in Git history. Decisions up
 to this one stay together in one historical file; later ones use one file each.
