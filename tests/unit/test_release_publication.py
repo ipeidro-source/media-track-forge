@@ -1,26 +1,36 @@
 """Release recovery must use the exact trusted build and never overwrite assets."""
 
 import hashlib
+import itertools
 import json
+import subprocess
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from zipfile import ZipFile
 
 import pytest
+import yaml
 
+from scripts import release_publication
 from scripts.package_release import sha256, verify_checksums
 from scripts.release_publication import (
     CI_JOBS,
     MANIFESTS,
     ONEFILE,
+    VISIBILITY_DELAYS,
+    ReleaseError,
     Target,
     check_run,
     matching_assets,
     prepare_files,
+    publish,
     require_full_jobs,
     select_artifact,
     version_from_tag,
 )
 
+ROOT = Path(__file__).resolve().parents[2]
 TARGET = Target("v0.1.0", "0.1.0", "a" * 40, 123)
 
 
@@ -169,3 +179,178 @@ def test_existing_assets_are_never_replaced(tmp_path: Path) -> None:
     for change in ({"digest": None}, {"state": "starter"}, {"name": "unknown"}, {"size": 0}):
         with pytest.raises(ValueError):
             matching_assets([asset | change], tmp_path)
+
+
+def test_recovery_knows_every_ci_job() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    names = set()
+    for key, job in workflow["jobs"].items():
+        name = job.get("name", key)
+        if "strategy" not in job:
+            names.add(name)
+            continue
+        matrix = job["strategy"]["matrix"]
+        cells = [*itertools.product(matrix["os"], matrix["python"])]
+        cells += [(cell["os"], cell["python"]) for cell in matrix["include"]]
+        for system, python in cells:
+            names.add(
+                name.replace("${{ matrix.os }}", system).replace("${{ matrix.python }}", python)
+            )
+    assert names == CI_JOBS
+
+
+class FakeGitHub:
+    """Minimal release API whose lists can lag behind what was just created."""
+
+    def __init__(self, directory: Path) -> None:
+        self.directory = directory
+        self.releases: list[dict[str, Any]] = []
+        self.assets: list[dict[str, Any]] = []
+        self.hidden_release_lists = 0
+        self.hidden_asset_lists = 0
+        self.creation_error: subprocess.SubprocessError | None = None
+        self.creations: list[dict[str, Any]] = []
+        self.uploads: list[str] = []
+        self.sleeps: list[float] = []
+
+    def add_release(self, identifier: int, **values: Any) -> dict[str, Any]:
+        release = {
+            "id": identifier,
+            "tag_name": TARGET.tag,
+            "draft": True,
+            "prerelease": True,
+            "body": "notes",
+        } | values
+        self.releases.append(release)
+        return release
+
+    def api(
+        self, endpoint: str, method: str = "GET", payload: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if method == "POST":
+            assert payload is not None and endpoint.endswith("/releases")
+            self.creations.append(payload)
+            if self.creation_error:
+                raise self.creation_error
+            return self.add_release(7)
+        release = next(r for r in self.releases if endpoint.endswith(f"/releases/{r['id']}"))
+        if method == "PATCH":
+            assert payload is not None
+            release.update(payload)
+        return release
+
+    def pages(self, endpoint: str) -> list[dict[str, Any]]:
+        if endpoint.endswith("/assets"):
+            if self.uploads and self.hidden_asset_lists:
+                self.hidden_asset_lists -= 1
+                return self.assets[:-1]
+            return self.assets
+        if self.creations and self.hidden_release_lists:
+            self.hidden_release_lists -= 1
+            return []
+        return self.releases
+
+    def gh(self, *args: str, payload: dict[str, Any] | None = None) -> str:
+        assert args[:3] == ("release", "upload", TARGET.tag)
+        file = Path(args[3])
+        self.uploads.append(file.name)
+        self.assets.append(
+            {
+                "name": file.name,
+                "state": "uploaded",
+                "size": file.stat().st_size,
+                "digest": "sha256:" + sha256(file),
+            }
+        )
+        return ""
+
+
+@pytest.fixture
+def github(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeGitHub]:
+    ready = tmp_path / "ready"
+    prepare_files(tmp_path / "source", ready, TARGET, source_fixture(tmp_path / "source"))
+    fake = FakeGitHub(ready)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/project")
+    monkeypatch.setattr(release_publication, "api", fake.api)
+    monkeypatch.setattr(release_publication, "pages", fake.pages)
+    monkeypatch.setattr(release_publication, "gh", fake.gh)
+    monkeypatch.setattr(release_publication, "git", lambda *args: "")
+    monkeypatch.setattr(release_publication, "require_live_tag", lambda target: None)
+    monkeypatch.setattr("scripts.release_publication.time.sleep", fake.sleeps.append)
+    yield fake
+
+
+@pytest.mark.parametrize("hidden", [0, 2, len(VISIBILITY_DELAYS)])
+def test_publication_waits_for_a_delayed_release(github: FakeGitHub, hidden: int) -> None:
+    github.hidden_release_lists = hidden
+    publish(github.directory, TARGET)
+    assert len(github.creations) == 1
+    assert github.creations[0]["draft"] and github.creations[0]["prerelease"]
+    assert github.sleeps == list(VISIBILITY_DELAYS[:hidden])
+    assert sorted(github.uploads) == sorted(p.name for p in github.directory.iterdir())
+    assert github.releases[0]["draft"] is False and github.releases[0]["prerelease"] is True
+
+
+def test_exhausted_wait_keeps_the_draft_for_the_next_run(github: FakeGitHub) -> None:
+    github.hidden_release_lists = len(VISIBILITY_DELAYS) + 1
+    with pytest.raises(ReleaseError, match="Draft release 7 was created"):
+        publish(github.directory, TARGET)
+    assert not github.uploads and github.releases[0]["draft"] is True
+    publish(github.directory, TARGET)
+    assert len(github.creations) == 1 and github.releases[0]["draft"] is False
+
+
+def test_existing_draft_receives_only_missing_assets(github: FakeGitHub) -> None:
+    github.add_release(5)
+    present = github.directory / "LICENSE.txt"
+    github.gh("release", "upload", TARGET.tag, str(present))
+    publish(github.directory, TARGET)
+    assert not github.creations
+    assert github.uploads.count(present.name) == 1
+    assert github.releases[0]["draft"] is False
+
+
+def test_delayed_assets_are_not_uploaded_again(github: FakeGitHub) -> None:
+    github.hidden_asset_lists = 2
+    publish(github.directory, TARGET)
+    assert len(github.uploads) == len(set(github.uploads))
+    assert github.sleeps == list(VISIBILITY_DELAYS[:2])
+
+
+def test_ambiguous_releases_block_publication(github: FakeGitHub) -> None:
+    github.add_release(5)
+    github.add_release(6)
+    with pytest.raises(ReleaseError, match="Ambiguous release"):
+        publish(github.directory, TARGET)
+    assert not github.creations and not github.uploads
+
+
+def test_another_release_listed_after_creation_is_ambiguous(
+    github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = {"id": 8, "tag_name": TARGET.tag}
+    lists = iter([[], [other]])
+    monkeypatch.setattr(release_publication, "pages", lambda endpoint: next(lists))
+    with pytest.raises(ReleaseError, match="Ambiguous release"):
+        publish(github.directory, TARGET)
+    assert not github.uploads
+
+
+@pytest.mark.parametrize(
+    ("error", "detail"),
+    [
+        (
+            subprocess.CalledProcessError(1, "gh", stderr="gh: private text (HTTP 403)"),
+            "HTTP 403",
+        ),
+        (subprocess.TimeoutExpired("gh", 120), "no HTTP status"),
+    ],
+)
+def test_failed_creation_is_not_retried(
+    github: FakeGitHub, error: subprocess.SubprocessError, detail: str
+) -> None:
+    github.creation_error = error
+    with pytest.raises(ReleaseError, match=detail) as failure:
+        publish(github.directory, TARGET)
+    assert "private text" not in str(failure.value)
+    assert len(github.creations) == 1 and not github.sleeps

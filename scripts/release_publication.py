@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,9 @@ CI_JOBS = {
     "Windows distributions",
     "CI result",
 }
+
+# GitHub can take a few seconds to list what was just created (Issue #39).
+VISIBILITY_DELAYS = (1, 2, 4, 8, 15)
 
 
 class ReleaseError(ValueError):
@@ -353,6 +357,62 @@ def release_by_tag(tag: str) -> dict[str, Any] | None:
     return releases[0] if releases else None
 
 
+def create_draft(target: Target, notes: str) -> dict[str, Any]:
+    """Create the draft pre-release once and return it when the release list shows it.
+
+    The identity comes from the creation response, so a delayed list is never read as a
+    failed creation, and creation is never repeated. Uploads find a draft through the list.
+    """
+    payload = {
+        "tag_name": target.tag,
+        "name": f"MediaTrack Forge {target.tag}",
+        "body": notes,
+        "draft": True,
+        "prerelease": True,
+        "generate_release_notes": True,
+    }
+    try:
+        created = api(f"repos/{repo()}/releases", "POST", payload)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        status = re.search(r"HTTP (\d{3})", str(exc.stderr))
+        detail = f"HTTP {status[1]}" if status else "no HTTP status"
+        raise ReleaseError(
+            f"GitHub did not confirm the release creation ({detail}). Check whether a draft "
+            "exists before running this job again"
+        ) from None
+    identifier = positive_id(str(created["id"]))
+    require(
+        created["tag_name"] == target.tag
+        and created["draft"] is True
+        and created["prerelease"] is True,
+        "Unexpected identity of the created release",
+    )
+    for delay in (*VISIBILITY_DELAYS, None):
+        listed = release_by_tag(target.tag)
+        if listed is not None:
+            require(listed["id"] == identifier, "Ambiguous release")
+            return listed
+        if delay is not None:
+            time.sleep(delay)
+    raise ReleaseError(
+        f"Draft release {identifier} was created, but GitHub does not list it yet. "
+        "Run only this failed job again; it continues with the same draft"
+    )
+
+
+def uploaded_assets(endpoint: str, directory: Path, expected: set[str]) -> set[str]:
+    """Return the verified remote assets, waiting for recent uploads to be listed.
+
+    An asset that differs is an error at once. Only a missing one is worth waiting for.
+    """
+    for delay in VISIBILITY_DELAYS:
+        found = matching_assets(pages(endpoint + "/assets"), directory)
+        if found == expected:
+            return found
+        time.sleep(delay)
+    return matching_assets(pages(endpoint + "/assets"), directory)
+
+
 def matching_assets(assets: list[dict[str, Any]], directory: Path) -> set[str]:
     names: set[str] = set()
     expected = inventory(directory)
@@ -400,23 +460,7 @@ def publish(directory: Path, target: Target) -> None:
     )
     release = release_by_tag(target.tag)
     if release is None:
-        gh(
-            "release",
-            "create",
-            target.tag,
-            "--repo",
-            repo(),
-            "--verify-tag",
-            "--draft",
-            "--prerelease",
-            "--title",
-            f"MediaTrack Forge {target.tag}",
-            "--notes",
-            notes,
-        )
-        release = release_by_tag(target.tag)
-    if release is None:
-        raise ReleaseError("Release creation could not be verified")
+        release = create_draft(target, notes)
     require(release["prerelease"] is True, "Stable release publication is not authorized")
     identifier = positive_id(str(release["id"]))
     endpoint = f"repos/{repo()}/releases/{identifier}"
@@ -424,7 +468,7 @@ def publish(directory: Path, target: Target) -> None:
     for name in sorted(expected - existing):
         gh("release", "upload", target.tag, str(directory / name), "--repo", repo())
     require(
-        matching_assets(pages(endpoint + "/assets"), directory) == expected,
+        uploaded_assets(endpoint, directory, expected) == expected,
         "Release upload incomplete",
     )
     require_live_tag(target)
