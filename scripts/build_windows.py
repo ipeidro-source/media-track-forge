@@ -5,7 +5,6 @@ import os
 import shutil
 import subprocess
 import sys
-from importlib.metadata import distribution
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,11 +32,6 @@ def main() -> None:
     identity = resources / RESOURCE
     identity.write_bytes(checkout_identity(ROOT, packaged=True).encoded())
     assets = [(str(path), "mediatrack_forge") for path in (icon, identity)]
-    # The application reads its version from here. The rest of the installed metadata contains
-    # the path of the checkout.
-    package = distribution("mediatrack-forge")
-    metadata = Path(str(package.locate_file(f"mediatrack_forge-{package.version}.dist-info")))
-    assets.append((str(metadata / "METADATA"), metadata.name))
     # This generated spec is private build input; absolute analysis paths never ship.
     prefix = f"import sys\nsys.path[:0] = {[str(ROOT), str(ROOT / 'src')]!r}\n"
     prefix += (
@@ -48,6 +42,12 @@ def main() -> None:
         f"a = Analysis([{str(ROOT / 'scripts/desktop_entry.py')!r}], "
         f"pathex={[str(ROOT / 'src')]!r}, datas=collect_data_files('customtkinter') + {assets!r}, "
         "excludes=['pytest','mypy','pip','pefile','PyInstaller','setuptools','build','wheel'])\n"
+    )
+    # PyInstaller collects the installed metadata of the application, which reads its version
+    # from METADATA. The other files contain the path of the checkout.
+    prefix += (
+        "a.datas = [item for item in a.datas if not item[0].startswith('mediatrack_forge-') "
+        "or Path(item[0]).name == 'METADATA']\n"
     )
     prefix += f"prepare(Path({str(ROOT)!r}), Path({str(notices)!r}), a.pure, a.binaries, a.datas)\n"
     prefix += f"a.datas += Tree({str(notices)!r}, prefix='notices')\npyz = PYZ(a.pure)\n"

@@ -83,6 +83,7 @@ def verify(executable: Path, mode: str) -> None:
     import pefile
     from PyInstaller.archive.readers import CArchiveReader
 
+    from mediatrack_forge import __version__
     from mediatrack_forge.build_identity import RESOURCE, checkout_identity
     from mediatrack_forge.distribution_metadata import FILENAME, resource_strings, version_tuple
 
@@ -152,6 +153,7 @@ def verify(executable: Path, mode: str) -> None:
     required = [
         identity_name,
         icon_name,
+        f"mediatrack_forge-{__version__}.dist-info/METADATA",
         "notices/LICENSE.txt",
         "notices/THIRD_PARTY_NOTICES.txt",
         "notices/THIRD_PARTY_COMPONENTS.json",

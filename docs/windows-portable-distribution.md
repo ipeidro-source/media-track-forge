@@ -49,7 +49,7 @@ The guidance proposes `winget install --id Gyan.FFmpeg --exact` ([manifest](http
 
 ## Notices
 
-`windows_licenses.py` creates the inventory from what PyInstaller actually included, so it cannot be copied from another application. It includes the notices of the packages, PyInstaller, Python and Tk, and the reviewed texts of [Tcl](https://github.com/tcltk/tcl/blob/core-8-6-13/license.terms), [Roboto](https://github.com/googlefonts/roboto-2/blob/main/LICENSE) and [OpenSSL](https://github.com/openssl/openssl/blob/openssl-3.0.13/LICENSE.txt). Review these when a runtime version changes. The notices, `LICENSE` and [the usage guide](PORTABLE-USAGE.md) are included in both formats and next to them.
+`windows_licenses.py` creates the inventory from what PyInstaller actually included, so it cannot be copied from another application. It includes the notices of the packages, PyInstaller, Python and Tk, and the reviewed texts of [Tcl](https://github.com/tcltk/tcl/blob/core-8-6-15/license.terms), [Roboto](https://github.com/googlefonts/roboto-2/blob/main/LICENSE) and [OpenSSL](https://github.com/openssl/openssl/blob/openssl-3.5.10/LICENSE.txt). Review these when a runtime version changes. The notices, `LICENSE` and [the usage guide](PORTABLE-USAGE.md) are included in both formats and next to them.
 
 ## Icon
 
