@@ -19,6 +19,7 @@ def video_clock(
     timeout: float,
     cancellation: CancellationToken | None,
 ) -> tuple[float, tuple[tuple[float, str], ...]]:
+    """Return the clock evidence that ffprobe reads from a video stream."""
     binary = shutil.which(executable or "ffprobe")
     if binary is None or (os.name == "nt" and Path(binary).suffix.lower() not in (".exe", ".com")):
         raise ValueError("Video timing probe unavailable")
@@ -73,6 +74,7 @@ def subtitle_clock_shift(
     timeout: float,
     cancellation: CancellationToken | None,
 ) -> float:
+    """Return the common offset, in seconds, between the source and output video clocks."""
     shifts = []
     for selected in plan.included:
         if selected.source_stream.kind != "video":

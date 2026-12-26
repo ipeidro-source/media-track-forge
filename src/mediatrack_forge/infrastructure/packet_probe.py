@@ -20,6 +20,7 @@ class PacketScanError(ValueError):
 
 
 def probe_failure(exc: InspectionError) -> PacketScanError:
+    """Convert a probe error into a packet scan error with a safe message."""
     if isinstance(exc, ProbeTimeoutError):
         return PacketScanError(
             "TIMEOUT",

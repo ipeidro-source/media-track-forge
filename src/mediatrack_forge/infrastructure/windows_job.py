@@ -42,6 +42,8 @@ class _Accounting(ctypes.Structure):
 
 
 class WindowsJob:
+    """Windows Job Object that contains a process and its children."""
+
     _kernel: ctypes.CDLL
     handle: int
 
@@ -84,10 +86,12 @@ class WindowsJob:
             raise OSError("Cannot configure process containment")
 
     def assign(self, process_handle: int) -> None:
+        """Add a process to the job."""
         if not self._kernel.AssignProcessToJobObject(self.handle, process_handle):
             raise OSError("Cannot assign process containment")
 
     def terminate(self) -> bool:
+        """Stop every process and return whether the job became empty in time."""
         if not self._kernel.TerminateJobObject(self.handle, 1):
             return False
         deadline = time.monotonic() + 5
@@ -103,4 +107,5 @@ class WindowsJob:
         return False
 
     def close(self) -> None:
+        """Close the job handle."""
         self._kernel.CloseHandle(self.handle)

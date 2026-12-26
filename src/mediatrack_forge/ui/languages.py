@@ -93,12 +93,14 @@ LANGUAGES = {
 
 
 def language_label(code: str) -> str:
+    """Return the label of a language code; unknown codes are kept as they are."""
     if code in LANGUAGES:
         return LANGUAGES[code] + (f" ({code})" if code else "")
     return f"Preserve original code ({code})"
 
 
 def language_choices(query: str, original: str) -> list[tuple[str, str]]:
+    """Return the codes and labels that match a search, including the original code."""
     choices = [(code, language_label(code)) for code in LANGUAGES]
     if original and original not in LANGUAGES:
         choices.append((original, language_label(original)))

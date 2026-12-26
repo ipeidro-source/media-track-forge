@@ -43,16 +43,19 @@ class ReleaseError(ValueError):
 
 
 def require(condition: bool, message: str) -> None:
+    """Raise ``ReleaseError`` with a safe message unless the condition holds."""
     if not condition:
         raise ReleaseError(message)
 
 
 def positive_id(value: str) -> int:
+    """Parse a positive decimal identity."""
     require(re.fullmatch(r"[1-9][0-9]*", value) is not None, "Invalid numeric identity")
     return int(value)
 
 
 def version_from_tag(tag: str) -> str:
+    """Return the version of a strict ``vX.Y.Z`` tag."""
     match = re.fullmatch(TAG_PATTERN, tag)
     if match is None or any(int(part) > 65535 for part in match.groups()):
         raise ReleaseError("Invalid version tag")
@@ -60,6 +63,7 @@ def version_from_tag(tag: str) -> str:
 
 
 def git(*args: str) -> str:
+    """Run Git and return its trimmed standard output."""
     from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
     return subprocess.check_output(
@@ -68,6 +72,7 @@ def git(*args: str) -> str:
 
 
 def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
+    """Run the GitHub CLI, with an optional JSON body, and return its standard output."""
     from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 
     command = ["gh", *args]
@@ -86,10 +91,12 @@ def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
 
 
 def api(endpoint: str, method: str = "GET", payload: dict[str, Any] | None = None) -> Any:
+    """Call a GitHub REST endpoint and return the decoded response."""
     return json.loads(gh("api", "--method", method, endpoint, payload=payload))
 
 
 def pages(endpoint: str) -> list[dict[str, Any]]:
+    """Return the items of every page of a GitHub list endpoint."""
     result: list[list[dict[str, Any]]] = json.loads(
         gh("api", "--paginate", "--slurp", endpoint + "?per_page=100")
     )
@@ -97,12 +104,14 @@ def pages(endpoint: str) -> list[dict[str, Any]]:
 
 
 def repo() -> str:
+    """Return the validated ``owner/name`` of the current repository."""
     name = os.environ["GITHUB_REPOSITORY"]
     require(re.fullmatch(r"[\w.-]+/[\w.-]+", name) is not None, "Invalid repository")
     return name
 
 
 def output(**values: str) -> None:
+    """Write single-line values to the GitHub Actions step output."""
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as file:
         for key, value in values.items():
             require("\n" not in value and "\r" not in value, "Invalid workflow output")
@@ -111,6 +120,8 @@ def output(**values: str) -> None:
 
 @dataclass(frozen=True)
 class Target:
+    """Exact tag, version, commit and CI run that a release publishes."""
+
     tag: str
     version: str
     commit: str
@@ -118,10 +129,12 @@ class Target:
 
     @property
     def portable(self) -> str:
+        """Return the file name of the portable ZIP."""
         return f"MediaTrackForge-{self.version}-Windows-x64-portable.zip"
 
 
 def target_from_env() -> Target:
+    """Build the target that an earlier job validated from the environment."""
     tag = os.environ["TAG"]
     version = version_from_tag(tag)
     commit = os.environ["TARGET_COMMIT"]
@@ -131,6 +144,7 @@ def target_from_env() -> Target:
 
 
 def require_live_tag(target: Target) -> None:
+    """Check that the remote tag still points to the target commit."""
     obj = api(f"repos/{repo()}/git/ref/tags/{target.tag}")["object"]
     for _ in range(8):
         if obj["type"] == "commit":
@@ -143,6 +157,7 @@ def require_live_tag(target: Target) -> None:
 
 
 def resolve_target() -> None:
+    """Validate the tag, version and ancestry, and write the target as step output."""
     tag = os.environ["TAG"]
     version = version_from_tag(tag)
     event = os.environ["GITHUB_EVENT_NAME"]
@@ -167,6 +182,7 @@ def resolve_target() -> None:
 
 
 def require_full_jobs(jobs: list[dict[str, Any]]) -> None:
+    """Require that every CI job, and each mandatory step, ran and succeeded."""
     by_name = {job["name"]: job for job in jobs}
     require(len(jobs) == len(by_name), "Duplicate CI jobs")
     require(set(by_name) == CI_JOBS, "Unexpected CI graph")
@@ -192,6 +208,7 @@ def require_full_jobs(jobs: list[dict[str, Any]]) -> None:
 
 
 def check_run(run: dict[str, Any], target: Target, recovery: bool) -> None:
+    """Check that a workflow run belongs to the target and is a trusted source."""
     require(run["id"] == target.run_id, "CI run identity mismatch")
     require(run["head_sha"] == target.commit, "CI run is for another commit")
     if recovery:
@@ -213,6 +230,7 @@ def check_run(run: dict[str, Any], target: Target, recovery: bool) -> None:
 def select_artifact(
     artifacts: list[dict[str, Any]], target: Target, kind: str, built_id: str
 ) -> tuple[str, str]:
+    """Return the ID and digest of the only trusted artifact of a kind."""
     name = f"MediaTrackForge-{target.version}-Windows-x64-{kind}"
     matches = [item for item in artifacts if item["name"] == name]
     require(len(matches) == 1, "Missing or ambiguous source artifact")
@@ -234,6 +252,7 @@ def select_artifact(
 
 
 def select() -> None:
+    """Select the tested artifacts of the source run and write them as step output."""
     target = target_from_env()
     recovery = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
     endpoint = f"repos/{repo()}/actions/runs/{target.run_id}"
@@ -257,6 +276,7 @@ def select() -> None:
 
 
 def inventory(directory: Path) -> set[str]:
+    """List the relative paths of the files in a directory; reject links and special files."""
     result: set[str] = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "Unexpected symbolic link")
@@ -268,6 +288,7 @@ def inventory(directory: Path) -> set[str]:
 
 
 def require_provenance(data: dict[str, Any], target: Target) -> None:
+    """Check that the CI provenance matches the target and passed every validation."""
     require(
         data["schema_version"] == 1
         and data["version"] == target.version
@@ -286,6 +307,7 @@ def require_provenance(data: dict[str, Any], target: Target) -> None:
 
 
 def prepare_files(source: Path, destination: Path, target: Target, lineage: dict[str, str]) -> None:
+    """Verify the CI artifacts and copy them, with lineage and checksums, for publication."""
     onefile = source / "onefile"
     portable = source / "portable"
     expected_onefile = {"onefile/" + name for name in ONEFILE}
@@ -348,12 +370,14 @@ def prepare_files(source: Path, destination: Path, target: Target, lineage: dict
 
 
 def release_by_tag(tag: str) -> dict[str, Any] | None:
+    """Return the only listed release of a tag, or ``None``."""
     releases = [item for item in pages(f"repos/{repo()}/releases") if item["tag_name"] == tag]
     require(len(releases) <= 1, "Ambiguous release")
     return releases[0] if releases else None
 
 
 def matching_assets(assets: list[dict[str, Any]], directory: Path) -> set[str]:
+    """Return the names of the remote assets, requiring each one to equal the local file."""
     names: set[str] = set()
     expected = inventory(directory)
     for asset in assets:
@@ -372,6 +396,7 @@ def matching_assets(assets: list[dict[str, Any]], directory: Path) -> set[str]:
 
 
 def publish(directory: Path, target: Target) -> None:
+    """Create or resume the draft, attach the missing files and publish the pre-release."""
     expected = ONEFILE | RELEASE_METADATA | {target.portable}
     require(inventory(directory) == expected, "Unexpected final release inventory")
     verify_checksums(directory)
@@ -444,6 +469,7 @@ def publish(directory: Path, target: Target) -> None:
 
 
 def main() -> None:
+    """Run one step of the release workflow."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("target", "select", "prepare", "publish"))
     args = parser.parse_args()

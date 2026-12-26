@@ -8,6 +8,7 @@ from mediatrack_forge.domain.planning import OperationPlan, TimestampPolicy
 
 
 def clock_text(seconds: float | None) -> str:
+    """Format seconds as ``HH:MM:SS``, or ``Unknown``."""
     if seconds is None or not math.isfinite(seconds) or seconds < 0:
         return "Unknown"
     total = int(seconds)
@@ -15,6 +16,7 @@ def clock_text(seconds: float | None) -> str:
 
 
 def size_text(size: int) -> str:
+    """Format a size in bytes with a binary unit."""
     number = float(size)
     for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
         if number < 1024 or unit == "TiB":
@@ -24,6 +26,7 @@ def size_text(size: int) -> str:
 
 
 def language_text(code: str | None) -> str:
+    """Return the name of a language code for display."""
     names = {
         "eng": "English",
         "spa": "Spanish",
@@ -38,6 +41,7 @@ def language_text(code: str | None) -> str:
 
 
 def codec_text(codec: str | None) -> str:
+    """Return the name of a codec for display."""
     names = {
         "h264": "H.264",
         "hevc": "HEVC",
@@ -79,6 +83,7 @@ def timing_text(policy: TimestampPolicy) -> str:
 
 
 def review_summary(plan: OperationPlan) -> str:
+    """Return the readable summary of a plan for the Review step."""
     state = (
         "Cannot execute"
         if not plan.intrinsically_valid
