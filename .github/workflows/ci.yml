@@ -54,6 +54,9 @@ jobs:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    env:
+      # Takes precedence over .python-version, which pins the development interpreter.
+      UV_PYTHON: ${{ matrix.python }}
     strategy:
       fail-fast: false
       matrix:
@@ -66,27 +69,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: ${{ matrix.python }}
-          architecture: x64
-          cache: pip
-          cache-dependency-path: |
-            requirements-dev.txt
-            pyproject.toml
-      - name: Install locked development environment
-        run: |
-          python -m pip install -r requirements-dev.txt
-          python -m pip install --no-build-isolation --no-deps -e .
-          python -m pip check
+          # Same version and checksums as tools/uv.
+          version: '0.13.15'
+          enable-cache: true
+          cache-suffix: ${{ matrix.python }}
+          checksum: ${{ runner.os == 'Windows' && 'acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c' || '0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab' }}
+      - name: Install the locked environment
+        run: uv sync --locked
       - name: Ruff lint
-        run: python -m ruff check .
+        run: uv run --locked ruff check .
       - name: Ruff format
-        run: python -m ruff format --check .
+        run: uv run --locked ruff format --check .
       - name: Type checking
-        run: python -m mypy
+        run: uv run --locked mypy
       - name: Unit tests
-        run: python -m pytest tests/unit tests/test_ci_policy.py --cov
+        run: uv run --locked pytest tests/unit tests/test_ci_policy.py --cov
       - name: Install media tools on Ubuntu
         if: matrix.python == '3.12' && runner.os == 'Linux'
         run: |
@@ -104,15 +103,15 @@ jobs:
       - name: Require media tools and record versions
         if: matrix.python == '3.12'
         run: |
-          python -c "import shutil; assert all(shutil.which(x) for x in ('ffmpeg', 'ffprobe')), 'Required media tools missing'"
+          uv run --locked python -c "import shutil; assert all(shutil.which(x) for x in ('ffmpeg', 'ffprobe')), 'Required media tools missing'"
           ffmpeg -version
           ffprobe -version
       - name: Mandatory real media integration
         if: matrix.python == '3.12'
-        run: python -m pytest tests/integration -m integration -v -s --cov --cov-append
+        run: uv run --locked pytest tests/integration -m integration -v -s --cov --cov-append
       - name: Native Windows GUI smoke and interaction
         if: matrix.python == '3.12' && runner.os == 'Windows'
-        run: python -m pytest tests/gui -v -s --cov --cov-append --cov-report=json
+        run: uv run --locked pytest tests/gui -v -s --cov --cov-append --cov-report=json
       # One environment is enough to compare: the supported platform with the bundled Python.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.python == '3.12' && runner.os == 'Windows'
@@ -121,9 +120,9 @@ jobs:
           path: coverage.json
           if-no-files-found: error
       - name: YAML validation
-        run: python scripts/check_yaml.py
+        run: uv run --locked python scripts/check_yaml.py
       - name: Build Python distributions
-        run: python -m build --no-isolation
+        run: uv build
 
   workflows:
     name: Workflow validation
@@ -231,17 +230,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-          architecture: x64
-          cache: pip
-          cache-dependency-path: requirements-build.txt
-      - name: Install isolated packaging toolchain
+      # The documented setup for a new computer. It leaves uv in .tools/uv.
+      - name: Bootstrap the environment
+        shell: powershell
         run: |
-          python -m venv .tools/packaging-venv
-          .tools/packaging-venv/Scripts/python.exe -m pip install --disable-pip-version-check -r requirements-build.txt
-          .tools/packaging-venv/Scripts/python.exe -m pip check
+          ./scripts/bootstrap.ps1 -SkipChecks
+          "$PWD\.tools\uv" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Require external media tools
         shell: pwsh
         run: |
@@ -251,26 +245,26 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
           }
       - name: Build onedir first
-        run: .tools/packaging-venv/Scripts/python.exe scripts/build_windows.py --mode onedir
+        run: uv run --locked python scripts/build_windows.py --mode onedir
       - name: Verify onedir PE, resources and privacy
-        run: .tools/packaging-venv/Scripts/python.exe scripts/check_windows_exe.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
+        run: uv run --locked python scripts/check_windows_exe.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
       - name: Test relocated onedir GUI and real operation
-        run: .tools/packaging-venv/Scripts/python.exe scripts/smoke_windows.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
+        run: uv run --locked python scripts/smoke_windows.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
       - name: Build onefile second
-        run: .tools/packaging-venv/Scripts/python.exe scripts/build_windows.py --mode onefile
+        run: uv run --locked python scripts/build_windows.py --mode onefile
       - name: Verify onefile PE, resources and privacy
-        run: .tools/packaging-venv/Scripts/python.exe scripts/check_windows_exe.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
+        run: uv run --locked python scripts/check_windows_exe.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
       - name: Test relocated onefile GUI and real operation
-        run: .tools/packaging-venv/Scripts/python.exe scripts/smoke_windows.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
+        run: uv run --locked python scripts/smoke_windows.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
       - name: Package, extract and test the actual ZIP; verify final checksums
         env:
           SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: .tools/packaging-venv/Scripts/python.exe scripts/package_release.py --require-clean
+        run: uv run --locked python scripts/package_release.py --require-clean
       - name: Derive artifact version
         id: version
         shell: pwsh
         run: |
-          $artifactVersion = python -c "import runpy; print(runpy.run_path('src/mediatrack_forge/__init__.py')['__version__'])"
+          $artifactVersion = uv run --locked python -c "import mediatrack_forge; print(mediatrack_forge.__version__)"
           "version=$artifactVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: onefile

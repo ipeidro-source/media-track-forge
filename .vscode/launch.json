@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Application",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "mediatrack_forge.ui.desktop"
+    }
+  ]
+}

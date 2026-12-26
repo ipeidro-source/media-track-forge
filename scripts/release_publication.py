@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,9 @@ CI_JOBS = {
     "CI result",
 }
 
+# The release jobs run without installing the package, so they cannot import its helper.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
 # GitHub can take a few seconds to list what was just created (Issue #39).
 VISIBILITY_DELAYS = (1, 2, 4, 8, 15)
 
@@ -70,17 +74,13 @@ def version_from_tag(tag: str) -> str:
 
 def git(*args: str) -> str:
     """Run Git and return its trimmed standard output."""
-    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
-
     return subprocess.check_output(
-        ["git", *args], text=True, stderr=subprocess.PIPE, creationflags=quiet_creation_flags()
+        ["git", *args], text=True, stderr=subprocess.PIPE, creationflags=NO_WINDOW
     ).strip()
 
 
 def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
     """Run the GitHub CLI, with an optional JSON body, and return its standard output."""
-    from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
-
     command = ["gh", *args]
     if payload is not None:
         command += ["--input", "-"]
@@ -91,7 +91,7 @@ def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
         text=True,
         check=True,
         timeout=120,
-        creationflags=quiet_creation_flags(),
+        creationflags=NO_WINDOW,
     )
     return result.stdout
 
@@ -176,9 +176,8 @@ def resolve_target() -> None:
     commit = git("rev-parse", f"refs/tags/{tag}^{{commit}}")
     require(re.fullmatch(SHA_PATTERN, commit) is not None, "Invalid target commit")
     git("merge-base", "--is-ancestor", commit, "refs/remotes/origin/main")
-    source = git("show", f"{commit}:src/mediatrack_forge/__init__.py")
-    versions = re.findall(r"^__version__\s*=\s*['\"]([^'\"]+)['\"]\s*$", source, re.M)
-    require(versions == [version], "Tag does not match the canonical version")
+    project = tomllib.loads(git("show", f"{commit}:pyproject.toml"))["project"]
+    require(project.get("version") == version, "Tag does not match the canonical version")
     run_id = positive_id(os.environ["SOURCE_RUN_ID"])
     if event == "push":
         require(git("rev-parse", "HEAD") == commit, "Tag checkout mismatch")

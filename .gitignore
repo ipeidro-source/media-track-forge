@@ -17,7 +17,6 @@ dist/
 coverage.json
 htmlcov/
 # IDE
-.vscode/
 .idea/
 # Windows
 Thumbs.db

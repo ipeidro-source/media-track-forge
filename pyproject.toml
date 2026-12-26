@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools==84.2.1", "wheel==0.48.0"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.13.15,<0.14"]
+build-backend = "uv_build"
 
 [project]
 name = "mediatrack-forge"
-dynamic = ["version"]
+version = "0.1.1"
 description = "Windows-first media track manager"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -18,16 +18,27 @@ mediatrack-forge = "mediatrack_forge.ui.cli:main"
 [project.gui-scripts]
 mediatrack-forge-desktop = "mediatrack_forge.ui.desktop:main"
 
-[tool.setuptools.dynamic]
-version = {attr = "mediatrack_forge.__version__"}
+[dependency-groups]
+dev = [
+    "mypy>=2,<3",
+    "pefile>=2024.8.26,<2025",
+    "pyinstaller>=6,<7",
+    "pytest>=9,<10",
+    "pytest-cov>=7,<8",
+    "PyYAML>=6,<7",
+    "ruff>=0.17,<1",
+    "types-PyYAML>=6,<7",
+]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-mediatrack_forge = ["py.typed", "app.ico"]
+[tool.uv]
+# tools/uv pins the exact version for development and CI. This range also admits the older
+# uv that Dependabot runs; with an exact version it could not update uv.lock.
+required-version = ">=0.13.7,<0.14"
+python-preference = "only-managed"
 
 [tool.pytest.ini_options]
+# Some tests import the scripts package of the repository.
+pythonpath = ["."]
 testpaths = ["tests/unit", "tests/integration", "tests/test_ci_policy.py"]
 addopts = "-ra --strict-config --strict-markers"
 markers = ["integration: real FFmpeg/ffprobe tests with synthetic local media; tools required"]

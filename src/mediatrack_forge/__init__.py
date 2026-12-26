@@ -1,3 +1,6 @@
-"""MediaTrack Forge package and canonical application version."""
+"""MediaTrack Forge package and application version."""
 
-__version__ = "0.1.1"
+from importlib.metadata import version
+
+# pyproject.toml is the only place that declares the version.
+__version__ = version("mediatrack-forge")

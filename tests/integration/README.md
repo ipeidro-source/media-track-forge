@@ -1,6 +1,6 @@
 # Local media integration tests
 
-Run `python -m pytest tests/integration -m integration -v -s` with external FFmpeg
+Run `uv run --locked pytest tests/integration -m integration -v -s` with external FFmpeg
 and ffprobe on PATH. Missing tools or required fixture encoders fail the suite;
 there are no silent skips. Tests generate subsecond media in pytest `tmp_path`.
 MP4 (with and without audio), AVI, MOV and multi-track MKV inspection is covered,

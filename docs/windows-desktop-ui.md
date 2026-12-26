@@ -2,7 +2,7 @@
 
 The application is one CustomTkinter window with five sequential steps: **Media → Metadata → Operation → Review → Execution**. `openspec/specs/desktop-interface/` has the observable behaviour; this document adds the design details, limits and tests.
 
-Start it from a development environment with `python -m mediatrack_forge.ui.desktop` or `mediatrack-forge-desktop`. The core and the command line do not load CustomTkinter or need a display.
+Start it from a development environment with `uv run --locked python -m mediatrack_forge.ui.desktop` or `uv run --locked mediatrack-forge-desktop`. The core and the command line do not load CustomTkinter or need a display.
 
 ## Window and navigation
 
@@ -70,6 +70,6 @@ The window follows the light or dark theme of the system. Text identifies errors
 
 ## Tests
 
-`python -m pytest tests/gui -v -s` runs on native Windows. Each scenario uses its own process with one Tk root, because several roots in one interpreter cause Tcl errors. The clipboard is intercepted. Most scenarios use a controlled backend; one performs a real remux. The controller and the complete flow with real media also have tests without a display.
+`uv run --locked pytest tests/gui -v -s` runs on native Windows. Each scenario uses its own process with one Tk root, because several roots in one interpreter cause Tcl errors. The clipboard is intercepted. Most scenarios use a controlled backend; one performs a real remux. The controller and the complete flow with real media also have tests without a display.
 
 These tests, on Windows Server, do not replace the [manual acceptance](ux-validation.md) on Windows 10 and 11.

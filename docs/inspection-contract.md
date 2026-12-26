@@ -6,7 +6,7 @@
 
 ```powershell
 mediatrack-forge inspect "C:\Media\example.mp4"
-python -m mediatrack_forge inspect "C:\Media\example.mp4" --ffprobe "C:\Tools\ffprobe.exe" --timeout-seconds 30
+uv run --locked mediatrack-forge inspect "C:\Media\example.mp4" --ffprobe "C:\Tools\ffprobe.exe" --timeout-seconds 30
 ```
 
 Both entry points use the same implementation. Global `--help` and `--version`
