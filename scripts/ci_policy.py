@@ -1,8 +1,9 @@
-# engineering-standards ci_policy v1.1.0
+# engineering-standards ci_policy v1.3.0
 # Copied verbatim: do not edit. Project settings live in .github/ci-policy.toml.
 """Plan which CI jobs a change needs and evaluate the final result.
 
-``plan`` classifies the changed paths and writes the ``full`` and ``openspec`` outputs.
+``plan`` classifies the changed paths and writes the ``full``, ``heavy`` and ``openspec``
+outputs. A push to a branch never needs the ``heavy`` jobs: its pull request already ran them.
 ``result`` checks that every job required by that plan succeeded. Any doubt (unknown path,
 missing history, invalid configuration) requires full validation. Standard library only.
 """
@@ -19,7 +20,8 @@ from typing import Any
 
 CONFIG = Path(".github/ci-policy.toml")
 DETECTION_JOB = "changes"
-PLANS = frozenset({"always", "full", "openspec"})
+FLAGS = ("full", "heavy", "openspec")
+PLANS = frozenset({"always", *FLAGS})
 
 OPENSPEC_CONTRACT_FILES = frozenset(
     {
@@ -77,8 +79,12 @@ def load_policy() -> Policy:
 
 
 def outputs(*, full: bool, openspec: bool) -> dict[str, str]:
-    """Return the plan as GitHub Actions outputs. Full validation includes OpenSpec."""
-    return {"full": str(full).lower(), "openspec": str(full or openspec).lower()}
+    """Return the plan as GitHub Actions outputs. Full validation includes all the others."""
+    return {
+        "full": str(full).lower(),
+        "heavy": str(full).lower(),
+        "openspec": str(full or openspec).lower(),
+    }
 
 
 def classify(paths: list[str], documentation: frozenset[str]) -> dict[str, str]:
@@ -136,10 +142,13 @@ def plan(event: dict[str, Any], event_name: str, *, reusable: bool) -> dict[str,
     ):
         return everything
     try:
-        return classify(changed_paths(event, event_name), load_policy().documentation)
+        flags = classify(changed_paths(event, event_name), load_policy().documentation)
     except (KeyError, OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"Change detection unavailable ({type(error).__name__}); requiring full CI.")
         return everything
+    if event_name == "push":
+        flags["heavy"] = "false"
+    return flags
 
 
 def evaluate(needs: dict[str, Any], jobs: dict[str, str]) -> list[str]:
@@ -152,11 +161,13 @@ def evaluate(needs: dict[str, Any], jobs: dict[str, str]) -> list[str]:
     if not detected:
         errors.append("The change detection job did not succeed")
     flags = detection.get("outputs", {})
-    for flag in ("full", "openspec"):
+    for flag in FLAGS:
         if flags.get(flag) not in {"true", "false"}:
             errors.append(f"Missing or invalid plan: {flag}")
     if flags.get("full") == "true" and flags.get("openspec") != "true":
         errors.append("Full validation must include OpenSpec")
+    if flags.get("heavy") == "true" and flags.get("full") != "true":
+        errors.append("Heavy jobs are part of full validation")
     for job, required_by in jobs.items():
         required = not detected or required_by == "always" or flags.get(required_by) != "false"
         result = needs.get(job, {}).get("result")
@@ -182,8 +193,8 @@ def main() -> None:
             os.environ["GITHUB_EVENT_NAME"],
             reusable=os.environ.get("CI_REUSABLE") == "true",
         )
-    except (KeyError, OSError, ValueError):
-        print("Cannot read the event; requiring full CI.")
+    except (KeyError, OSError, ValueError) as error:
+        print(f"Cannot read the event ({type(error).__name__}); requiring full CI.")
         flags = outputs(full=True, openspec=True)
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as stream:
         stream.writelines(f"{key}={value}\n" for key, value in flags.items())

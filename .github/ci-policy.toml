@@ -26,9 +26,10 @@ documentation = [
 #   always    on every run
 #   openspec  when openspec/ changes, and on full validation
 #   full      on full validation only
+#   heavy     on full validation, except pushes to main
 [jobs]
 workflows = "always"
 openspec = "openspec"
 test = "full"
 coverage = "full"
-windows = "full"
+windows = "heavy"

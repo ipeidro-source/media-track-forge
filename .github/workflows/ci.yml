@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       full: ${{ steps.plan.outputs.full }}
+      heavy: ${{ steps.plan.outputs.heavy }}
       openspec: ${{ steps.plan.outputs.openspec }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,11 +62,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # A push to main only repeats the environment that measures the coverage.
         os: [windows-2025]
-        python: ['3.11', '3.12', '3.13']
-        include:
-          - os: ubuntu-24.04
-            python: '3.12'
+        python: ${{ fromJSON(needs.changes.outputs.heavy == 'false' && '["3.12"]' || '["3.11", "3.12", "3.13"]') }}
+        include: ${{ fromJSON(needs.changes.outputs.heavy == 'false' && '[]' || '[{"os":"ubuntu-24.04","python":"3.12"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -221,7 +221,7 @@ jobs:
   windows:
     name: Windows distributions
     needs: [changes, test]
-    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.changes.result != 'success' || needs.changes.outputs.heavy != 'false') }}
     runs-on: windows-2025
     timeout-minutes: 20
     outputs:

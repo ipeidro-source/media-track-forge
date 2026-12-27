@@ -1,4 +1,4 @@
-# engineering-standards ci_policy v1.1.0
+# engineering-standards ci_policy v1.3.0
 # Copied verbatim: do not edit.
 """Tests for scripts/ci_policy.py, runnable with unittest or pytest."""
 
@@ -20,17 +20,20 @@ sys.modules["ci_policy"] = ci_policy
 SPEC.loader.exec_module(ci_policy)
 
 DOCS = frozenset({"README.md", "docs/status.md"})
-JOBS = {"workflows": "always", "openspec": "openspec", "test": "full"}
-FULL = {"full": "true", "openspec": "true"}
+JOBS = {"workflows": "always", "openspec": "openspec", "test": "full", "build": "heavy"}
+FULL = {"full": "true", "heavy": "true", "openspec": "true"}
 
 
-def needs(full: str, openspec: str) -> dict[str, Any]:
-    """Return a successful ``needs`` context for a plan."""
+def needs(full: str, openspec: str, heavy: str | None = None) -> dict[str, Any]:
+    """Return a successful ``needs`` context for a plan. ``heavy`` defaults to ``full``."""
+    heavy = heavy or full
+    flags = {"full": full, "heavy": heavy, "openspec": openspec}
     return {
-        "changes": {"result": "success", "outputs": {"full": full, "openspec": openspec}},
+        "changes": {"result": "success", "outputs": flags},
         "workflows": {"result": "success"},
         "openspec": {"result": "success" if openspec == "true" else "skipped"},
         "test": {"result": "success" if full == "true" else "skipped"},
+        "build": {"result": "success" if heavy == "true" else "skipped"},
     }
 
 
@@ -69,7 +72,7 @@ class ClassificationTests(unittest.TestCase):
 
     def test_change_classes(self) -> None:
         change = "openspec/changes/example"
-        cases = [
+        cases: list[tuple[list[str], bool, bool]] = [
             (["README.md", "docs/status.md"], False, False),
             (["openspec/specs/example/spec.md"], False, True),
             (["openspec/config.yaml"], False, True),
@@ -89,8 +92,23 @@ class ClassificationTests(unittest.TestCase):
         ]
         for paths, full, openspec in cases:
             with self.subTest(paths=paths):
-                expected = {"full": str(full).lower(), "openspec": str(openspec).lower()}
+                expected = {
+                    "full": str(full).lower(),
+                    "heavy": str(full).lower(),
+                    "openspec": str(openspec).lower(),
+                }
                 self.assertEqual(ci_policy.classify(paths, DOCS), expected)
+
+    def test_only_a_push_to_a_branch_omits_the_heavy_jobs(self) -> None:
+        with (
+            patch.object(ci_policy, "changed_paths", return_value=["src/example.py"]),
+            patch.object(ci_policy, "load_policy", return_value=ci_policy.Policy(DOCS, JOBS)),
+        ):
+            branch = {"ref": "refs/heads/main"}
+            push = ci_policy.plan(branch, "push", reusable=False)
+            self.assertEqual(push, FULL | {"heavy": "false"})
+            self.assertEqual(ci_policy.plan({}, "pull_request", reusable=False), FULL)
+            self.assertEqual(ci_policy.plan(branch, "push", reusable=True), FULL)
 
     def test_other_events_require_full_ci(self) -> None:
         events: list[tuple[dict[str, Any], str, bool]] = [
@@ -126,6 +144,7 @@ class ResultTests(unittest.TestCase):
     def test_expected_results_pass(self) -> None:
         for full, openspec in (("false", "false"), ("false", "true"), ("true", "true")):
             self.assertEqual(ci_policy.evaluate(needs(full, openspec), JOBS), [])
+        self.assertEqual(ci_policy.evaluate(needs("true", "true", heavy="false"), JOBS), [])
 
     def test_required_job_must_succeed(self) -> None:
         for job in ("changes", *JOBS):
@@ -136,7 +155,7 @@ class ResultTests(unittest.TestCase):
                     self.assertTrue(ci_policy.evaluate(state, JOBS))
 
     def test_optional_job_may_only_be_skipped(self) -> None:
-        for job in ("test", "openspec"):
+        for job in ("test", "openspec", "build"):
             for result in ("failure", "cancelled", None):
                 with self.subTest(job=job, result=result):
                     state = needs("false", "false")
@@ -149,7 +168,13 @@ class ResultTests(unittest.TestCase):
         self.assertTrue(ci_policy.evaluate(state, JOBS))
 
     def test_invalid_plan_or_different_jobs(self) -> None:
-        for flags in ({}, {"full": "true", "openspec": "false"}, {"full": "", "openspec": "true"}):
+        for flags in (
+            {},
+            FULL | {"openspec": "false"},
+            FULL | {"full": ""},
+            FULL | {"full": "false"},
+            {"full": "true", "openspec": "true"},
+        ):
             state = needs("true", "true")
             state["changes"]["outputs"] = flags
             self.assertTrue(ci_policy.evaluate(state, JOBS))

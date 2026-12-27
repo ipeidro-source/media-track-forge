@@ -220,11 +220,11 @@ def check_run(run: dict[str, Any], target: Target, recovery: bool) -> None:
     if recovery:
         require(
             run["path"] == ".github/workflows/ci.yml"
-            and run["head_branch"] == "main"
-            and run["event"] in {"push", "workflow_dispatch"}
+            and run["event"] == "workflow_dispatch"
+            and run["head_branch"] in {"main", target.tag}
             and run["status"] == "completed"
             and run["conclusion"] == "success",
-            "Recovery requires a successful full main CI run",
+            "Recovery requires a successful manual CI run on main or the tag",
         )
     else:
         require(
