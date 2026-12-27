@@ -6,6 +6,7 @@ Windows desktop application that inspects, remuxes, extracts and cleans the vide
 ## 2. Sources of truth
 GitHub is the single source of truth. Read selectively, only what the task needs:
 - `docs/status.md` — current state and next step (read first).
+- `docs/product-requirements.md` — purpose, users, scope and requirements.
 - `openspec/specs/` — current observable behaviour.
 - `docs/architecture.md`, `docs/decisions/` — structure and approved decisions.
 - `docs/development.md` — environment, canonical validation commands, CI, release.
@@ -67,6 +68,7 @@ Apply this policy to private and public repositories alike. Publish only the min
 
 ### OpenSpec
 - Use the pinned OpenSpec CLI and the approved `platform-minimal` schema. `scripts/validate_openspec.py`, `scripts/install-openspec.sh`, `openspec/schemas/` and `tools/openspec/` are copied from engineering-standards: never edit them here.
+- `docs/product-requirements.md` — purpose, users, scope and requirements.
 - `openspec/specs/` describes current behavior; `openspec/changes/` describes proposed changes. Every functional change starts with a Change. Refactors, CI, dependency and documentation changes do not need one.
 - Write observable requirements with scenarios and preserve unaffected requirements. Do not consolidate behavior before implementation and acceptance.
 - Validation and archive do not grant approval, DONE or merge authorization.
@@ -86,4 +88,4 @@ Apply this policy to private and public repositories alike. Publish only the min
 - When behavior changes, update the affected contract in `docs/` and record new decisions as `docs/decisions/NNNN-title.md`, one file each. ADR-001 to ADR-057 stay together in `docs/decisions/0001-0057-architecture-decisions.md`.
 
 ### Distributed documents
-`LICENSE` and `docs/PORTABLE-USAGE.md` ship with the executable. Keep their names and update them with any change that affects them.
+`LICENSE` and `docs/usage.md` (as `USAGE.md`) ship with the executable. Use absolute links in the guide, and update both with any change that affects them.

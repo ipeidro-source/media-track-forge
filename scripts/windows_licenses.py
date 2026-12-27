@@ -86,4 +86,4 @@ def prepare(
         json.dumps(inventory, indent=2) + "\n", encoding="utf-8"
     )
     (target / "LICENSE.txt").write_bytes((root / "LICENSE").read_bytes())
-    (target / "PORTABLE-USAGE.md").write_bytes((root / "docs/PORTABLE-USAGE.md").read_bytes())
+    (target / "USAGE.md").write_bytes((root / "docs/usage.md").read_bytes())

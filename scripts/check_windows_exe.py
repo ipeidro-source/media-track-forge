@@ -157,7 +157,7 @@ def verify(executable: Path, mode: str) -> None:
         "notices/LICENSE.txt",
         "notices/THIRD_PARTY_NOTICES.txt",
         "notices/THIRD_PARTY_COMPONENTS.json",
-        "notices/PORTABLE-USAGE.md",
+        "notices/USAGE.md",
         "customtkinter/assets/themes/blue.json",
         "customtkinter/assets/fonts/Roboto/Roboto-Regular.ttf",
         "_tcl_data/init.tcl",

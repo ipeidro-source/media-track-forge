@@ -1,6 +1,6 @@
 # Project settings for scripts/ci_policy.py.
 
-# Exact paths that never need the heavy jobs. LICENSE and docs/PORTABLE-USAGE.md ship with
+# Exact paths that never need the heavy jobs. LICENSE and docs/usage.md ship with
 # the executable, and a test reads docs/operation-plan-contract.md, so they are not listed.
 # Any other path requires full validation.
 documentation = [

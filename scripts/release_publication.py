@@ -23,7 +23,7 @@ NOTICES = {
     "LICENSE.txt",
     "THIRD_PARTY_NOTICES.txt",
     "THIRD_PARTY_COMPONENTS.json",
-    "PORTABLE-USAGE.md",
+    "USAGE.md",
 }
 ONEFILE = {"MediaTrackForge.exe", *NOTICES}
 MANIFESTS = {"SHA256SUMS.txt", "PROVENANCE.json"}
