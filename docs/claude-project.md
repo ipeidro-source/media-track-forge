@@ -7,7 +7,8 @@ implement changes follow [AGENTS.md](../AGENTS.md).
 ## Roles
 
 - Claude, in the chat project: product-owner assistant, architect and reviewer.
-- Claude Code: implementation, tests and Pull Requests, on its own branch and worktree.
+- Claude Code, or a thread of the chat project when the owner asks for it: implementation,
+  tests and Pull Requests, on its own branch and worktree. Never the thread that reviews.
 - Owner: material decisions, approval, squash merge and releases.
 
 ## Start-up
@@ -17,6 +18,20 @@ implement changes follow [AGENTS.md](../AGENTS.md).
   project memory as one. If GitHub is not available, say so and state the limitation.
 - Record technical decisions in GitHub (decision, Issue or documentation), not in the
   project memory.
+
+## Automated review
+
+When a thread of the project implements a change, "Automated review" in `AGENTS.md` applies:
+
+- The implementing thread opens the Pull Request, waits for a green CI and asks the project
+  chat for a reviewer.
+- The project chat starts a new thread that follows `.claude/agents/pr-reviewer.md` from
+  `main`. The reviewer sends its findings directly to the implementing thread and does not
+  publish them in GitHub.
+- The same reviewer thread checks the corrections in the later reviews. It never implements
+  them.
+- The owner is told when the verdict is `READY`, when the limit is reached or when a decision
+  is needed.
 
 ## Language
 
