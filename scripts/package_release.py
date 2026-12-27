@@ -8,6 +8,7 @@ import re
 import shutil
 import sys
 import tempfile
+from importlib.metadata import version as package_version
 from pathlib import Path, PurePosixPath
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -137,6 +138,8 @@ def package(*, require_clean: bool = False) -> Path:
         "schema_version": 1,
         **identity,
         "python": sys.version.split()[0],
+        "pyinstaller": package_version("pyinstaller"),
+        "uv": (ROOT / "tools/uv/version").read_text(encoding="utf-8").strip(),
         "validation": {
             "onedir": "passed",
             "onefile": "passed",

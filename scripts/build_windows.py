@@ -43,6 +43,12 @@ def main() -> None:
         f"pathex={[str(ROOT / 'src')]!r}, datas=collect_data_files('customtkinter') + {assets!r}, "
         "excludes=['pytest','mypy','pip','pefile','PyInstaller','setuptools','build','wheel'])\n"
     )
+    # PyInstaller collects the installed metadata of the application, which reads its version
+    # from METADATA. The other files contain the path of the checkout.
+    prefix += (
+        "a.datas = [item for item in a.datas if not item[0].startswith('mediatrack_forge-') "
+        "or Path(item[0]).name == 'METADATA']\n"
+    )
     prefix += f"prepare(Path({str(ROOT)!r}), Path({str(notices)!r}), a.pure, a.binaries, a.datas)\n"
     prefix += f"a.datas += Tree({str(notices)!r}, prefix='notices')\npyz = PYZ(a.pure)\n"
     options = (

@@ -4,6 +4,7 @@ import importlib
 import importlib.metadata
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -13,14 +14,17 @@ from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_fl
 from mediatrack_forge.ui.cli import main
 from scripts.check_release import validate_tag
 
+ROOT = Path(__file__).resolve().parents[2]
+
 
 @pytest.mark.parametrize("layer", ["domain", "application", "infrastructure", "ui"])
 def test_layer_imports(layer: str) -> None:
     assert importlib.import_module(f"mediatrack_forge.{layer}")
 
 
-def test_installed_version_matches_package() -> None:
-    assert importlib.metadata.version("mediatrack-forge") == __version__
+def test_installed_version_matches_the_project() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert __version__ == project["version"]
 
 
 def test_only_approved_desktop_runtime_dependency() -> None:

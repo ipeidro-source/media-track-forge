@@ -56,18 +56,14 @@ Python 3.11+; Windows is the target desktop platform. The core is also tested on
 ```powershell
 git clone https://github.com/ipeidro-source/media-track-forge.git
 cd media-track-forge
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
-python -m pip install --no-build-isolation --no-deps -e .
-python -m pip check
-python -m mediatrack_forge.ui.desktop
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
+uv run --locked python -m mediatrack_forge.ui.desktop
 ```
 
 The public inspection CLI emits structured JSON:
 
 ```powershell
-mediatrack-forge inspect "C:\Media\example.mkv"
+uv run --locked mediatrack-forge inspect "C:\Media\example.mkv"
 ```
 
 Planning and execution are available through Python services; there is no public remux/editing CLI.
@@ -79,12 +75,12 @@ The desktop UI is separated from application orchestration, immutable domain mod
 ### Tests
 
 ```powershell
-python -m ruff check .
-python -m ruff format --check .
-python -m mypy
-python -m pytest tests/unit tests/test_ci_policy.py
-python -m pytest tests/integration -m integration -v
-python -m pytest tests/gui -v
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked pytest tests/unit tests/test_ci_policy.py
+uv run --locked pytest tests/integration -m integration -v
+uv run --locked pytest tests/gui -v
 ```
 
 Real-media integration requires FFmpeg/ffprobe on PATH and uses synthetic fixtures. Native GUI tests require Windows. The core is tested on Windows and Ubuntu, with additional native desktop and packaged-operation tests on Windows.

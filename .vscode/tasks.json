@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "windows": {
+    "options": { "env": { "Path": "${workspaceFolder}\\.tools\\uv;${env:Path}" } }
+  },
+  "linux": {
+    "options": { "env": { "PATH": "${workspaceFolder}/.tools/uv:${env:PATH}" } }
+  },
+  "tasks": [
+    {
+      "label": "Bootstrap environment",
+      "type": "process",
+      "command": "bash",
+      "args": ["scripts/bootstrap.sh"],
+      "windows": {
+        "command": "powershell",
+        "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/bootstrap.ps1"]
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Validate: lint",
+      "type": "shell",
+      "command": "uv run --locked ruff check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "Validate: format",
+      "type": "shell",
+      "command": "uv run --locked ruff format --check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "Validate: types",
+      "type": "shell",
+      "command": "uv run --locked mypy",
+      "problemMatcher": []
+    },
+    {
+      "label": "Validate: tests",
+      "type": "shell",
+      "command": "uv run --locked pytest tests/unit tests/test_ci_policy.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Validate",
+      "dependsOn": ["Validate: lint", "Validate: format", "Validate: types", "Validate: tests"],
+      "dependsOrder": "sequence",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build",
+      "type": "shell",
+      "command": "uv run --locked python scripts/build_windows.py --mode onefile",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

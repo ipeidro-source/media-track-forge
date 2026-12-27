@@ -4,43 +4,51 @@ Python 3.11+. Windows is the supported desktop platform. Linux runs the core tes
 
 ## Environment
 
-From the repository root, on native Windows with PowerShell and Python x64 (which includes Tk):
+[uv](https://docs.astral.sh/uv/) manages Python and the packages. `tools/uv/version` pins uv, `.python-version` the interpreter and `uv.lock` every package with its hash.
+
+From the repository root, or with the **Bootstrap environment** task of VS Code:
 
 ```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
-python -m pip install --no-build-isolation --no-deps -e .
-python -m pip check
+# Windows x64
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
 ```
 
-On Linux use `python3.12 -m venv .venv` and `source .venv/bin/activate`. Use separate clones for Windows and WSL.
+```bash
+# Linux x64, including WSL2
+bash scripts/bootstrap.sh
+```
+
+The script uses the uv in PATH if it is the pinned version. Otherwise it installs it in `.tools/uv` after checking its SHA-256, without changing PATH. VS Code terminals find it there; for other terminals, the script prints the command to run first. Then it creates `.venv` and runs the lint, format and type checks.
+
+It does not install system packages; it warns if a command listed in `tools/system-commands.txt` is missing. Use separate clones for Windows and WSL, because each system needs its own `.venv`.
+
+Both scripts are copies from [engineering-standards](https://github.com/ipeidro-source/engineering-standards), named with their version in the first lines: do not edit them here.
 
 Integration tests also need FFmpeg and ffprobe in PATH, with the encoders used by the test media. On Windows: `winget install --id Gyan.FFmpeg --exact`; on Ubuntu: `sudo apt-get install ffmpeg`. No version is fixed yet ([#50](https://github.com/ipeidro-source/media-track-forge/issues/50)).
 
-Run the application with `python -m mediatrack_forge.ui.desktop`, or inspect a file with `mediatrack-forge inspect <file>`.
+Run the application with `uv run --locked python -m mediatrack_forge.ui.desktop`, or inspect a file with `uv run --locked mediatrack-forge inspect <file>`.
 
 ### Updates
 
-- **Packages and GitHub Actions:** Dependabot opens weekly Pull Requests, with the same CI and review as any other. `requirements-dev.txt` and `requirements-build.txt` pin direct and transitive versions, and `pyproject.toml` repeats the build ones: change them together.
+- **Packages and GitHub Actions:** Dependabot opens weekly Pull Requests, with the same CI and review as any other. By hand: `uv lock --upgrade-package <name>`, then `uv sync --locked`.
+- **Python:** change `.python-version`. The executable includes that interpreter, so review the [notices](windows-portable-distribution.md#notices) and test both formats.
+- **uv:** change `tools/uv/version`, `tools/uv/SHA256SUMS` and the version and checksums in the CI workflow; a test checks that they match. `required-version` in `pyproject.toml` is a range because Dependabot runs its own uv, usually a few releases older. If Dependabot reports an unsupported uv version, widen the range.
 - **CustomTkinter:** the interface adapts some of its internals, so an upgrade needs the native GUI tests and a manual check.
 - **actionlint:** change `tools/actionlint/version` and `tools/actionlint/SHA256SUMS`.
 
 ## Validation commands
 
 ```powershell
-python -m ruff check .
-python -m ruff format --check .
-python -m mypy
-python -m pytest tests/unit tests/test_ci_policy.py
-python -m pytest tests/integration -m integration -v -s
-python -m pytest tests/gui -v  # native Windows only
-python scripts/check_yaml.py
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked pytest tests/unit tests/test_ci_policy.py
+uv run --locked pytest tests/integration -m integration -v -s
+uv run --locked pytest tests/gui -v  # native Windows only
+uv run --locked python scripts/check_yaml.py
 actionlint -color
-python -m build --no-isolation
+uv build
 ```
-
-Use `python -m pytest`, not bare `pytest`: some tests import the repository-level `scripts` package.
 
 Add `--cov` to a pytest command to measure line and branch coverage of `src`, and `--cov-append` to add the next ones.
 
@@ -70,7 +78,7 @@ python scripts/validate_openspec.py
 
 ## Windows executable
 
-It uses its own environment, `requirements-build.txt`. The commands, checks and icon are in the [distribution contract](windows-portable-distribution.md#local-build).
+The commands, checks and icon are in the [distribution contract](windows-portable-distribution.md#local-build).
 
 ## CI
 
@@ -102,7 +110,7 @@ Actions are pinned by commit SHA with the version in a comment, and run on a sup
 
 ## Releases
 
-`src/mediatrack_forge/__init__.py` declares the version. After the version change is merged, the owner creates a `v<version>` tag on that commit of `main`, and the Release workflow tests, builds, verifies and publishes a pre-release. The details and how to continue after a failure are in the [distribution contract](windows-portable-distribution.md#publication).
+`pyproject.toml` is the only place that declares the version; `uv lock` copies it to `uv.lock`. After the version change is merged, the owner creates a `v<version>` tag on that commit of `main`, and the Release workflow tests, builds, verifies and publishes a pre-release. The details and how to continue after a failure are in the [distribution contract](windows-portable-distribution.md#publication).
 
 ## Git
 

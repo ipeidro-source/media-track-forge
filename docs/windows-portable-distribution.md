@@ -11,19 +11,16 @@ Both are x64, unsigned, run as a normal user and include Python. There is no ins
 
 ## Local build
 
-On native Windows x64 with Python 3.12, in an environment separate from development:
+On native Windows x64, in the [development environment](development.md#environment):
 
 ```powershell
-python -m venv .tools/packaging-venv
-.tools/packaging-venv/Scripts/python.exe -m pip install -r requirements-build.txt
-.tools/packaging-venv/Scripts/python.exe -m pip check
-.tools/packaging-venv/Scripts/python.exe scripts/build_windows.py --mode onedir
-.tools/packaging-venv/Scripts/python.exe scripts/check_windows_exe.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
-.tools/packaging-venv/Scripts/python.exe scripts/smoke_windows.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
-.tools/packaging-venv/Scripts/python.exe scripts/build_windows.py --mode onefile
-.tools/packaging-venv/Scripts/python.exe scripts/check_windows_exe.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
-.tools/packaging-venv/Scripts/python.exe scripts/smoke_windows.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
-.tools/packaging-venv/Scripts/python.exe scripts/package_release.py --require-clean
+uv run --locked python scripts/build_windows.py --mode onedir
+uv run --locked python scripts/check_windows_exe.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
+uv run --locked python scripts/smoke_windows.py --executable dist/onedir/MediaTrackForge/MediaTrackForge.exe --mode onedir
+uv run --locked python scripts/build_windows.py --mode onefile
+uv run --locked python scripts/check_windows_exe.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
+uv run --locked python scripts/smoke_windows.py --executable dist/onefile/MediaTrackForge.exe --mode onefile
+uv run --locked python scripts/package_release.py --require-clean
 ```
 
 The final folder must be empty; the scripts do not delete old outputs. Without `--require-clean`, the provenance records that the source had changes. Builds are repeatable, but not identical byte by byte.
@@ -32,9 +29,9 @@ The final folder must be empty; the scripts do not delete old outputs. Without `
 
 `build_identity.py` gives the same identity to the desktop and the build scripts: version, revision (HEAD), whether there are uncommitted changes, and a source fingerprint. Git calls are limited to two seconds.
 
-The fingerprint is the first 12 digits of a SHA-256 over the paths and content of the Python files of the package, the icon, `pyproject.toml`, `requirements-build.txt` and the build, entry and license scripts. It includes untracked files that are not ignored, and line endings count. Tests, documentation and the folder location do not. It distinguishes local edits with the same revision; it does not authenticate a build, which is the purpose of the checksums.
+The fingerprint is the first 12 digits of a SHA-256 over the paths and content of the Python files of the package, the icon, `pyproject.toml`, `uv.lock`, `.python-version` and the build, entry and license scripts. It includes untracked files that are not ignored, and line endings count. Tests, documentation and the folder location do not. It distinguishes local edits with the same revision; it does not authenticate a build, which is the purpose of the checksums.
 
-Each build embeds `mediatrack_forge/build-identity.json`, so the executable needs neither Git nor network. `PROVENANCE.json` contains the same values, plus the head commit of the Pull Request, because CI can build its merge commit. Missing or invalid data is shown as unknown in the interface and fails the verification.
+Each build embeds the package `METADATA`, from which the application reads its version, and `mediatrack_forge/build-identity.json`, so the executable needs neither Git nor network. `PROVENANCE.json` contains the same values, the versions of Python, PyInstaller and uv, and the head commit of the Pull Request, because CI can build its merge commit. Missing or invalid data is shown as unknown in the interface and fails the verification.
 
 ## Verification
 
@@ -52,16 +49,14 @@ The guidance proposes `winget install --id Gyan.FFmpeg --exact` ([manifest](http
 
 ## Notices
 
-`windows_licenses.py` creates the inventory from what PyInstaller actually included, so it cannot be copied from another application. It includes the notices of the packages, PyInstaller, Python and Tk, and the reviewed texts of [Tcl](https://github.com/tcltk/tcl/blob/core-8-6-13/license.terms), [Roboto](https://github.com/googlefonts/roboto-2/blob/main/LICENSE) and [OpenSSL](https://github.com/openssl/openssl/blob/openssl-3.0.13/LICENSE.txt). Review these when a runtime version changes. The notices, `LICENSE` and [the usage guide](PORTABLE-USAGE.md) are included in both formats and next to them.
+`windows_licenses.py` creates the inventory from what PyInstaller actually included, so it cannot be copied from another application. It includes the notices of the packages, PyInstaller, Python and Tk, and the reviewed texts of [Tcl](https://github.com/tcltk/tcl/blob/core-8-6-15/license.terms), [Roboto](https://github.com/googlefonts/roboto-2/blob/main/LICENSE) and [OpenSSL](https://github.com/openssl/openssl/blob/openssl-3.5.10/LICENSE.txt). Review these when a runtime version changes. The notices, `LICENSE` and [the usage guide](PORTABLE-USAGE.md) are included in both formats and next to them.
 
 ## Icon
 
-[`img/icon-concept.svg`](../img/icon-concept.svg) is the only master. To check or regenerate the PNG and ICO, on Windows x64 with Python 3.12:
+[`img/icon-concept.svg`](../img/icon-concept.svg) is the only master. To check or regenerate the PNG and ICO, on Windows x64:
 
 ```powershell
-python -m venv .tools/icon-venv
-.tools/icon-venv/Scripts/python.exe -m pip install resvg-py==0.2.6 Pillow==11.3.0
-.tools/icon-venv/Scripts/python.exe scripts/generate_icon.py --check
+uv run --no-project --with resvg-py==0.2.6 --with Pillow==11.3.0 python scripts/generate_icon.py --check
 ```
 
 Without `--check` it writes both files. It renders at 2048 px and reduces each size separately: a 512 px PNG and an ICO from 16 to 256 px. The ICO is included in the package and in each executable. The process sets its AppUserModelID before creating the window, and the application still works if the icon fails.
