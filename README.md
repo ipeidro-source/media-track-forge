@@ -31,7 +31,7 @@ Original media is never modified. Existing destinations are never overwritten. O
 3. Ensure FFmpeg and ffprobe are on PATH. Startup checks run offline and provide guidance if tools are missing. One manual installation option is `winget install --id Gyan.FFmpeg --exact`. Review the package before installing; restart after PATH changes.
 4. Follow the five-step wizard: **Media → Metadata → Operation → Review → Execution**. Choose Remux or Extract, configure the destination, review warnings, then execute.
 
-Windows executables are unsigned; Microsoft Defender SmartScreen may display a warning. Verify the download origin and SHA-256 checksums before running. See [portable usage](docs/PORTABLE-USAGE.md) and [distribution and verification](docs/windows-portable-distribution.md) for details.
+Windows executables are unsigned; Microsoft Defender SmartScreen may display a warning. Verify the download origin and SHA-256 checksums before running. See the [usage guide](docs/usage.md) and [distribution and verification](docs/windows-portable-distribution.md) for details.
 
 ## Formats and compatibility
 
@@ -95,10 +95,10 @@ Open or search [GitHub Issues](https://github.com/ipeidro-source/media-track-for
 
 | Area | Reference |
 | --- | --- |
-| Product | [Scope and requirements](docs/product-requirements.md) · [Current status](docs/status.md) |
+| Product | [Usage](docs/usage.md) · [Scope and requirements](docs/product-requirements.md) · [Current status](docs/status.md) |
 | Engineering | [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Decisions](docs/decisions/0001-0057-architecture-decisions.md) |
 | Contracts | [Inspection](docs/inspection-contract.md) · [Planning](docs/operation-plan-contract.md) · [Execution](docs/execution-and-validation-contract.md) · [Codecs and SRT](docs/codec-and-srt-compatibility.md) · [Extraction](docs/external-tracks-extraction-and-cancellation.md) · [AVI recovery](docs/avi-timestamp-recovery.md) |
-| Desktop and distribution | [Wizard](docs/windows-desktop-ui.md) · [Portable usage](docs/PORTABLE-USAGE.md) · [Packaging](docs/windows-portable-distribution.md) |
+| Desktop and distribution | [Wizard](docs/windows-desktop-ui.md) · [Packaging](docs/windows-portable-distribution.md) |
 | Project maintenance | [UX validation](docs/ux-validation.md) · [Agent instructions](AGENTS.md) |
 
 ## License
