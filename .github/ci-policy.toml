@@ -10,6 +10,7 @@ documentation = [
   "SECURITY.md",
   "docs/architecture.md",
   "docs/avi-timestamp-recovery.md",
+  "docs/claude-project.md",
   "docs/codec-and-srt-compatibility.md",
   "docs/development.md",
   "docs/execution-and-validation-contract.md",

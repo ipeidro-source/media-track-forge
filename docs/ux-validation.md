@@ -49,7 +49,7 @@ Only with a share provided by the owner that contains small synthetic files, in 
 
 ```powershell
 Get-SmbConnection | Select-Object ServerName, ShareName, Dialect
-python scripts/check_network_sources.py `
+uv run --locked python scripts/check_network_sources.py `
   --unc-media "\\server\fixtures\tiny-h264-aac.mp4" `
   --mapped-media "Z:\fixtures\tiny-h264-aac.mp4" `
   --unc-srt "\\server\fixtures\captions.srt" `
