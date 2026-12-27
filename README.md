@@ -11,7 +11,7 @@ A free, open-source, Windows-first desktop media track manager built with Python
 
 **[Windows downloads](https://github.com/ipeidro-source/media-track-forge/releases)** · [Report an issue](https://github.com/ipeidro-source/media-track-forge/issues) · [Current status](docs/status.md)
 
-> Early development preview. See the [v0.1.2 pre-release notes](docs/releases/v0.1.2.md). Consumer Windows 10/11 acceptance remains pending.
+> Early development preview. See the changes in [GitHub Releases](https://github.com/ipeidro-source/media-track-forge/releases). Consumer Windows 10/11 acceptance remains pending.
 
 ## What you can do
 
