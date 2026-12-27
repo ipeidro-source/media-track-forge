@@ -96,11 +96,13 @@ The workflow runs on Pull Requests, pushes to `main`, by hand and from the relea
 
 `scripts/ci_policy.py` and `tests/test_ci_policy.py` are copies of the version of engineering-standards named in their first line, and CI rejects local changes through `tools/ci-policy/SHA256SUMS`. The settings of this repository are in `.github/ci-policy.toml`: the documents that skip the heavy jobs and when each job is required. Changes in `openspec/` documents run only the OpenSpec job. Any other path, missing history or doubt requires everything, and so do manual runs, tags and releases.
 
+A push to `main` only runs the test environment that measures coverage (Windows with Python 3.12) and does not build the distributions. The Pull Request already checked the rest on the same content, because the ruleset requires an up-to-date branch. To repeat everything on `main`, run the CI workflow by hand.
+
 A new job must be added to `CI result`, to `.github/ci-policy.toml` and to `CI_JOBS` in `scripts/release_publication.py`. CI and a test check that they match.
 
 ### Coverage
 
-There is no minimum coverage, but it must not drop. The tests on Windows with Python 3.12 produce the report, including the processes of the GUI scenarios. `Coverage` shows it in the run summary and compares it with the latest `coverage-baseline` artifact of `main`. A Pull Request fails if line or branch coverage drops by more than 0.1 points. Without a baseline, because none was published or it expired after 90 days, the job passes with a warning; the next full CI run on `main` publishes a new one.
+There is no minimum coverage, but it must not drop. The tests on Windows with Python 3.12 produce the report, including the processes of the GUI scenarios. `Coverage` shows it in the run summary and compares it with the latest `coverage-baseline` artifact of `main`. A Pull Request fails if line or branch coverage drops by more than 0.1 points. Without a baseline, because none was published or it expired after 90 days, the job passes with a warning; the next push to `main` that changes code publishes a new one.
 
 To accept a justified drop, state the reason in the Pull Request; the owner adds the label `coverage:accepted-drop` and re-runs the `Coverage` job.
 

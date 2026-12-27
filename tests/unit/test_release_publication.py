@@ -3,6 +3,7 @@
 import hashlib
 import itertools
 import json
+import re
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
@@ -41,21 +42,23 @@ def test_version_tags() -> None:
             version_from_tag(tag)
 
 
-def test_recovery_requires_exact_successful_main_ci() -> None:
+def test_recovery_requires_exact_successful_manual_ci() -> None:
     run = {
         "id": TARGET.run_id,
         "head_sha": TARGET.commit,
         "head_branch": "main",
-        "event": "push",
+        "event": "workflow_dispatch",
         "path": ".github/workflows/ci.yml",
         "status": "completed",
         "conclusion": "success",
     }
     check_run(run, TARGET, True)
+    check_run(run | {"head_branch": TARGET.tag}, TARGET, True)
     for change in (
         {"head_sha": "b" * 40},
         {"head_branch": "feature"},
         {"event": "pull_request"},
+        {"event": "push"},
         {"conclusion": "failure"},
         {"status": "in_progress"},
         {"path": ".github/workflows/release.yml"},
@@ -190,8 +193,12 @@ def test_recovery_knows_every_ci_job() -> None:
             names.add(name)
             continue
         matrix = job["strategy"]["matrix"]
-        cells = [*itertools.product(matrix["os"], matrix["python"])]
-        cells += [(cell["os"], cell["python"]) for cell in matrix["include"]]
+        # The last JSON text of each expression is the full validation.
+        python, include = (
+            json.loads(re.findall(r"'(\[.*?\])'", matrix[key])[-1]) for key in ("python", "include")
+        )
+        cells = [*itertools.product(matrix["os"], python)]
+        cells += [(cell["os"], cell["python"]) for cell in include]
         for system, python in cells:
             names.add(
                 name.replace("${{ matrix.os }}", system).replace("${{ matrix.python }}", python)

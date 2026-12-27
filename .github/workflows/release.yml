@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       run_id:
-        description: Successful full main CI run for the exact tagged commit
+        description: Successful manual CI run (on main or the tag) for the exact tagged commit
         required: true
         type: string
       publish:

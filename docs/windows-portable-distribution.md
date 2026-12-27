@@ -82,6 +82,6 @@ Rules:
 - GitHub can show a new release or file late, so the job waits up to 30 seconds for each. If it ends without seeing it, run only the failed job again: it continues with the same draft. Creation is never repeated automatically.
 - The notes combine a standard text, which says that the binaries are unsigned and manual acceptance is pending, with the notes that GitHub generates from the Pull Requests. Existing notes are kept.
 
-To complete an existing tag, start the workflow by hand on `main` with the successful CI run of that exact commit. Without **publish** it only checks. Expired artifacts, partial validations and Pull Request builds are rejected.
+To complete an existing tag, start the workflow by hand on `main` with a successful full CI run of that exact commit. Pushes to `main` do not build the distributions, so first run the CI workflow by hand and select the tag in **Use workflow from**. Without **publish** it only checks. Expired artifacts, partial validations and Pull Request builds are rejected.
 
 There is no code signing. Promotion to stable needs the owner's decision and the [manual acceptance](ux-validation.md).
