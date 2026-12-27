@@ -157,12 +157,14 @@ def package(*, require_clean: bool = False) -> Path:
         },
     }
     (final / "PROVENANCE.json").write_text(
-        json.dumps(provenance, indent=2) + "\n", encoding="utf-8"
+        json.dumps(provenance, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     files = sorted(p for p in final.rglob("*") if p.is_file() and p.name != "SHA256SUMS.txt")
+    # LF endings on Windows too: sha256sum rejects CRLF.
     (final / "SHA256SUMS.txt").write_text(
         "".join(sha256(p) + "  " + p.relative_to(final).as_posix() + "\n" for p in files),
         encoding="utf-8",
+        newline="\n",
     )
     for file in files:
         check_payload(file.read_bytes())

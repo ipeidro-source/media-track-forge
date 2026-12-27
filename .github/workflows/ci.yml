@@ -50,7 +50,8 @@ jobs:
 
   test:
     needs: changes
-    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
+    # Also runs if the plan fails. With always(), a superseded run would not stop.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -148,7 +149,7 @@ jobs:
   openspec:
     name: OpenSpec
     needs: changes
-    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.openspec != 'false') }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.openspec != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -166,7 +167,7 @@ jobs:
   coverage:
     name: Coverage
     needs: [changes, test]
-    if: ${{ always() && needs.test.result == 'success' && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -220,7 +221,7 @@ jobs:
   windows:
     name: Windows distributions
     needs: [changes, test]
-    if: ${{ always() && needs.test.result == 'success' && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
     runs-on: windows-2025
     timeout-minutes: 20
     outputs:
@@ -260,6 +261,10 @@ jobs:
         env:
           SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: uv run --locked python scripts/package_release.py --require-clean
+      - name: Check the published checksums with the standard tool
+        shell: bash
+        working-directory: dist/final
+        run: sha256sum --check --strict SHA256SUMS.txt
       - name: Derive artifact version
         id: version
         shell: pwsh
