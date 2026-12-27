@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-Application version 0.1.1, published as a Windows x64 pre-release. Builds and their notes are in [GitHub Releases](https://github.com/ipeidro-source/media-track-forge/releases). There is no stable release: promotion is a separate owner decision that needs the manual acceptance on Windows ([record](ux-validation.md), [#49](https://github.com/ipeidro-source/media-track-forge/issues/49)).
+Application version 0.1.2, distributed as a Windows x64 pre-release. Builds and their notes are in [GitHub Releases](https://github.com/ipeidro-source/media-track-forge/releases). There is no stable release: promotion is a separate owner decision that needs the manual acceptance on Windows ([record](ux-validation.md), [#49](https://github.com/ipeidro-source/media-track-forge/issues/49)).
 
 This is the only document with live status. The others describe intent, contracts and procedures.
 
@@ -25,6 +25,6 @@ Windows portable desktop application with a five-step wizard. It inspects media,
 
 ## Next step
 
-The repository follows [engineering-standards](https://github.com/ipeidro-source/engineering-standards) v1.2.0 ([ADR-057](decisions/0001-0057-architecture-decisions.md)). Next, a 0.1.2 pre-release without functional changes confirms the new build and release process.
+The repository follows [engineering-standards](https://github.com/ipeidro-source/engineering-standards) v1.2.0 ([ADR-057](decisions/0001-0057-architecture-decisions.md)). No functional change is in progress: the owner chooses the next one from the Issues.
 
 Pending work and debt are tracked in [GitHub Issues](https://github.com/ipeidro-source/media-track-forge/issues); this document is not a backlog.
