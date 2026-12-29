@@ -38,4 +38,4 @@
 
 ## Definition of Done
 
-<!-- Required evidence and human review. Validation alone does not imply DONE. -->
+<!-- Required evidence and review. Validation alone does not imply DONE. -->

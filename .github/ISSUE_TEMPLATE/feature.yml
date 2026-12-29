@@ -1,6 +1,6 @@
 name: Feature
 description: New or changed behavior
-labels: ["type:feature"]
+labels: ["type:feature", "change:needed"]
 body:
   - type: markdown
     attributes:

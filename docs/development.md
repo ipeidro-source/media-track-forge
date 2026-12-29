@@ -116,4 +116,4 @@ Actions are pinned by commit SHA with the version in a comment, and run on a sup
 
 ## Git
 
-One branch and worktree per line of work, and a Pull Request to `main` with a Conventional Commits title. The owner merges with squash. See [AGENTS.md](../AGENTS.md).
+One branch and worktree per line of work, and a Pull Request to `main` with a Conventional Commits title. Merges are always squash. [AGENTS.md](../AGENTS.md) says who merges in each working mode.
