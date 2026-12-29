@@ -17,6 +17,7 @@ documentation = [
   "docs/external-tracks-extraction-and-cancellation.md",
   "docs/inspection-contract.md",
   "docs/product-requirements.md",
+  "docs/roadmap-agent.md",
   "docs/status.md",
   "docs/ux-validation.md",
   "docs/windows-desktop-ui.md",

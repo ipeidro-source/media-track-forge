@@ -1,6 +1,6 @@
 name: Technical debt
 description: Internal problem without a user-visible change
-labels: ["type:tech-debt"]
+labels: ["type:tech-debt", "change:not-needed"]
 body:
   - type: markdown
     attributes:

@@ -3,7 +3,7 @@ context: |
   OpenSpec is a documentary SDD tool. Git owns Specifications, Changes and deltas.
   ExecutionPlan and Jobs own execution planning; design.md and tasks.md are optional.
   Validation and archive do not grant approval, imply DONE or authorize merge.
-  Consolidation requires platform gates and happens on a PR branch for human review.
+  Consolidation requires platform gates and happens on a reviewed PR branch.
 rules:
   proposal:
     - State scope, exclusions, constraints, acceptance criteria, tests and Definition of Done.

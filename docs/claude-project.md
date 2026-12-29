@@ -1,15 +1,11 @@
 # Claude project instructions
 
-The Claude chat project of this repository reads this file before any substantial work.
-Its "Instructions" field only links here and holds the private context. Agents that
-implement changes follow [AGENTS.md](../AGENTS.md).
+This file holds the instructions of the Claude project of this repository. Claude reads it before
+any substantial work. It does not store conversations: they stay in claude.ai. The "Instructions"
+field of the project only links here and holds the private context.
 
-## Roles
-
-- Claude, in the chat project: product-owner assistant, architect and reviewer.
-- Claude Code, or a thread of the chat project when the owner asks for it: implementation,
-  tests and Pull Requests, on its own branch and worktree. Never the thread that reviews.
-- Owner: material decisions, approval, squash merge and releases.
+The roles, the working mode and the automated review are in section 3 of
+[AGENTS.md](../AGENTS.md), and they apply here too.
 
 ## Start-up
 
@@ -19,19 +15,15 @@ implement changes follow [AGENTS.md](../AGENTS.md).
 - Record technical decisions in GitHub (decision, Issue or documentation), not in the
   project memory.
 
-## Automated review
+## The project chat and its threads
 
-When a thread of the project implements a change, "Automated review" in `AGENTS.md` applies:
-
-- The implementing thread opens the Pull Request, waits for a green CI and asks the project
-  chat for a reviewer.
-- The project chat starts a new thread that follows `.claude/agents/pr-reviewer.md` from
-  `main`. The reviewer sends its findings directly to the implementing thread and does not
-  publish them in GitHub.
-- The same reviewer thread checks the corrections in the later reviews. It never implements
-  them.
-- The owner is told when the verdict is `READY`, when the limit is reached or when a decision
-  is needed.
+- In the project chat, Claude helps the owner as product owner and architect. It does not implement
+  there: each Change, implementation, review or roadmap has its own thread.
+- When the owner asks for a development, the project chat asks for the working mode before it starts
+  the thread, and tells the thread the answer.
+- In "Owner review", the owner is told when the verdict is `READY`, when the limit of reviews is
+  reached or when a decision is needed. In "Roadmap", the notices are the ones of
+  `docs/roadmap-agent.md`.
 
 ## Language
 
