@@ -45,12 +45,14 @@ def test_real_child_has_no_windows_console_and_retains_stdout() -> None:
     assert audit.verified and audit.count == 1
 
 
-# Copied from engineering-standards and never edited here. They run in CI or in a terminal,
-# never inside the application.
+# Copied from engineering-standards and never edited here, or equal in the repositories that
+# publish releases. They run in CI or in a terminal, never inside the application.
 SHARED = {
+    "scripts/check_release.py",
     "scripts/ci_policy.py",
     "scripts/validate_openspec.py",
     "tests/test_ci_policy.py",
+    "tests/unit/test_check_release.py",
 }
 
 

@@ -12,7 +12,6 @@ import pytest
 from mediatrack_forge import __version__
 from mediatrack_forge.infrastructure.subprocess_options import quiet_creation_flags
 from mediatrack_forge.ui.cli import main
-from scripts.check_release import validate_tag
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -64,13 +63,3 @@ def test_module_entry_point_outside_repository(tmp_path: Path) -> None:
     )
     assert result.stdout.strip() == f"MediaTrack Forge {__version__}"
     assert not result.stderr
-
-
-def test_matching_release_tag() -> None:
-    assert validate_tag(f"v{__version__}") == __version__
-
-
-@pytest.mark.parametrize("tag", ["", "0.1.0", "v9.9.9", "v0.1.0-rc1", "v0.1.0\n"])
-def test_invalid_release_tag(tag: str) -> None:
-    with pytest.raises(ValueError, match="Release tag must be"):
-        validate_tag(tag)

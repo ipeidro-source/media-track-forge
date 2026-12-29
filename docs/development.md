@@ -98,7 +98,7 @@ The workflow runs on Pull Requests, pushes to `main`, by hand and from the relea
 
 A push to `main` only runs the test environment that measures coverage (Windows with Python 3.12) and does not build the distributions. The Pull Request already checked the rest on the same content, because the ruleset requires an up-to-date branch. To repeat everything on `main`, run the CI workflow by hand.
 
-A new job must be added to `CI result`, to `.github/ci-policy.toml` and to `CI_JOBS` in `scripts/release_publication.py`. CI and a test check that they match.
+A new job must be added to `CI result` and to `.github/ci-policy.toml`. CI checks that they match.
 
 ### Coverage
 
@@ -112,7 +112,12 @@ Actions are pinned by commit SHA with the version in a comment, and run on a sup
 
 ## Releases
 
-`pyproject.toml` is the only place that declares the version; `uv lock` copies it to `uv.lock`. After the version change is merged, the owner creates a `v<version>` tag on that commit of `main`, and the Release workflow tests, builds, verifies and publishes a pre-release. The details and how to continue after a failure are in the [distribution contract](windows-portable-distribution.md#publication).
+`pyproject.toml` is the only place that declares the version; `uv lock` copies it to `uv.lock`. After the version change is merged, only the owner publishes it:
+
+1. Open **Actions > Release > Run workflow**, in a browser or on a phone.
+2. Keep `main` in **Use workflow from**, enter the version without `v`, such as `1.2.3`, and confirm.
+
+The workflow tests, builds, verifies and publishes a pre-release, and creates its `v<version>` tag. Do not push tags. The details and what to do after a failure are in the [distribution contract](windows-portable-distribution.md#publication).
 
 ## Git
 

@@ -67,21 +67,21 @@ CI uploads both formats for 14 days, each with `SHA256SUMS.txt` and `PROVENANCE.
 
 ## Publication
 
-The owner authorizes a pre-release by creating a `v<version>` tag on a commit already in `main`, or by starting the Release workflow by hand with **publish**. A merge never publishes. The workflow:
+The owner starts every pre-release by hand, with [Run workflow](development.md#releases) on `main`. A merge or a tag never publishes. The workflow:
 
-1. checks tag, version and that the commit is in `main`;
-2. runs the complete CI and takes its two exact artifacts;
-3. checks jobs, digests, checksums, ZIP contents, clean source and version;
-4. creates a draft, uploads the files and checks their size and SHA-256;
-5. publishes it as a pre-release.
+1. checks that the run is on `main`, that the version entered is the one of the project and that neither its tag nor its release exists, and shows in the run summary the commit and the changes since the last release, so that the run can still be cancelled;
+2. runs the complete CI on that commit;
+3. takes the two exact artifacts of that CI and checks digests, checksums, ZIP contents, clean source, version and commit;
+4. repeats the first checks and publishes a pre-release with all its files. GitHub creates the `v<version>` tag at that moment;
+5. checks that the tag points to that commit.
 
 Rules:
 
 - The published binaries are the ones CI tested, without rebuilding. The original `PROVENANCE.json` is kept, the CI checksums are published as `CI-SHA256SUMS.txt`, and `RELEASE-PROVENANCE.json` records run, commit and artifacts.
-- Only the last job can write, and there is one publication at a time per tag. It never creates or moves tags, replaces a file or changes the stability of a release. A different or unexpected file stops it.
-- GitHub can show a new release or file late, so the job waits up to 30 seconds for each. If it ends without seeing it, run only the failed job again: it continues with the same draft. Creation is never repeated automatically.
-- The notes combine a standard text, which says that the binaries are unsigned and manual acceptance is pending, with the notes that GitHub generates from the Pull Requests. Existing notes are kept.
+- Only the last job can write, and there is one publication at a time. It never moves a tag or replaces a published release or its files: to repeat one, create a new version.
+- Do not merge anything into `main` until it finishes. GitHub can refuse to create the tag if the commit is no longer the last one of `main` and it changes a workflow.
+- The notes combine a standard text, which says that the files are not signed and that the manual acceptance is pending, with the notes that GitHub generates from the Pull Requests.
 
-To complete an existing tag, start the workflow by hand on `main` with a successful full CI run of that exact commit. Pushes to `main` do not build the distributions, so first run the CI workflow by hand and select the tag in **Use workflow from**. Without **publish** it only checks. Expired artifacts, partial validations and Pull Request builds are rejected.
+If it fails before publishing, there is no tag and no release: use **Re-run failed jobs** or start it again. A failed attempt can leave a draft in **Releases**, which can be deleted. If only the last check fails, the release is already published: compare its tag with the commit in the run summary.
 
 There is no code signing. Promotion to stable needs the owner's decision and the [manual acceptance](ux-validation.md).
