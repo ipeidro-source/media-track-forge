@@ -482,6 +482,8 @@ Reject disabling GUI tests, mocking real operations or hiding failures to reduce
 
 ### ADR-050 - tag-authorized pre-release publication, December 13, 2026
 
+Superseded by [0059](0059-start-releases-from-github.md).
+
 Owner approved alignment with YouTube Smart Downloader: an explicit version tag
 on an integrated main commit authorizes automated pre-release publication after
 full CI and exact artifact verification. Manual dispatch on main with publish=true

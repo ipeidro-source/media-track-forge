@@ -96,7 +96,7 @@ jobs:
         working-directory: release-ready
         run: |
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --prerelease --latest=false --generate-notes \
-            --notes "Windows x64 development preview. Download the executable with its companion notices, or extract the complete portable ZIP. FFmpeg and ffprobe are not included and must be on PATH. The files are not signed, so Windows can show a warning: check the download origin and SHA256SUMS.txt. The manual acceptance on Windows 10 and 11 is pending. RELEASE-PROVENANCE.json identifies the commit, the CI run and its artifacts." \
+            --notes "Windows x64 development preview. Download the executable with its companion notices, or extract the complete portable ZIP. FFmpeg and ffprobe are not included and must be on PATH. The files are not signed, so Windows can show a warning: check the download origin and SHA256SUMS.txt. The manual acceptance on Windows 10 and 11 is pending. The limitations of old AVI files remain tracked in Issues. RELEASE-PROVENANCE.json identifies the commit and the artifacts of the validated run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             ./*
       - name: Check that the tag points to this commit
         run: python scripts/check_release.py verify-tag
