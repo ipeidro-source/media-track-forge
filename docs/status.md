@@ -25,6 +25,6 @@ Windows portable desktop application with a five-step wizard. It inspects media,
 
 ## Next step
 
-The repository follows [engineering-standards](https://github.com/ipeidro-source/engineering-standards) v1.7.0 ([ADR-057](decisions/0001-0057-architecture-decisions.md)), except its release part: a tag still starts the Release workflow. No functional change is in progress: the owner chooses the next one from the Issues.
+The repository follows [engineering-standards](https://github.com/ipeidro-source/engineering-standards) v1.7.0 ([ADR-057](decisions/0001-0057-architecture-decisions.md)). The next release will be the first one that the owner starts with "Run workflow" ([0059](decisions/0059-start-releases-from-github.md)). No functional change is in progress: the owner chooses the next one from the Issues.
 
 Pending work and debt are tracked in [GitHub Issues](https://github.com/ipeidro-source/media-track-forge/issues); this document is not a backlog.

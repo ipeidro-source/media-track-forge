@@ -1,29 +1,20 @@
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  # Only the owner starts it, on main. It creates the tag.
   workflow_dispatch:
     inputs:
-      tag:
-        description: Existing version tag (for example v0.1.0)
+      version:
+        description: Version to publish, the one in pyproject.toml (for example, 1.2.3)
         required: true
         type: string
-      run_id:
-        description: Successful manual CI run (on main or the tag) for the exact tagged commit
-        required: true
-        type: string
-      publish:
-        description: Publish verified assets (otherwise verify only)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
-  actions: read
 
+# One at a time, and never cancelled by another.
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -31,10 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      tag: ${{ steps.target.outputs.tag }}
-      version: ${{ steps.target.outputs.version }}
-      commit: ${{ steps.target.outputs.commit }}
-      run-id: ${{ steps.target.outputs.run_id }}
+      tag: ${{ steps.check.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,19 +31,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Validate exact version tag and integrated commit
-        id: target
+      - name: Check version, tag and release
+        id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
-          SOURCE_RUN_ID: ${{ inputs.run_id || github.run_id }}
-        run: python -m scripts.release_publication target
+          # Not trusted: only compared with the project version.
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python scripts/check_release.py validate
 
   build:
     needs: validate
-    if: github.event_name == 'push'
     uses: ./.github/workflows/ci.yml
-    # A called workflow cannot have more permissions than its caller.
+    # The coverage job of the CI declares these permissions, so the caller must grant them.
     permissions:
       contents: read
       actions: read
@@ -63,22 +50,16 @@ jobs:
     with:
       full-validation: true
 
-  verify:
-    name: Verify tested release assets
+  publish:
     needs: [validate, build]
-    if: >-
-      ${{ always() && needs.validate.result == 'success' &&
-      ((github.event_name == 'push' && needs.build.result == 'success') ||
-       (github.event_name == 'workflow_dispatch' && needs.build.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    outputs:
-      bundle-id: ${{ steps.bundle.outputs.artifact-id }}
+    permissions:
+      contents: write
     env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       TAG: ${{ needs.validate.outputs.tag }}
-      VERSION: ${{ needs.validate.outputs.version }}
-      TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
-      SOURCE_RUN_ID: ${{ needs.validate.outputs.run-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,75 +67,36 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Require exact trusted CI artifact identities
-        id: source
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BUILT_ONEFILE: ${{ needs.build.outputs.onefile-artifact-id }}
-          BUILT_PORTABLE: ${{ needs.build.outputs.portable-artifact-id }}
-        run: python -m scripts.release_publication select
+      # The same files that CI built and tested in this run. Nothing is rebuilt here.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ steps.source.outputs.onefile_id }}
-          github-token: ${{ github.token }}
-          run-id: ${{ env.SOURCE_RUN_ID }}
+          artifact-ids: ${{ needs.build.outputs.onefile-artifact-id }}
           path: release-input/onefile
           merge-multiple: true
           digest-mismatch: error
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ steps.source.outputs.portable_id }}
-          github-token: ${{ github.token }}
-          run-id: ${{ env.SOURCE_RUN_ID }}
+          artifact-ids: ${{ needs.build.outputs.portable-artifact-id }}
           path: release-input/portable
           merge-multiple: true
           digest-mismatch: error
       - name: Verify inventory, provenance, privacy and every checksum
         env:
-          ONEFILE_ID: ${{ steps.source.outputs.onefile_id }}
-          PORTABLE_ID: ${{ steps.source.outputs.portable_id }}
-          ONEFILE_DIGEST: ${{ steps.source.outputs.onefile_digest }}
-          PORTABLE_DIGEST: ${{ steps.source.outputs.portable_digest }}
-        run: python -m scripts.release_publication prepare
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        id: bundle
-        with:
-          name: verified-release-${{ needs.validate.outputs.tag }}
-          path: release-ready/
-          if-no-files-found: error
-          retention-days: 7
-
-  publish:
-    name: Publish approved pre-release
-    needs: [validate, verify]
-    if: >-
-      ${{ always() && needs.validate.result == 'success' && needs.verify.result == 'success' &&
-      (github.event_name == 'push' || inputs.publish) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-      actions: read
-    env:
-      TAG: ${{ needs.validate.outputs.tag }}
-      VERSION: ${{ needs.validate.outputs.version }}
-      TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
-      SOURCE_RUN_ID: ${{ needs.validate.outputs.run-id }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.verify.outputs.bundle-id }}
-          path: release-ready
-          merge-multiple: true
-          digest-mismatch: error
-      - name: Publish verified files without replacing existing assets
+          ONEFILE_ID: ${{ needs.build.outputs.onefile-artifact-id }}
+          PORTABLE_ID: ${{ needs.build.outputs.portable-artifact-id }}
+        run: python -m scripts.prepare_release
+      # The CI takes minutes and this job can be run again days later.
+      - name: Check version, tag and release again
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: python -m scripts.release_publication publish
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python scripts/check_release.py recheck
+      # It uploads the files to a draft and then publishes it. GitHub creates the tag when the draft
+      # is published. It fails if the release exists, so files are never replaced.
+      - name: Publish the pre-release
+        working-directory: release-ready
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --prerelease --latest=false --generate-notes \
+            --notes "Windows x64 development preview. Download the executable with its companion notices, or extract the complete portable ZIP. FFmpeg and ffprobe are not included and must be on PATH. The files are not signed, so Windows can show a warning: check the download origin and SHA256SUMS.txt. The manual acceptance on Windows 10 and 11 is pending. The limitations of old AVI files remain tracked in Issues. RELEASE-PROVENANCE.json identifies the commit and the artifacts of the validated run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            ./*
+      - name: Check that the tag points to this commit
+        run: python scripts/check_release.py verify-tag

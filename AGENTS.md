@@ -107,7 +107,7 @@ Who writes the Change sets `change:proposed`. Who receives the owner's approval 
 - **Consolidation**: the implementer moves the Change to `openspec/specs/` with `openspec archive`, in the Pull Request that completes it, when its acceptance criteria pass and before the automated review. This way the review and the merge cover it. A Pull Request that completes several Changes consolidates all of them, one by one, and is not merged if one is missing.
 
 ## 9. Dependencies and releases
-New dependencies need justification. No unrequested upgrades; Dependabot PRs follow normal review. Only the owner starts a release, by pushing its `v<version>` tag on a commit of `main`; published artifacts are the ones CI tested.
+New dependencies need justification. No unrequested upgrades; Dependabot PRs follow normal review. Only the owner starts a release, by hand, with the release workflow on `main`; it creates the tag after a green CI. Published artifacts are the ones CI tested.
 
 ## 10. Security and privacy
 Apply this policy to private and public repositories alike. Publish only the minimum technical information needed for reproducibility, maintenance and review.
